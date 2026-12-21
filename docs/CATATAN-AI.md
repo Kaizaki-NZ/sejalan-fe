@@ -14,3 +14,4 @@ Penulisan kode fitur oleh AI tidak disebut di daftar itu. Tanyakan ke narahubung
 | 20 Des 2026 | (isi) | Claude dan Figma MCP | Layar izin pesan vendor, memuat, kosong, gagal, dan terkunci, serta tautan klik | Halaman "Layar" di Figma, belum ada perubahan kode | (isi) |
 | 21 Des 2026 | (isi) | Claude | Rencana backend Supabase dan prompt Antigravity | `docs/backend`, README, STRUKTUR, KEPUTUSAN, `.env.example` | (isi) |
 | 21 Des 2026 | (isi) | Claude | Kode frontend: token desain, kerangka tampilan, dan layar dari desain Figma | `src/`, `public/gambar/` | (isi) |
+| 21 Des 2026 | (isi) | Claude | Animasi gulir tertambat di beranda: pasangan berjalan masuk rumah dan lembar biaya keluar dari amplop. Pasangan dipotong dari gambar, latar di belakangnya diisi ulang | `src/komponen/beranda/`, `src/app/globals.css`, `public/gambar/`, `tests/gerak.test.ts` | (isi) |

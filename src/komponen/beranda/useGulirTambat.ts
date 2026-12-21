@@ -1,0 +1,50 @@
+"use client";
+
+import { useEffect, useEffectEvent, type RefObject } from "react";
+
+/**
+ * Hitung kemajuan gulir (0..1) sebuah jalur tinggi yang berisi satu bingkai sticky,
+ * lalu panggil `terapkan` paling banyak sekali per frame.
+ * Saat pengguna memilih gerak dikurangi, `terapkan` hanya dipanggil dengan `nilaiDiam`.
+ */
+export function useGulirTambat(
+  jalur: RefObject<HTMLElement | null>,
+  bingkai: RefObject<HTMLElement | null>,
+  terapkan: (kemajuan: number) => void,
+  nilaiDiam: number,
+) {
+  const panggil = useEffectEvent(terapkan);
+
+  useEffect(() => {
+    const elJalur = jalur.current;
+    const elBingkai = bingkai.current;
+    if (!elJalur || !elBingkai) return;
+    const diam = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    const hitung = () => {
+      frame = 0;
+      if (diam.matches) {
+        panggil(nilaiDiam);
+        return;
+      }
+      const kotak = elJalur.getBoundingClientRect();
+      const jarak = kotak.height - elBingkai.offsetHeight;
+      panggil(jarak > 0 ? Math.min(1, Math.max(0, -kotak.top / jarak)) : nilaiDiam);
+    };
+    const minta = () => {
+      if (!frame) frame = requestAnimationFrame(hitung);
+    };
+
+    hitung();
+    window.addEventListener("scroll", minta, { passive: true });
+    window.addEventListener("resize", minta);
+    diam.addEventListener("change", minta);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", minta);
+      window.removeEventListener("resize", minta);
+      diam.removeEventListener("change", minta);
+    };
+  }, [jalur, bingkai, nilaiDiam]);
+}

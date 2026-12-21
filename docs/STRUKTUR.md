@@ -7,7 +7,7 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `src/app/` | Halaman dan tata letak |
 | `src/komponen/kerangka/` | Navbar, tab bar ponsel, sakelar tema, dan kepala halaman |
 | `src/komponen/ui/` | Tombol, pil status, kartu, isian, dan label kertas |
-| `src/komponen/beranda/` | Lima adegan beranda |
+| `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts` |
 | `src/data/` | Data contoh demo dan penyimpanan status rencana di browser |
 | `src/lib/` | Format rupiah dan bantuan kecil lain. Tidak ada rumus uang di sini |
 | `public/gambar/` | Ilustrasi kertas dalam format WebP |

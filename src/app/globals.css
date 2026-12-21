@@ -208,6 +208,59 @@
   display: none;
 }
 
+/*
+ * Adegan Beranda yang ditambat saat digulir.
+ * Bingkai = wadah ukuran (cqw/cqh). Panggung = kotak seukuran gambar asli 1536x864,
+ * semua lapisan di dalamnya diposisikan dalam persen atau cqw panggung.
+ */
+@utility bingkai-adegan {
+  container-type: size;
+}
+@utility panggung {
+  position: absolute;
+  aspect-ratio: 1536 / 864;
+  container-type: inline-size;
+}
+/* Menutup bingkai, menempel di bawah. Di layar tegak, panggung tidak melebar lebih dari 1,45 kali. */
+@utility panggung-tutup {
+  --lebar: max(100cqw, min(calc(100cqh * 1536 / 864), 145cqw));
+  width: var(--lebar);
+  left: calc((100cqw - var(--lebar)) * var(--fokus, 0.5));
+  bottom: 0;
+  top: auto;
+}
+/* Ponsel: tinggi panggung mengikuti ruang yang tersisa, dengan batas atas. */
+@utility panggung-ponsel {
+  --lebar: calc(min(100cqh, var(--tinggi-maks, 480px)) * 1536 / 864);
+  width: var(--lebar);
+  left: calc((100cqw - var(--lebar)) * var(--fokus, 0.9));
+  bottom: 0;
+  top: auto;
+}
+/* Gambar utuh di tengah bingkai. */
+@utility panggung-muat {
+  --lebar: min(100cqw, calc(100cqh * 1536 / 864));
+  width: var(--lebar);
+  left: calc((100cqw - var(--lebar)) / 2);
+  top: calc((100cqh - var(--lebar) * 864 / 1536) / 2);
+  bottom: auto;
+}
+/* Ponsel: amplop diperbesar dan diletakkan di tengah bingkai. */
+@utility panggung-amplop-ponsel {
+  --lebar: min(177cqw, calc(100cqh * 1536 / 760));
+  width: var(--lebar);
+  left: calc(50cqw - var(--lebar) * 0.7);
+  top: calc(50cqh - var(--lebar) * 864 / 1536 * 0.486);
+  bottom: auto;
+}
+.bayangan-kaki {
+  background: radial-gradient(closest-side, rgb(var(--bayangan) / 0.24), transparent);
+}
+.cahaya-pintu {
+  background: radial-gradient(closest-side, var(--aksen), transparent);
+  mix-blend-mode: screen;
+}
+
 @keyframes muncul {
   from {
     opacity: 0;
