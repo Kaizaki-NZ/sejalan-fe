@@ -1,18 +1,242 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant gelap (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Token warna dari Figma (koleksi "Warna"). Mode terang adalah bawaan. */
+:root,
+[data-theme="light"] {
+  --kertas: #f8f1ea;
+  --permukaan: #fffdf9;
+  --permukaan-2: #f3e9e4;
+  --permukaan-atas: #fffdf9;
+  --merek: #6a2c5b;
+  --merek-pucat: #f1e4ec;
+  --di-atas-merek: #ffffff;
+  --band: #421a39;
+  --band-2: #5a2650;
+  --di-atas-band: #ffffff;
+  --band-redup: #e3cbdb;
+  --aksen: #ffb56b;
+  --di-atas-aksen: #2a1626;
+  --aksen-pucat: #ffebd6;
+  --aksen-teks: #8a4a0c;
+  --teks: #2a1626;
+  --teks-redup: #6d5867;
+  --garis: #e9dcd6;
+  --garis-kuat: #94808d;
+  --aman: #2a6b52;
+  --aman-pucat: #e6f2ec;
+  --buruk: #a83e45;
+  --buruk-pucat: #fae9e9;
+  --bayangan: 42 18 38;
+
+  /* Warna latar bawaan ilustrasi, supaya tepi gambar menyatu dengan halaman. */
+  --adegan-pulang: #f8f1ea;
+  --adegan-tenda: #f2e5d6;
+  /* warna langit asli gambar tenda; di mode gelap digelapkan oleh lapisan senja */
+  --adegan-tenda-asli: #f2e5d6;
+  --adegan-amplop: #fda95d;
+  --adegan-malam: #240d1e;
+  --adegan-senja: #6b5078;
+  --tinta-adegan: #2a1626;
+  --tinta-adegan-aksen: #8a4a0c;
+  --tepi-setuju: #f8f1ea;
+  --senja-aktif: 0;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --kertas: #240d1e;
+  --permukaan: #351c2f;
+  --permukaan-2: #45283e;
+  --permukaan-atas: #4b3044;
+  --merek: #d79bc6;
+  --merek-pucat: #4b2a43;
+  --di-atas-merek: #2a1626;
+  --band: #4a2140;
+  --band-2: #5e2f52;
+  --di-atas-band: #fbf3f8;
+  --band-redup: #d5bdcd;
+  --aksen: #ffb56b;
+  --di-atas-aksen: #2a1626;
+  --aksen-pucat: #43301f;
+  --aksen-teks: #ffc68e;
+  --teks: #f7eff4;
+  --teks-redup: #bba6b5;
+  --garis: #55364c;
+  --garis-kuat: #9a7f92;
+  --aman: #7bcba8;
+  --aman-pucat: #1d3129;
+  --buruk: #f3979a;
+  --buruk-pucat: #3e2023;
+  --bayangan: 0 0 0;
+  --adegan-tenda: #654865;
+  --tepi-setuju: #684b6e;
+  --senja-aktif: 1;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-kertas: var(--kertas);
+  --color-permukaan: var(--permukaan);
+  --color-permukaan-2: var(--permukaan-2);
+  --color-permukaan-atas: var(--permukaan-atas);
+  --color-merek: var(--merek);
+  --color-merek-pucat: var(--merek-pucat);
+  --color-di-atas-merek: var(--di-atas-merek);
+  --color-band: var(--band);
+  --color-band-2: var(--band-2);
+  --color-di-atas-band: var(--di-atas-band);
+  --color-band-redup: var(--band-redup);
+  --color-aksen: var(--aksen);
+  --color-di-atas-aksen: var(--di-atas-aksen);
+  --color-aksen-pucat: var(--aksen-pucat);
+  --color-aksen-teks: var(--aksen-teks);
+  --color-teks: var(--teks);
+  --color-teks-redup: var(--teks-redup);
+  --color-garis: var(--garis);
+  --color-garis-kuat: var(--garis-kuat);
+  --color-aman: var(--aman);
+  --color-aman-pucat: var(--aman-pucat);
+  --color-buruk: var(--buruk);
+  --color-buruk-pucat: var(--buruk-pucat);
+  --color-adegan-pulang: var(--adegan-pulang);
+  --color-adegan-tenda: var(--adegan-tenda);
+  --color-adegan-tenda-asli: var(--adegan-tenda-asli);
+  --color-adegan-amplop: var(--adegan-amplop);
+  --color-adegan-malam: var(--adegan-malam);
+  --color-tinta-adegan: var(--tinta-adegan);
+  --color-tinta-adegan-aksen: var(--tinta-adegan-aksen);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --radius-kartu: 8px;
+  --radius-kontrol: 5px;
+  --shadow-kertas: 0 1px 2px rgb(var(--bayangan) / 0.14), 1px 6px 12px -2px rgb(var(--bayangan) / 0.12);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
+/* Skala teks dari gaya teks Figma. */
+@utility t-display {
+  font-size: clamp(2.75rem, 1.4rem + 4.4vw, 5.25rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+@utility t-h1 {
+  font-size: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  text-wrap: balance;
+}
+@utility t-h2 {
+  font-size: clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem);
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+@utility t-h3 {
+  font-size: 1.1875rem;
+  line-height: 1.32;
+  letter-spacing: -0.005em;
+  font-weight: 700;
+}
+@utility t-angka {
+  font-size: clamp(2rem, 1.6rem + 1.3vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+@utility t-lead {
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.1875rem);
+  line-height: 1.55;
+}
+@utility t-kecil {
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+@utility t-mini {
+  font-size: 0.75rem;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+@layer base {
+  html {
+    background: var(--kertas);
+  }
+  body {
+    background: var(--kertas);
+    color: var(--teks);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 3px solid var(--merek);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  button,
+  a,
+  label,
+  [role="button"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  button:not(:disabled),
+  [role="button"] {
+    cursor: pointer;
+  }
+}
+
+/* Lapisan senja hanya aktif di mode gelap. */
+.senja::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--adegan-senja);
+  mix-blend-mode: multiply;
+  opacity: var(--senja-aktif);
+  pointer-events: none;
+}
+
+/* Gambar yang berganti per mode. */
+[data-theme="dark"] .hanya-terang,
+:root:not([data-theme="dark"]) .hanya-gelap {
+  display: none;
+}
+
+@keyframes muncul {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes denyut {
+  50% {
+    opacity: 0.55;
+  }
+}
+.muncul {
+  animation: muncul 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.denyut {
+  animation: denyut 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }

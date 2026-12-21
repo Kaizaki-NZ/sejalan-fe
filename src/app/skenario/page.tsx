@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { PilSetuju } from "@/komponen/kerangka/PilStatus";
+import { IsiSkenario } from "./IsiSkenario";
 
-export const metadata: Metadata = { title: "Skenario pesta dan KPR" };
+export const metadata: Metadata = { title: "Pilih besar pesta" };
 
-// Fitur PRD: F2 KPR biasa, F3 KPR subsidi, F4 tiga skenario, F6 benturan
-export default function Skenario() {
+export default function HalamanSkenario() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Skenario pesta dan KPR</h1>
-      <p className="mt-3 text-sm">Layar ini belum dibuat.</p>
-    </main>
+    <>
+      <KepalaHalaman judul="Pilih besar pesta" kembali="/profil" pil={<PilSetuju objek="batas_pesta" />} />
+      <IsiHalaman>
+        <IsiSkenario />
+      </IsiHalaman>
+    </>
   );
 }

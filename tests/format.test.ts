@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { persenDariBp, rupiahPenuh, rupiahSingkat } from "@/lib/format";
+
+describe("rupiahPenuh", () => {
+  it("memberi titik ribuan", () => {
+    expect(rupiahPenuh(120_000_000)).toBe("Rp120.000.000");
+    expect(rupiahPenuh(3_101_196)).toBe("Rp3.101.196");
+    expect(rupiahPenuh(0)).toBe("Rp0");
+  });
+  it("menangani angka negatif", () => {
+    expect(rupiahPenuh(-10_000_000)).toBe("-Rp10.000.000");
+  });
+  it("menolak angka desimal", () => {
+    expect(() => rupiahPenuh(1.5)).toThrow();
+  });
+});
+
+describe("rupiahSingkat", () => {
+  it("memakai juta dengan satu desimal", () => {
+    expect(rupiahSingkat(120_000_000)).toBe("Rp120 juta");
+    expect(rupiahSingkat(108_500_000)).toBe("Rp108,5 juta");
+    expect(rupiahSingkat(2_500_000)).toBe("Rp2,5 juta");
+    expect(rupiahSingkat(13_500_000)).toBe("Rp13,5 juta");
+  });
+  it("tidak membulatkan ke atas", () => {
+    expect(rupiahSingkat(4_008_736)).toBe("Rp4 juta");
+    expect(rupiahSingkat(3_101_196)).toBe("Rp3,1 juta");
+  });
+  it("memakai ribu dan miliar", () => {
+    expect(rupiahSingkat(200_000)).toBe("Rp200 ribu");
+    expect(rupiahSingkat(1_250_000_000)).toBe("Rp1,2 miliar");
+    expect(rupiahSingkat(500)).toBe("Rp500");
+  });
+});
+
+describe("persenDariBp", () => {
+  it("mengubah basis poin ke persen", () => {
+    expect(persenDariBp(2970)).toBe("29,7%");
+    expect(persenDariBp(3000)).toBe("30%");
+    expect(persenDariBp(2000)).toBe("20%");
+    expect(persenDariBp(3340)).toBe("33,4%");
+    expect(persenDariBp(705)).toBe("7,05%");
+  });
+});

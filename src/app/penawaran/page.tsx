@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { IsiHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { IsiPenawaran } from "./IsiPenawaran";
 
-export const metadata: Metadata = { title: "Penawaran dan biaya sebenarnya" };
+export const metadata: Metadata = { title: "Penawaran" };
 
-// Fitur PRD: F7 data harga, F8 permintaan penawaran, F9 pembongkar biaya
-export default function Penawaran() {
+export default function HalamanPenawaran() {
   return (
-    <main className="mx-auto max-w-2xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Penawaran dan biaya sebenarnya</h1>
-      <p className="mt-3 text-sm">Layar ini belum dibuat.</p>
-    </main>
+    <Suspense fallback={<IsiHalaman>{null}</IsiHalaman>}>
+      <IsiPenawaran />
+    </Suspense>
   );
 }

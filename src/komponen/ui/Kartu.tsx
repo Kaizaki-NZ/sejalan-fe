@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+
+export function Kartu({ children, className = "", judul }: { children: ReactNode; className?: string; judul?: string }) {
+  return (
+    <section className={`flex flex-col gap-4 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:gap-5 md:p-7 ${className}`}>
+      {judul ? <h2 className="t-h2">{judul}</h2> : null}
+      {children}
+    </section>
+  );
+}
+
+export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className={nada === "tambahan" ? "text-teks" : "text-teks-redup"}>{label}</span>
+      <span className={`font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : "text-teks"}`}>{nilai}</span>
+    </div>
+  );
+}
+
+export function Garis() {
+  return <hr className="border-0 border-t border-garis" />;
+}
+
+export function Avatar({ inisial, ukuran = "size-10" }: { inisial: string; ukuran?: string }) {
+  const dina = inisial === "D";
+  return (
+    <span
+      aria-hidden
+      className={`inline-flex ${ukuran} shrink-0 items-center justify-center rounded-full border-2 border-permukaan-atas t-kecil font-semibold ${
+        dina ? "bg-merek text-di-atas-merek" : "bg-aksen text-di-atas-aksen"
+      }`}
+    >
+      {inisial}
+    </span>
+  );
+}
+
+export function Pasangan({ ukuran = "size-9" }: { ukuran?: string }) {
+  return (
+    <span className="inline-flex -space-x-2" aria-label="Dina dan Raka">
+      <Avatar inisial="D" ukuran={ukuran} />
+      <Avatar inisial="R" ukuran={ukuran} />
+    </span>
+  );
+}

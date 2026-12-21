@@ -48,3 +48,6 @@ next-env.d.ts
 
 # arsip untuk dibagikan, bukan bagian kode
 *.zip
+
+# pengaturan alat lokal
+/.claude/
