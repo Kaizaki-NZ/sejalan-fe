@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useRef } from "react";
-import { TepiKertas } from "@/komponen/beranda/bagian";
-import { LEBAR_GAMBAR, LEMBAR, TINGGI_GAMBAR, keCqw, poseLembar, tampakTotal } from "@/komponen/beranda/gerak";
+import { Ilustrasi, TepiKertas } from "@/komponen/beranda/bagian";
+import { DASAR_AMPLOP, LEBAR_GAMBAR, LEMBAR, TINGGI_GAMBAR, keCqw, poseLembar, tampakTotal } from "@/komponen/beranda/gerak";
 import { useGulirTambat } from "@/komponen/beranda/useGulirTambat";
 import { RINCIAN_BIAYA } from "@/data/contoh";
 import { rupiahSingkat } from "@/lib/format";
@@ -17,8 +16,10 @@ for (const l of LEMBAR) {
   if (!(l.label in NILAI)) throw new Error(`Rincian biaya untuk lembar "${l.label}" tidak ada`);
 }
 
-/** Saku depan amplop di gambar asli: x0, y0, lebar, tinggi. */
-const SAKU = [770, 340, 636, 450] as const;
+/** Letak amplop di panggung, sama untuk badan dan kantong depannya: x0, y0, lebar, tinggi. */
+const AMPLOP = [650, 130, 860, 655] as const;
+const KOTAK_AMPLOP = { left: persenX(AMPLOP[0]), top: persenY(AMPLOP[1]), width: persenX(AMPLOP[2]), height: persenY(AMPLOP[3]) };
+const UKURAN_AMPLOP = "(min-width: 768px) 56vw, 100vw";
 
 /** Adegan amplop: saat digulir, tiga lembar biaya tambahan keluar satu per satu. */
 export function AdeganAmplop() {
@@ -50,7 +51,8 @@ export function AdeganAmplop() {
   useGulirTambat(jalur, bingkai, terapkan, 1);
 
   return (
-    <section aria-labelledby="judul-amplop" className="relative z-20 bg-adegan-amplop">
+    // di ponsel naik setinggi ruang tab bar, supaya tepi kertas menutup dasar tanah adegan fitur
+    <section aria-labelledby="judul-amplop" className="relative z-20 -mt-[84px] bg-adegan-amplop md:mt-0 motion-reduce:mt-0">
       <TepiKertas warna="var(--adegan-amplop)" />
       <div ref={jalur} className="relative h-[240svh] md:h-[260svh] motion-reduce:h-auto md:motion-reduce:h-auto">
         <div
@@ -62,41 +64,45 @@ export function AdeganAmplop() {
             <p className="t-h3 mt-3 text-tinta-adegan">Harga brosur {rupiahSingkat(RINCIAN_BIAYA.brosur)}</p>
           </div>
 
-          <div className="bingkai-adegan relative min-h-[150px] flex-1 overflow-hidden md:absolute md:inset-0 motion-reduce:h-[260px] motion-reduce:flex-none md:motion-reduce:relative md:motion-reduce:inset-auto md:motion-reduce:aspect-[1536/864] md:motion-reduce:h-auto">
+          <div className="bingkai-adegan relative min-h-[150px] flex-1 overflow-hidden md:absolute md:inset-x-0 md:top-[60px] md:bottom-0 motion-reduce:h-[260px] motion-reduce:flex-none md:motion-reduce:relative md:motion-reduce:inset-auto md:motion-reduce:aspect-[1536/864] md:motion-reduce:h-auto">
             <div className="panggung panggung-amplop-ponsel md:panggung-muat">
-              <Image src="/gambar/amplop-latar.webp" alt="Amplop berisi tiga lembar biaya tambahan" fill sizes="(min-width: 768px) 100vw, 180vw" className="object-cover" />
-
-              {LEMBAR.map((l, i) => (
-                <div
-                  key={l.label}
-                  data-lembar={i}
-                  className="absolute bg-[url(/gambar/amplop-lembar.webp)] bg-[length:100%_100%] shadow-kertas will-change-transform"
-                  style={{ left: persenX(l.kiri), width: persenX(l.kanan - l.kiri), top: persenY(l.atas), height: persenY(l.tinggi) }}
-                >
-                  <div
-                    data-tulisan
-                    className="absolute hidden items-center justify-between text-[1.75cqw] leading-tight font-bold md:flex"
-                    style={{ top: `${keCqw(l.teks)}cqw`, left: `${keCqw(l.sisi[0])}cqw`, right: `${keCqw(l.sisi[1])}cqw` }}
-                  >
-                    <span className="text-tinta-adegan">{l.label}</span>
-                    <span className="text-tinta-adegan-aksen">{NILAI[l.label]}</span>
-                  </div>
-                </div>
-              ))}
-
-              <div className="pointer-events-none absolute" style={{ left: persenX(SAKU[0]), top: persenY(SAKU[1]), width: persenX(SAKU[2]), height: persenY(SAKU[3]) }}>
-                <Image src="/gambar/amplop-saku.webp" alt="" fill sizes="(min-width: 768px) 42vw, 75vw" className="object-fill" />
+              <div className="absolute" style={KOTAK_AMPLOP}>
+                <Ilustrasi nama="amplop" alt="Amplop berisi tiga lembar biaya tambahan" sizes={UKURAN_AMPLOP} />
               </div>
 
-              <div className="absolute top-[26%] left-[11%] z-10 hidden w-[37.5%] md:block">
+              <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: persenY(DASAR_AMPLOP) }}>
+                {LEMBAR.map((l, i) => (
+                  <div
+                    key={l.label}
+                    data-lembar={i}
+                    className="absolute bg-[url(/gambar/lembar-terang.webp)] bg-[length:100%_100%] shadow-kertas will-change-transform gelap:bg-[url(/gambar/lembar-gelap.webp)]"
+                    style={{ left: persenX(l.kiri), width: persenX(l.kanan - l.kiri), top: `${keCqw(l.atas)}cqw`, height: `${keCqw(l.tinggi)}cqw` }}
+                  >
+                    <div
+                      data-tulisan
+                      className="absolute hidden items-center justify-between text-[1.75cqw] leading-tight font-bold md:flex"
+                      style={{ top: `${keCqw(l.teks)}cqw`, left: `${keCqw(l.sisi[0])}cqw`, right: `${keCqw(l.sisi[1])}cqw` }}
+                    >
+                      <span className="text-tinta-adegan">{l.label}</span>
+                      <span className="text-tinta-adegan-aksen">{NILAI[l.label]}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pointer-events-none absolute" style={KOTAK_AMPLOP}>
+                <Ilustrasi nama="amplop-saku" alt="" sizes={UKURAN_AMPLOP} />
+              </div>
+
+              <div className="absolute top-[26%] left-[11%] z-10 hidden w-[30%] md:block">
                 <h2 id="judul-amplop" className="text-[5.25cqw] leading-none font-extrabold tracking-[-0.035em] text-tinta-adegan">
                   Yang tidak tertulis di brosur
                 </h2>
                 <p className="mt-[3cqw] text-[1.75cqw] font-bold text-tinta-adegan">Harga brosur {rupiahSingkat(RINCIAN_BIAYA.brosur)}</p>
               </div>
-              <div data-total className="absolute top-[63%] left-[71%] z-10 hidden w-[36%] -translate-x-1/2 text-center text-di-atas-band md:block">
+              <div data-total className="absolute top-[68.4%] left-[70.3%] z-10 hidden w-[24%] -translate-x-1/2 text-center text-di-atas-band md:block">
                 <p className="text-[1.1cqw]">Biaya sebenarnya</p>
-                <p className="text-[5.25cqw] leading-none font-extrabold tracking-[-0.035em]">{rupiahSingkat(RINCIAN_BIAYA.sebenarnya)}</p>
+                <p className="text-[3.6cqw] leading-none font-extrabold tracking-[-0.035em] whitespace-nowrap">{rupiahSingkat(RINCIAN_BIAYA.sebenarnya)}</p>
               </div>
             </div>
           </div>

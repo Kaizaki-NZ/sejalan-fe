@@ -89,7 +89,7 @@ function Formulir() {
       <IsiHalaman>
         {terkunci || contoh ? (
           <div className="flex flex-col gap-3 rounded-kartu bg-merek-pucat p-4 md:flex-row md:items-center md:px-5">
-            <p className="flex-1">{contoh ? "Ini rekaman contoh Dina dan Raka, jadi angkanya tidak bisa diubah." : "Rencana sudah terkunci. Buat versi baru untuk mengubah angka."}</p>
+            <p className="flex-1">{contoh ? "Ini rekaman contoh, jadi angkanya tidak bisa diubah." : "Rencana sudah terkunci. Buat versi baru untuk mengubah angka."}</p>
             {contoh ? null : (
               <Tombol jenis="garis" disabled={sibuk !== null} onClick={() => void bukaVersiBaru()}>
                 Buat versi baru
@@ -106,7 +106,7 @@ function Formulir() {
                 <IsianAngka label="Setoran per bulan" {...dana("setoran_bulanan")} />
                 <IsianAngka label="Gaji gabungan" {...dana("gaji_gabungan")} />
                 <IsianAngka label="Cicilan lain" {...dana("cicilan_lain")} />
-                <IsianAngka label="Batas menunggu" satuan="bulan" maks={240} disabled={mati} nilai={pesta.batas_tunggu_bulan} onUbah={(n) => setPesta((s) => ({ ...s, batas_tunggu_bulan: n }))} />
+                <IsianAngka label="Batas menunggu dana rumah" satuan="bulan" maks={240} disabled={mati} nilai={pesta.batas_tunggu_bulan} onUbah={(n) => setPesta((s) => ({ ...s, batas_tunggu_bulan: n }))} />
               </div>
             </Kartu>
             <Kartu judul="Pesta">
@@ -117,7 +117,8 @@ function Formulir() {
                 <IsianAngka label="Kebutuhan lain" {...rupiah} nilai={pesta.kebutuhan_lain} onUbah={(n) => setPesta((s) => ({ ...s, kebutuhan_lain: n }))} />
               </div>
             </Kartu>
-            <Kartu judul="Rumah pertama">
+            <Kartu judul="Rencana rumah">
+              <p className="text-teks-redup">Dipakai untuk melihat dampak pesta ke KPR. Ini simulasi, bukan anjuran membeli rumah.</p>
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Harga rumah" {...rupiah} nilai={kpr.harga_rumah} onUbah={(n) => setKpr((s) => ({ ...s, harga_rumah: n }))} />
                 <IsianAngka label="Biaya awal" {...rupiah} nilai={kpr.biaya_awal} onUbah={(n) => setKpr((s) => ({ ...s, biaya_awal: n }))} />

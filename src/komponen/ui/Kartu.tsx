@@ -10,11 +10,11 @@ export function Kartu({ children, className = "", judul }: { children: ReactNode
   );
 }
 
-export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" }) {
+export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" | "buruk" }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className={nada === "tambahan" ? "text-teks" : "text-teks-redup"}>{label}</span>
-      <span className={`font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : "text-teks"}`}>{nilai}</span>
+      <span className={`font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : nada === "buruk" ? "text-buruk" : "text-teks"}`}>{nilai}</span>
     </div>
   );
 }
@@ -38,9 +38,9 @@ export function Avatar({ inisial, peran, ukuran = "size-10" }: { inisial: string
 
 export function Pasangan({ ukuran = "size-9" }: { ukuran?: string }) {
   return (
-    <span className="inline-flex -space-x-2" aria-label="Dina dan Raka">
-      <Avatar inisial="D" peran="calon_a" ukuran={ukuran} />
-      <Avatar inisial="R" peran="calon_b" ukuran={ukuran} />
+    <span className="inline-flex -space-x-2" aria-label="Laki-Laki dan Perempuan">
+      <Avatar inisial="P" peran="calon_a" ukuran={ukuran} />
+      <Avatar inisial="L" peran="calon_b" ukuran={ukuran} />
     </span>
   );
 }

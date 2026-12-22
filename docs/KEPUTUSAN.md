@@ -13,6 +13,7 @@ Tambahkan baris baru di bawah. Jangan menghapus keputusan lama; tulis penggantin
 | 21 Des 2026 | Basis data memakai Supabase, menggantikan Neon dan Drizzle di PRD draf 3 | Basis data, login tamu untuk mode demo, dan RLS ada dalam satu layanan |
 | 21 Des 2026 | Nama produk Sejalan, menggantikan JanjiSama | Keputusan tim |
 | 21 Des 2026 | Backend di repo terpisah, [sejalan-be](https://github.com/masean24/sejalan-be), menggantikan keputusan satu proyek Next.js | Keputusan tim |
+| 23 Des 2026 | Narasi website netral soal membeli rumah | Website membantu pasangan menentukan, bukan mendorong mereka membeli rumah |
 
 ## Belum diputuskan
 

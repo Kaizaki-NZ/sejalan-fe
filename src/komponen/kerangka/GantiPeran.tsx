@@ -5,7 +5,7 @@ import type { Calon } from "@/data/tipe";
 import { pihakDenganPeran } from "@/data/turunan";
 import { Avatar, Pasangan } from "@/komponen/ui/Kartu";
 
-/** Demo dipakai satu orang, jadi pengunjung bisa berpindah peran antara Dina dan Raka. */
+/** Demo dipakai satu orang, jadi pengunjung bisa berpindah peran antara kedua calon. */
 export function GantiPeran() {
   const { data, peran, sibuk, gantiPeran } = useRencana();
   if (!data) return <Pasangan ukuran="size-11" />;

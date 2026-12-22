@@ -1,6 +1,6 @@
 # Sejalan
 
-Website yang membantu calon pengantin menyepakati pesta yang sanggup dibayar, membongkar biaya vendor yang tersembunyi, dan menjaga rencana KPR rumah pertama di Jabodetabek.
+Website yang membantu calon pengantin menyepakati pesta yang sanggup dibayar, membongkar biaya vendor yang tersembunyi, dan melihat dampaknya ke rencana keuangan, termasuk KPR bila mereka mempertimbangkannya. Cakupannya Jabodetabek. Sejalan menunjukkan pilihan dan akibatnya; membeli rumah atau tidak tetap keputusan pasangan.
 
 Karya untuk Tech League 2026, cabang Software Development, GDGoC IPB University. Repo ini berisi **frontend**. Backend ada di [sejalan-be](https://github.com/masean24/sejalan-be).
 
@@ -64,8 +64,8 @@ Browser memanggil `/api-sejalan/...` di website ini, lalu Next.js meneruskannya 
 
 ## Contoh penggunaan
 
-1. Buka **Profil**, periksa angka Dina dan Raka, lalu tekan **Susun skenario**.
-2. Setujui batas pesta sebagai Raka, tekan **Lanjut sebagai Dina**, lalu setujui juga.
+1. Buka **Profil**, periksa angkanya, lalu tekan **Susun skenario**.
+2. Setujui batas pesta sebagai Laki-Laki, tekan **Lanjut sebagai Perempuan**, lalu setujui juga.
 3. Di **Pesan**, setujui pesan sebagai keduanya. Pesan terkirim ke vendor simulasi.
 4. Di **Penawaran**, lihat biaya di luar brosur. Tab **Tempel sendiri** membedah chat vendor milikmu.
 5. Di **Persetujuan**, setujui pilihan yang sama sebagai keduanya. Rencana terkunci.
@@ -74,7 +74,7 @@ Kasus demo ada di [PRD bagian 3](docs/prd/PRD.md).
 
 ## Akun demo
 
-Tanpa pendaftaran. Sesi tamu dibuat otomatis saat membuka Profil, dan pengunjung bisa berpindah peran antara Dina dan Raka. Tautan aplikasi diisi setelah rilis.
+Tanpa pendaftaran. Sesi tamu dibuat otomatis saat membuka Profil, dan pengunjung bisa berpindah peran antara Laki-Laki dan Perempuan. Tautan aplikasi diisi setelah rilis.
 
 ## Lisensi dan penghargaan
 

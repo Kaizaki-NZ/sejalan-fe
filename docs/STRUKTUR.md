@@ -7,8 +7,8 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `src/app/` | Halaman dan tata letak |
 | `src/komponen/kerangka/` | Navbar, tab bar ponsel, sakelar tema, dan kepala halaman |
 | `src/komponen/ui/` | Tombol, pil status, kartu, isian, dan label kertas |
-| `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts` |
-| `src/data/` | Penghubung ke backend: `klien.ts` memanggil API, `sesi.ts` login tamu, `rencana.tsx` menyimpan status untuk halaman, `tipe.ts` bentuk data kontrak 1.1.0, `klien-contoh.ts` dan `rekaman.json` pengganti saat backend tidak dipasang |
+| `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang, fitur, dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts` |
+| `src/data/` | Penghubung ke backend: `klien.ts` memanggil API, `sesi.ts` login tamu, `rencana.tsx` menyimpan status untuk halaman, `nama-peran.ts` mengganti nama calon dengan Laki-Laki dan Perempuan, `tipe.ts` bentuk data kontrak 1.1.0, `klien-contoh.ts` dan `rekaman.json` pengganti saat backend tidak dipasang |
 | `src/lib/` | Format rupiah dan bantuan kecil lain. Tidak ada rumus uang di sini |
 | `public/gambar/` | Ilustrasi kertas dalam format WebP |
 | `tests/` | Pengujian frontend |

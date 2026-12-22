@@ -1,43 +1,29 @@
 "use client";
 
-import Image from "next/image";
 import { useCallback, useRef } from "react";
-import { LabelKertas, TitikLabel } from "@/komponen/beranda/bagian";
-import { LEBAR_GAMBAR, RUTE_MALAM, RUTE_PULANG, TINGGI_GAMBAR, keCqw, posePasangan, type RutePasangan } from "@/komponen/beranda/gerak";
+import { Ilustrasi, LabelKertas, TitikLabel } from "@/komponen/beranda/bagian";
+import { LEBAR_GAMBAR, RUTE_PULANG, TINGGI_GAMBAR, keCqw, posePasangan } from "@/komponen/beranda/gerak";
 import { useGulirTambat } from "@/komponen/beranda/useGulirTambat";
-import { Navbar } from "@/komponen/kerangka/Navbar";
+import { RuangNavbar } from "@/komponen/kerangka/Navbar";
 import { SakelarTema } from "@/komponen/kerangka/SakelarTema";
 import { LogoTanda } from "@/komponen/ui/Logo";
 import { TautanTombol } from "@/komponen/ui/Tombol";
 import { NAMA_PRODUK } from "@/konfigurasi";
-import { RINCIAN_BIAYA } from "@/data/contoh";
+import { PILIHAN_PESTA, RINCIAN_BIAYA } from "@/data/contoh";
 import { rupiahSingkat } from "@/lib/format";
 
 const persenX = (n: number) => `${(n * 100) / LEBAR_GAMBAR}%`;
 const persenY = (n: number) => `${(n * 100) / TINGGI_GAMBAR}%`;
 
-type Tema = "terang" | "gelap";
+/** Kotak cahaya pintu rumah di gambar asli: x0, y0, x1, y1. */
+const PINTU = [1164, 500, 1263, 648] as const;
 
-const ADEGAN: Record<Tema, { rute: RutePasangan; latar: string; pasangan: string; pintu: readonly [number, number, number, number]; kelas: string }> = {
-  terang: {
-    rute: RUTE_PULANG,
-    latar: "/gambar/pulang-latar.webp",
-    pasangan: "/gambar/pasangan-pulang.webp",
-    // kotak cahaya pintu: x0, y0, x1, y1
-    pintu: [1236, 478, 1336, 628],
-    // titik fokus horizontal dan batas tinggi panggung ponsel, supaya jalur sampai pintu selalu terlihat
-    kelas: "hanya-terang [--fokus:0.9] [--tinggi-maks:480px] md:[--fokus:0.75]",
-  },
-  gelap: {
-    rute: RUTE_MALAM,
-    latar: "/gambar/malam-latar.webp",
-    pasangan: "/gambar/pasangan-malam.webp",
-    pintu: [1112, 480, 1224, 648],
-    kelas: "hanya-gelap [--fokus:0.6] [--tinggi-maks:400px] md:[--fokus:0.5]",
-  },
-};
+const JUDUL = ["Sepakati biaya nikah", "sebelum membayar"];
+const PENGANTAR = "Hitung biaya pesta, temukan biaya vendor yang tersembunyi, dan putuskan berdua.";
 
-/** Adegan pembuka: saat digulir, pasangan berjalan dari tenda pesta masuk ke rumah. */
+const UKURAN_PASANGAN = "(min-width: 768px) 12vw, 100px";
+
+/** Adegan pembuka: saat digulir, pasangan berjalan pulang dari tenda pesta. */
 export function AdeganPulang() {
   const jalur = useRef<HTMLDivElement>(null);
   const bingkai = useRef<HTMLDivElement>(null);
@@ -45,21 +31,21 @@ export function AdeganPulang() {
   const terapkan = useCallback((p: number) => {
     const akar = jalur.current;
     if (!akar) return;
-    const pose = { terang: posePasangan(RUTE_PULANG, p), gelap: posePasangan(RUTE_MALAM, p) };
+    const pose = posePasangan(RUTE_PULANG, p);
     akar.querySelectorAll<HTMLElement>("[data-pasangan]").forEach((el) => {
-      const q = pose[el.dataset.pasangan as Tema];
-      el.style.transform = `translate(${keCqw(q.dx)}cqw, ${keCqw(q.dy)}cqw) rotate(${q.putar}deg) scale(${q.skala})`;
-      el.style.opacity = String(q.tampak);
+      el.style.transform = `translate(${keCqw(pose.dx)}cqw, ${keCqw(pose.dy)}cqw) rotate(${pose.putar}deg) scale(${pose.skala})`;
+      el.style.opacity = String(pose.tampak);
+      el.dataset.kaki = pose.melangkah ? "langkah" : "rapat";
     });
     akar.querySelectorAll<HTMLElement>("[data-cahaya]").forEach((el) => {
-      el.style.opacity = String(pose[el.dataset.cahaya as Tema].cahaya * 0.6);
+      el.style.opacity = String(pose.cahaya * 0.6);
     });
   }, []);
 
   useGulirTambat(jalur, bingkai, terapkan, 0);
 
   return (
-    <section className="relative z-0 bg-adegan-pulang gelap:bg-adegan-malam">
+    <section data-navbar-menyatu className="relative z-0 bg-adegan-langit">
       <div ref={jalur} className="relative h-[260svh] md:h-[280svh] motion-reduce:h-auto md:motion-reduce:h-auto">
         <div
           ref={bingkai}
@@ -74,7 +60,10 @@ export function AdeganPulang() {
               </span>
               <SakelarTema />
             </div>
-            <h1 className="t-display text-teks">Pulang dari pesta, ke rumah sendiri</h1>
+            <div>
+              <h1 className="t-display text-teks">{JUDUL.join(" ")}</h1>
+              <p className="mt-3 text-teks-redup">{PENGANTAR}</p>
+            </div>
             <div>
               <TautanTombol href="/profil" jenis="merek">
                 Coba contoh
@@ -83,21 +72,20 @@ export function AdeganPulang() {
           </div>
 
           <div className="bingkai-adegan relative min-h-0 flex-1 overflow-hidden md:absolute md:inset-0 motion-reduce:h-[440px] motion-reduce:flex-none md:motion-reduce:relative md:motion-reduce:inset-auto md:motion-reduce:aspect-[1536/864] md:motion-reduce:h-auto md:motion-reduce:min-h-[600px]">
-            <Panggung tema="terang" />
-            <Panggung tema="gelap" />
+            <Panggung />
           </div>
 
-          {/* desktop: navbar dan judul di langit */}
+          {/* desktop: judul di langit, di bawah navbar */}
           <div className="relative z-10 hidden md:block md:motion-reduce:absolute md:motion-reduce:inset-x-0 md:motion-reduce:top-0">
             <div className="px-8 pt-6">
-              <Navbar />
+              <RuangNavbar />
             </div>
-            <div className="muncul mx-auto mt-[3vw] flex max-w-[1040px] flex-col items-center gap-6 px-8 text-center">
-              <h1 className="t-display text-teks">
-                Pulang dari pesta,
-                <br />
-                ke rumah sendiri
+            <div className="muncul mx-auto mt-[3vw] flex max-w-[1040px] flex-col items-center gap-6 px-8 text-center pendek:mt-2 pendek:max-w-none pendek:gap-3">
+              <h1 className="t-display text-teks pendek:text-[min(3.7vw,7.4svh)]">
+                {JUDUL[0]} <br className="pendek:hidden" />
+                {JUDUL[1]}
               </h1>
+              <p className="t-lead max-w-[36rem] text-teks pendek:max-w-[34rem]">{PENGANTAR}</p>
               <TautanTombol href="/profil" jenis="merek">
                 Coba contoh
               </TautanTombol>
@@ -109,56 +97,47 @@ export function AdeganPulang() {
   );
 }
 
-function Panggung({ tema }: { tema: Tema }) {
-  const a = ADEGAN[tema];
-  const [x0, y0, x1, y1] = a.rute.kotak;
-  const [px0, py0, px1, py1] = a.pintu;
-  const terang = tema === "terang";
+function Panggung() {
+  const [x0, y0, x1, y1] = RUTE_PULANG.kotak;
+  const [px0, py0, px1, py1] = PINTU;
   return (
-    <div className={`panggung panggung-ponsel md:panggung-tutup ${a.kelas}`}>
-      <Image
-        src={a.latar}
-        alt={terang ? "Pengantin berjalan dari tenda pesta menuju rumah mereka" : "Pengantin berjalan pulang ke rumah yang jendelanya menyala di malam hari"}
-        fill
-        sizes="(min-width: 768px) 112vw, 860px"
-        preload={terang}
-        className="object-cover"
-      />
+    // titik fokus dan batas tinggi panggung ponsel dipilih supaya jalur sampai pintu selalu terlihat
+    <div className="panggung panggung-ponsel [--fokus:0.9] [--tinggi-maks:480px] md:panggung-tutup md:[--fokus:0.75]">
+      <Ilustrasi nama="pulang" alt="Pengantin berjalan pulang dari tenda pesta" sizes="(min-width: 768px) 112vw, 860px" preload className="object-cover" />
       <div
-        data-cahaya={tema}
+        data-cahaya
         aria-hidden
         className="cahaya-pintu absolute opacity-0"
         style={{ left: persenX(px0), top: persenY(py0), width: persenX(px1 - px0), height: persenY(py1 - py0) }}
       />
       <div
-        data-pasangan={tema}
+        data-pasangan
+        data-kaki="langkah"
         aria-hidden
-        className="absolute origin-bottom will-change-transform"
+        className="group/kaki absolute origin-bottom will-change-transform"
         style={{ left: persenX(x0), top: persenY(y0), width: persenX(x1 - x0), aspectRatio: `${x1 - x0} / ${y1 - y0}` }}
       >
         <span className="bayangan-kaki absolute -bottom-[3%] left-1/2 h-[8%] w-[92%] -translate-x-1/2" />
-        <Image src={a.pasangan} alt="" fill sizes="(min-width: 768px) 12vw, 100px" className="object-contain" />
+        <span className="absolute inset-0 group-data-[kaki=rapat]/kaki:invisible">
+          <Ilustrasi nama="pasangan-1" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
+        </span>
+        <span className="invisible absolute inset-0 group-data-[kaki=rapat]/kaki:visible">
+          <Ilustrasi nama="pasangan-2" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
+        </span>
       </div>
 
-      {terang ? (
-        <>
-          <TitikLabel x={19.7} y={25} className="hidden xl:block">
-            <LabelKertas label="Biaya sebenarnya" nilai={rupiahSingkat(RINCIAN_BIAYA.sebenarnya)} />
-          </TitikLabel>
-          <TitikLabel x={78.8} y={31} className="hidden xl:block">
-            <LabelKertas label="Rumah pertama" nilai={`${RINCIAN_BIAYA.bulanSiap} bulan lagi`} />
-          </TitikLabel>
-        </>
-      ) : (
-        <>
-          <TitikLabel x={13.4} y={29.8} className="hidden xl:block">
-            <LabelKertas label="Biaya sebenarnya" nilai={rupiahSingkat(RINCIAN_BIAYA.sebenarnya)} />
-          </TitikLabel>
-          <TitikLabel x={82.2} y={22.9} className="hidden xl:block">
-            <LabelKertas label="Rumah pertama" nilai={`${RINCIAN_BIAYA.bulanSiap} bulan lagi`} />
-          </TitikLabel>
-        </>
-      )}
+      {/* di layar pendek label tenda turun ke atap supaya tidak menyentuh judul */}
+      {[
+        { y: 36.2, tampil: "xl:motion-safe:block pendek:hidden" },
+        { y: 46, tampil: "xl:pendek:motion-safe:block" },
+      ].map((l) => (
+        <TitikLabel key={l.y} x={21.6} y={l.y} className={`hidden ${l.tampil}`}>
+          <LabelKertas label="Biaya sebenarnya" nilai={rupiahSingkat(RINCIAN_BIAYA.sebenarnya)} kecil />
+        </TitikLabel>
+      ))}
+      <TitikLabel x={79} y={45} className="hidden xl:block xl:motion-reduce:hidden">
+        <LabelKertas label="Sisa dana setelah pesta" nilai={rupiahSingkat(PILIHAN_PESTA[0].sisa)} kecil />
+      </TitikLabel>
     </div>
   );
 }

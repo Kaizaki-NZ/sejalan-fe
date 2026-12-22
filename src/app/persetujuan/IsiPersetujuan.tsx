@@ -1,7 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
-import Image from "next/image";
+import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
@@ -99,13 +99,13 @@ function Memilih() {
                   <span className="flex-1">
                     <span className="block font-semibold md:t-h3">{x.label}</span>
                     <span className="text-teks-redup">
-                      Pesta {rupiahSingkat(x.biaya_pesta)}
+                      Sisa dana {rupiahSingkat(x.sisa_dana)}
                       {x.id === usulan?.id ? ", usulan agen" : ""}
                     </span>
                   </span>
                   <span className="text-right">
-                    <span className={`block t-h3 md:t-h2 ${x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : ya ? "text-merek" : ""}`}>{x.bulan_menunggu === null ? "Dana kurang" : `${x.bulan_menunggu} bulan`}</span>
-                    <span className="t-kecil hidden text-teks-redup md:block">{x.detail_hitung.lewat_batas_tunggu ? "melewati batas kalian" : "dana awal KPR siap"}</span>
+                    <span className={`block t-h3 md:t-h2 whitespace-nowrap ${x.detail_hitung.sanggup_dibayar ? (ya ? "text-merek" : "") : "text-buruk"}`}>{rupiahSingkat(x.biaya_pesta)}</span>
+                    <span className={`t-kecil block ${x.bulan_menunggu === null || x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : "text-teks-redup"}`}>{x.bulan_menunggu === null ? "Dana kurang" : `Dana KPR ${x.bulan_menunggu} bulan`}</span>
                   </span>
                 </label>
               );
@@ -158,17 +158,12 @@ function Terkunci() {
       <Kepala judul="Rencana terkunci" pemandangan={false} />
       <IsiHalaman>
         <section className="relative h-[420px] overflow-hidden rounded-kartu bg-adegan-malam md:h-[540px]">
-          <Image
-            src="/gambar/malam.webp"
-            alt="Pengantin berjalan pulang ke rumah yang jendelanya menyala"
-            width={1536}
-            height={864}
-            sizes="(min-width: 768px) 1248px, 768px"
-            className="absolute bottom-0 left-1/2 w-[768px] max-w-none -translate-x-[73%] md:w-full md:max-w-full md:translate-x-[-50%]"
-          />
+          <div className="absolute bottom-0 left-1/2 aspect-[1536/864] w-[768px] -translate-x-[70%] md:w-full md:-translate-x-1/2">
+            <Ilustrasi nama="rumah" malam alt="Rumah dengan jendela menyala di malam hari" sizes="(min-width: 768px) 1248px, 768px" />
+          </div>
           <div className="relative z-10 flex max-w-[560px] flex-col gap-2 p-5 md:p-12">
             <h2 className="t-h1 text-di-atas-band">Kalian sudah sepakat</h2>
-            {s?.bulan_menunggu === null || !s ? null : <p className="t-lead text-band-redup">Dana awal KPR siap dalam {s.bulan_menunggu} bulan.</p>}
+            {!s ? null : <p className="t-lead text-band-redup">Biaya pesta {rupiahSingkat(s.biaya_pesta)}, sisa dana {rupiahSingkat(s.sisa_dana)}.</p>}
           </div>
         </section>
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
@@ -177,6 +172,7 @@ function Terkunci() {
               <>
                 <BarisNilai label="Pilihan" nilai={s.label} />
                 <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
+                {s.bulan_menunggu === null ? null : <BarisNilai label="Dana awal KPR siap" nilai={`${s.bulan_menunggu} bulan`} />}
                 <BarisNilai label="Cicilan setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
               </>
             ) : null}

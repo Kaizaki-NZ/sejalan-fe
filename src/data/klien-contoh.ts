@@ -4,7 +4,7 @@ import type { CekSubsidi, Komparasi, LangkahAgen, Penawaran, Persetujuan, Rencan
 
 /**
  * Pengganti backend saat NEXT_PUBLIC_API_URL kosong. Semua angka adalah rekaman
- * jawaban sejalan-be untuk contoh Dina dan Raka, jadi isian tidak bisa diubah.
+ * jawaban sejalan-be untuk rencana contoh, jadi isian tidak bisa diubah.
  * Urutan status dan syarat persetujuannya sama dengan backend.
  */
 export function buatKlienContoh(jeda = 900): Klien {

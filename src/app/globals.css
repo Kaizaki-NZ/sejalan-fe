@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+/* Layar lebar tetapi pendek, misalnya laptop 1366x768. Judul tidak boleh menabrak gambar. */
+@custom-variant pendek (@media (width >= 48rem) and (height <= 63rem) and (min-aspect-ratio: 33/20));
 @custom-variant gelap (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* Token warna dari Figma (koleksi "Warna"). Mode terang adalah bawaan. */
@@ -30,18 +32,13 @@
   --buruk-pucat: #fae9e9;
   --bayangan: 42 18 38;
 
-  /* Warna latar bawaan ilustrasi, supaya tepi gambar menyatu dengan halaman. */
-  --adegan-pulang: #f8f1ea;
-  --adegan-tenda: #f2e5d6;
-  /* warna langit asli gambar tenda; di mode gelap digelapkan oleh lapisan senja */
-  --adegan-tenda-asli: #f2e5d6;
-  --adegan-amplop: #fda95d;
+  /* Warna langit adegan. Gambar adegan berlangit transparan, jadi langit selalu warna ini
+     dan tidak ada sambungan dengan tepi kertas. Nilainya sama dengan variabel adegan/* di Figma. */
+  --adegan-langit: #f8f1ea;
   --adegan-malam: #240d1e;
-  --adegan-senja: #6b5078;
+  --adegan-amplop: #fda95d;
   --tinta-adegan: #2a1626;
-  --tinta-adegan-aksen: #8a4a0c;
-  --tepi-setuju: #f8f1ea;
-  --senja-aktif: 0;
+  --tinta-adegan-aksen: #6e3604;
   color-scheme: light;
 }
 
@@ -70,9 +67,8 @@
   --buruk: #f3979a;
   --buruk-pucat: #3e2023;
   --bayangan: 0 0 0;
-  --adegan-tenda: #654865;
-  --tepi-setuju: #684b6e;
-  --senja-aktif: 1;
+  --adegan-langit: #240d1e;
+  --adegan-amplop: #c67843;
   color-scheme: dark;
 }
 
@@ -100,9 +96,7 @@
   --color-aman-pucat: var(--aman-pucat);
   --color-buruk: var(--buruk);
   --color-buruk-pucat: var(--buruk-pucat);
-  --color-adegan-pulang: var(--adegan-pulang);
-  --color-adegan-tenda: var(--adegan-tenda);
-  --color-adegan-tenda-asli: var(--adegan-tenda-asli);
+  --color-adegan-langit: var(--adegan-langit);
   --color-adegan-amplop: var(--adegan-amplop);
   --color-adegan-malam: var(--adegan-malam);
   --color-tinta-adegan: var(--tinta-adegan);
@@ -165,6 +159,12 @@
   html {
     background: var(--kertas);
   }
+  /* Isi yang mendapat fokus tidak tertutup navbar melayang. */
+  @media (width >= 48rem) {
+    html {
+      scroll-padding-top: 96px;
+    }
+  }
   body {
     background: var(--kertas);
     color: var(--teks);
@@ -191,17 +191,6 @@
   }
 }
 
-/* Lapisan senja hanya aktif di mode gelap. */
-.senja::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--adegan-senja);
-  mix-blend-mode: multiply;
-  opacity: var(--senja-aktif);
-  pointer-events: none;
-}
-
 /* Gambar yang berganti per mode. */
 [data-theme="dark"] .hanya-terang,
 :root:not([data-theme="dark"]) .hanya-gelap {
@@ -213,6 +202,17 @@
  * Bingkai = wadah ukuran (cqw/cqh). Panggung = kotak seukuran gambar asli 1536x864,
  * semua lapisan di dalamnya diposisikan dalam persen atau cqw panggung.
  */
+/* Didaftarkan supaya nilainya sudah berupa panjang saat dipakai elemen di dalam panggung. */
+@property --lebar {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --layar {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
 @utility bingkai-adegan {
   container-type: size;
 }
@@ -237,6 +237,14 @@
   bottom: 0;
   top: auto;
 }
+/* Panorama melingkar: boleh lebih sempit dari layar karena petak tetangganya mengisi sisa lebar. */
+@utility panggung-panorama {
+  --lebar: min(100cqh * 1.65, max(100cqw, min(100cqh * 1536 / 864, 145cqw)));
+  width: var(--lebar);
+  left: calc((100cqw - var(--lebar)) * var(--fokus, 0.75));
+  bottom: 0;
+  top: auto;
+}
 /* Gambar utuh di tengah bingkai. */
 @utility panggung-muat {
   --lebar: min(100cqw, calc(100cqh * 1536 / 864));
@@ -250,7 +258,7 @@
   --lebar: min(177cqw, calc(100cqh * 1536 / 760));
   width: var(--lebar);
   left: calc(50cqw - var(--lebar) * 0.7);
-  top: calc(50cqh - var(--lebar) * 864 / 1536 * 0.486);
+  top: calc(50cqh - var(--lebar) * 864 / 1536 * 0.507);
   bottom: auto;
 }
 /* Panel samping dari <dialog>. */

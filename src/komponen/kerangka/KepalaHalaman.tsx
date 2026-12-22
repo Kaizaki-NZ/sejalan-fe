@@ -1,11 +1,12 @@
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Navbar } from "./Navbar";
+import { Ilustrasi } from "@/komponen/beranda/bagian";
+import { RuangNavbar } from "./Navbar";
 import { SakelarTema } from "./SakelarTema";
 
 /**
- * Kepala halaman dalam: navbar, tombol kembali, judul, dan potongan ilustrasi
+ * Kepala halaman dalam: tombol kembali, judul, dan potongan ilustrasi
  * rumah di kanan atas. Tanah ilustrasi berakhir tepat di atas kartu pertama.
  */
 export function KepalaHalaman({
@@ -24,15 +25,16 @@ export function KepalaHalaman({
       {pemandangan ? (
         <>
           {/* desktop */}
-          <div aria-hidden className="absolute top-0 right-0 hidden h-[294px] w-[591px] xl:block">
-            <div className="hanya-terang absolute inset-0 bg-[url(/gambar/pulang.webp)] bg-[length:1014px_auto] bg-[position:right_-138px] bg-no-repeat" />
-            <div className="hanya-gelap absolute inset-0 left-[66px] bg-[url(/gambar/malam.webp)] bg-[length:722px_auto] bg-[position:right_-51px] bg-no-repeat" />
-            <div className="absolute inset-y-0 left-0 w-[90px] bg-gradient-to-r from-kertas to-transparent gelap:left-[66px]" />
+          <div aria-hidden className="absolute top-0 right-0 hidden h-[294px] w-[591px] overflow-hidden [mask-image:linear-gradient(to_right,transparent_1px,black_90px)] xl:block">
+            <div className="absolute top-0 right-0 h-[294px] w-[640px]">
+              <Ilustrasi nama="kepala" alt="" sizes="640px" />
+            </div>
           </div>
           {/* ponsel */}
-          <div aria-hidden className="relative h-[176px] md:hidden">
-            <div className="hanya-terang absolute inset-0 bg-[url(/gambar/pulang.webp)] bg-[length:708px_auto] bg-[position:right_-147px] bg-no-repeat" />
-            <div className="hanya-gelap absolute inset-0 bg-[url(/gambar/malam.webp)] bg-[length:562px_auto] bg-[position:right_-102px] bg-no-repeat" />
+          <div aria-hidden className="relative h-[176px] overflow-hidden md:hidden">
+            <div className="absolute right-0 bottom-0 h-[250px] w-[544px] [mask-image:linear-gradient(to_right,transparent_1px,black_90px)]">
+              <Ilustrasi nama="kepala" alt="" sizes="544px" />
+            </div>
           </div>
         </>
       ) : null}
@@ -40,7 +42,7 @@ export function KepalaHalaman({
         <SakelarTema />
       </div>
       <div className="relative px-4 pt-5 md:px-8 md:pt-6">
-        <Navbar />
+        <RuangNavbar />
         <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-3 py-4 md:min-h-[202px] md:flex-row md:items-center md:gap-5 md:py-0 md:pb-4">
           <div className={`flex items-center gap-3 md:gap-4 ${pemandangan ? "" : "max-md:pt-12"}`}>
             <Link

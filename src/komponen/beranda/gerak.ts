@@ -21,48 +21,24 @@ export type RutePasangan = {
 };
 
 export const RUTE_PULANG: RutePasangan = {
-  kotak: [820, 545, 965, 750],
+  kotak: [686, 609.4, 798, 806],
   titik: [
-    [892.5, 750],
-    [925, 728],
-    [965, 708],
-    [1010, 695],
-    [1060, 688],
-    [1120, 674],
-    [1180, 658],
-    [1232, 646],
-    [1262, 632],
-    [1280, 614],
+    [742, 806],
+    [800, 802],
+    [866, 795],
+    [940, 783],
+    [1043, 765],
+    [1128, 740],
+    [1175, 712],
+    [1200, 684],
+    [1211, 656],
+    [1213, 636],
   ],
   skala: [
-    [750, 1],
-    [614, 0.49],
+    [806, 1],
+    [636, 0.47],
   ],
-  dalam: [1288, 604],
-};
-
-export const RUTE_MALAM: RutePasangan = {
-  kotak: [480, 546, 664, 798],
-  titik: [
-    [572, 798],
-    [620, 782],
-    [680, 762],
-    [740, 742],
-    [800, 725],
-    [860, 712],
-    [930, 707],
-    [1000, 706],
-    [1060, 700],
-    [1100, 690],
-    [1130, 672],
-    [1150, 652],
-    [1162, 632],
-  ],
-  skala: [
-    [798, 1],
-    [632, 0.42],
-  ],
-  dalam: [1172, 622],
+  dalam: [1213, 629],
 };
 
 export const batasi = (n: number, bawah = 0, atas = 1) => Math.min(atas, Math.max(bawah, n));
@@ -103,6 +79,8 @@ export type PosePasangan = {
   skala: number;
   /** Ayunan badan dalam derajat. */
   putar: number;
+  /** Benar saat kaki sedang melangkah, salah saat kedua kaki sejajar di tengah langkah. */
+  melangkah: boolean;
   tampak: number;
   /** Terang cahaya pintu, 0..1. */
   cahaya: number;
@@ -129,14 +107,17 @@ export function posePasangan(rute: RutePasangan, p: number): PosePasangan {
     dy = ey - ay + (rute.dalam[1] - ey) * m;
     skala = skalaPada(rute, ey) * (1 - 0.22 * m);
   }
-  return { dx, dy, skala, putar: m > 0 ? 0 : putar, tampak: 1 - batasi(m * 1.15), cahaya: m };
+  return { dx, dy, skala, putar: m > 0 ? 0 : putar, melangkah: aktif === 0 || Math.abs(fase) > 0.5, tampak: 1 - batasi(m * 1.15), cahaya: m };
 }
 
-/** Lembar tagihan di adegan amplop. Atas akhir sama dengan gambar asli. */
+/** Tepi bawah kantong amplop. Lembar dipotong di sini supaya tidak keluar dari bawah amplop. */
+export const DASAR_AMPLOP = 765;
+
+/** Lembar tagihan di adegan amplop. Atas akhir sama dengan adegan Amplop di Figma. */
 export const LEMBAR = [
-  { label: "Layanan dan pajak", kiri: 857, kanan: 1325, atas: 120, tinggi: 404, terselip: 366, teks: 36, sisi: [34, 32] },
-  { label: "Lembur", kiri: 828, kanan: 1357, atas: 220, tinggi: 304, terselip: 376, teks: 46, sisi: [32, 32] },
-  { label: "Listrik", kiri: 821, kanan: 1363, atas: 333, tinggi: 200, terselip: 384, teks: 30, sisi: [111, 107] },
+  { label: "Layanan dan pajak", kiri: 807, kanan: 1355, atas: 92, tinggi: 500, terselip: 392, teks: 35, sisi: [28, 28] },
+  { label: "Lembur", kiri: 793, kanan: 1369, atas: 196, tinggi: 400, terselip: 400, teks: 34, sisi: [29, 29] },
+  { label: "Listrik", kiri: 781, kanan: 1381, atas: 300, tinggi: 403, terselip: 408, teks: 38, sisi: [64, 64] },
 ] as const;
 
 /** Babak tiap lembar keluar: [mulai, selesai]. Total muncul sesudahnya. */
@@ -160,6 +141,40 @@ export function poseLembar(i: number, q: number): PoseLembar {
 }
 
 export const tampakTotal = (q: number) => halusKeluar(rentang(q, BABAK_AMPLOP.total[0], BABAK_AMPLOP.total[1]));
+
+/** Banyak bab di adegan fitur, serta bagian gulir untuk berhenti di satu bab dan untuk pindah bab. */
+export const BANYAK_BAB = 4;
+const BERHENTI = 0.13;
+const PINDAH = (1 - BERHENTI * BANYAK_BAB) / (BANYAK_BAB - 1);
+
+/** Posisi panorama fitur dalam satuan petak: 0 di bab pertama, 3 di bab terakhir. */
+export function posisiFitur(p: number) {
+  let pos = 0;
+  for (let i = 0; i < BANYAK_BAB - 1; i++) {
+    const mulai = BERHENTI * (i + 1) + PINDAH * i;
+    pos += halusMasukKeluar(rentang(p, mulai, mulai + PINDAH));
+  }
+  return pos;
+}
+
+/** Kemajuan gulir di tengah pemberhentian sebuah bab. */
+export const titikBab = (i: number) => i * (BERHENTI + PINDAH) + BERHENTI / 2;
+
+/** Isi garis kemajuan sebuah bab: penuh saat panorama setengah jalan ke bab berikutnya. */
+export const kemajuanBab = (p: number, i: number) => rentang(p, i * (BERHENTI + PINDAH) - (i ? PINDAH / 2 : 0), i === BANYAK_BAB - 1 ? 1 : (i + 1) * (BERHENTI + PINDAH) - PINDAH / 2);
+
+/** Teks bab lama sudah hilang sebelum teks bab baru muncul, jadi tidak pernah bertumpuk. */
+export const tampakBab = (pos: number, i: number) => batasi(1 - Math.abs(pos - i) * 2.2);
+
+/** Kartu ikut bergeser bersama gambar, lalu hilang sebelum bab tetangga berhenti di layar. */
+export const tampakKartu = (pos: number, i: number) => batasi((0.9 - Math.abs(pos - i)) * 2.5);
+
+/** Ayunan pasangan saat panorama bergeser. Diam dengan kaki rapat di setiap bab. */
+export function langkahFitur(pos: number) {
+  const pecahan = pos - Math.floor(pos);
+  const fase = pecahan < 0.002 || pecahan > 0.998 ? 0 : Math.sin(Math.PI * 10 * pecahan);
+  return { naik: -Math.abs(fase) * 1.6, putar: fase * 1.1, melangkah: Math.abs(fase) > 0.5 };
+}
 
 /** Satuan gambar ke cqw dari panggung (lebar panggung = 100cqw). */
 export const keCqw = (n: number) => (n * 100) / LEBAR_GAMBAR;

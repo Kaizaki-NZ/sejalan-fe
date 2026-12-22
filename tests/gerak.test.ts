@@ -1,8 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  BANYAK_BAB,
+  kemajuanBab,
+  langkahFitur,
+  posisiFitur,
+  tampakBab,
+  tampakKartu,
+  titikBab,
   BABAK_AMPLOP,
+  DASAR_AMPLOP,
   LEMBAR,
-  RUTE_MALAM,
   RUTE_PULANG,
   posePasangan,
   poseLembar,
@@ -12,10 +19,8 @@ import {
 } from "@/komponen/beranda/gerak";
 
 describe("jejak pasangan", () => {
-  it.each([
-    ["pulang", RUTE_PULANG],
-    ["malam", RUTE_MALAM],
-  ] as const)("%s: mulai tepat di posisi gambar asli", (_, rute) => {
+  it("mulai tepat di posisi gambar asli", () => {
+    const rute = RUTE_PULANG;
     const pose = posePasangan(rute, 0);
     expect(pose.dx).toBe(0);
     expect(pose.dy).toBe(0);
@@ -25,18 +30,14 @@ describe("jejak pasangan", () => {
     expect(pose.cahaya).toBe(0);
   });
 
-  it.each([
-    ["pulang", RUTE_PULANG],
-    ["malam", RUTE_MALAM],
-  ] as const)("%s: kaki awal sama dengan tengah bawah kotak potongan", (_, rute) => {
+  it("kaki awal sama dengan tengah bawah kotak potongan", () => {
+    const rute = RUTE_PULANG;
     const [x0, , x1, y1] = rute.kotak;
     expect(rute.titik[0]).toEqual([(x0 + x1) / 2, y1]);
   });
 
-  it.each([
-    ["pulang", RUTE_PULANG],
-    ["malam", RUTE_MALAM],
-  ] as const)("%s: akhir masuk pintu dan tidak tampak", (_, rute) => {
+  it("akhir masuk pintu dan tidak tampak", () => {
+    const rute = RUTE_PULANG;
     const pose = posePasangan(rute, 1);
     expect(pose.tampak).toBe(0);
     expect(pose.cahaya).toBe(1);
@@ -47,13 +48,10 @@ describe("jejak pasangan", () => {
   it("skala mengecil makin jauh dan tidak pernah negatif", () => {
     for (let p = 0; p <= 1.0001; p += 0.01) {
       const a = posePasangan(RUTE_PULANG, p);
-      const b = posePasangan(RUTE_MALAM, p);
       expect(a.skala).toBeGreaterThan(0.3);
       expect(a.skala).toBeLessThanOrEqual(1);
-      expect(b.skala).toBeGreaterThan(0.3);
-      expect(b.skala).toBeLessThanOrEqual(1);
     }
-    expect(skalaPada(RUTE_PULANG, 614)).toBeCloseTo(0.49);
+    expect(skalaPada(RUTE_PULANG, 636)).toBeCloseTo(0.47);
   });
 
   it("titik pada jejak mengikuti ujung-ujungnya", () => {
@@ -70,15 +68,20 @@ describe("jejak pasangan", () => {
   });
 
   it("gerak bersambung tanpa lompatan besar antar langkah gulir", () => {
-    for (const rute of [RUTE_PULANG, RUTE_MALAM]) {
-      let lalu = posePasangan(rute, 0);
-      for (let p = 0.002; p <= 1; p += 0.002) {
-        const kini = posePasangan(rute, p);
-        expect(Math.hypot(kini.dx - lalu.dx, kini.dy - lalu.dy)).toBeLessThan(8);
-        expect(Math.abs(kini.skala - lalu.skala)).toBeLessThan(0.02);
-        lalu = kini;
-      }
+    let lalu = posePasangan(RUTE_PULANG, 0);
+    for (let p = 0.002; p <= 1; p += 0.002) {
+      const kini = posePasangan(RUTE_PULANG, p);
+      expect(Math.hypot(kini.dx - lalu.dx, kini.dy - lalu.dy)).toBeLessThan(8);
+      expect(Math.abs(kini.skala - lalu.skala)).toBeLessThan(0.02);
+      lalu = kini;
     }
+  });
+
+  it("kaki berganti pose saat berjalan dan diam di awal dan akhir", () => {
+    expect(posePasangan(RUTE_PULANG, 0).melangkah).toBe(true);
+    expect(posePasangan(RUTE_PULANG, 1).melangkah).toBe(true);
+    const pose = Array.from({ length: 200 }, (_, i) => posePasangan(RUTE_PULANG, 0.05 + (i / 200) * 0.7).melangkah);
+    expect(pose.filter((x, i) => i > 0 && x !== pose[i - 1]).length).toBeGreaterThan(20);
   });
 });
 
@@ -100,11 +103,46 @@ describe("lembar amplop", () => {
     expect(tampakTotal(1)).toBe(1);
   });
 
-  it("bawah lembar tetap di dalam saku saat terselip dan saat keluar", () => {
+  it("lembar tertutup kantong saat terselip dan menutup mulut amplop saat keluar", () => {
     for (const l of LEMBAR) {
-      // tepi bawah saku di gambar asli ada di y 770, ujung V paling bawah di y 522
-      expect(l.terselip + l.tinggi).toBeLessThanOrEqual(770);
-      expect(l.atas + l.tinggi).toBeGreaterThanOrEqual(522);
+      // sisi kantong di letak lembar paling rendah ada di y 386, ujung V ada di y 568
+      expect(l.terselip).toBeGreaterThanOrEqual(386);
+      expect(l.terselip).toBeLessThan(568);
+      expect(l.atas + l.tinggi).toBeGreaterThanOrEqual(568);
+      expect(l.atas + l.tinggi).toBeLessThanOrEqual(DASAR_AMPLOP);
     }
+  });
+});
+
+describe("panorama fitur", () => {
+  it("mulai di bab pertama, berakhir di bab terakhir, dan tidak pernah mundur", () => {
+    expect(posisiFitur(0)).toBe(0);
+    expect(posisiFitur(1)).toBeCloseTo(BANYAK_BAB - 1, 6);
+    for (let p = 0; p < 1; p += 0.01) expect(posisiFitur(p + 0.01)).toBeGreaterThanOrEqual(posisiFitur(p) - 1e-9);
+  });
+
+  it("berhenti tepat di tiap bab dengan teksnya terlihat penuh dan kaki rapat", () => {
+    for (let i = 0; i < BANYAK_BAB; i++) {
+      const pos = posisiFitur(titikBab(i));
+      expect(pos).toBeCloseTo(i, 6);
+      expect(tampakBab(pos, i)).toBeCloseTo(1, 6);
+      for (let k = 0; k < BANYAK_BAB; k++) expect(tampakKartu(pos, k)).toBe(k === i ? 1 : 0);
+      expect(langkahFitur(pos).melangkah).toBe(false);
+    }
+  });
+
+  it("teks dua bab tidak pernah terlihat bersamaan", () => {
+    for (let pos = 0; pos <= BANYAK_BAB - 1; pos += 0.01) {
+      const terlihat = Array.from({ length: BANYAK_BAB }, (_, i) => tampakBab(pos, i)).filter((t) => t > 0);
+      expect(terlihat.length).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("garis kemajuan penuh sebelum bab berikutnya mulai terisi", () => {
+    for (let i = 0; i < BANYAK_BAB - 1; i++) {
+      expect(kemajuanBab(titikBab(i + 1), i)).toBe(1);
+      expect(kemajuanBab(titikBab(i), i + 1)).toBe(0);
+    }
+    expect(kemajuanBab(1, BANYAK_BAB - 1)).toBe(1);
   });
 });

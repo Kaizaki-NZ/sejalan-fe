@@ -37,7 +37,7 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
             role="tab"
             aria-selected={aktif === x}
             onClick={() => setDibuka(x)}
-            className={`t-kecil h-11 flex-1 rounded-full font-semibold transition-colors ${aktif === x ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
+            className={`t-kecil h-11 flex-auto rounded-full font-semibold whitespace-nowrap transition-colors ${aktif === x ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
           >
             {pihakDenganPeran(data.rencana, x).nama}
             {x === peran ? " (kamu)" : ""}

@@ -1,7 +1,7 @@
 "use client";
 
 import { MessageSquare, TriangleAlert } from "lucide-react";
-import Image from "next/image";
+import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
@@ -153,12 +153,12 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
       <section className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-8 md:p-9">
         <div className="flex-1">
           <h2 className="t-h2">{!usulan ? "Belum ada pilihan yang memenuhi semua batas" : adaUsulan ? usulan.label : `${target.label} tetap aman`}</h2>
-          <p className="text-band-redup">{usulan ? `Biaya ${rupiahSingkat(usulan.biaya_pesta)}. Rumah tetap sesuai batas waktu kalian.` : "Kurangi tamu atau biaya di Profil, lalu agen menghitung ulang."}</p>
+          <p className="text-band-redup">{usulan ? `Masih sesuai semua batas yang kalian isi. Sisa dana ${rupiahSingkat(usulan.sisa_dana)}.` : "Kurangi tamu atau biaya di Profil, lalu agen menghitung ulang."}</p>
         </div>
-        {!usulan || usulan.bulan_menunggu === null ? null : (
+        {!usulan ? null : (
           <p className="flex items-baseline gap-3.5">
-            {adaUsulan && target.bulan_menunggu !== null ? <span className="t-h3 text-band-redup line-through">{target.bulan_menunggu} bulan</span> : null}
-            <span className="t-h1">{usulan.bulan_menunggu} bulan</span>
+            {adaUsulan ? <span className="t-h3 text-band-redup whitespace-nowrap line-through">{rupiahSingkat(target.biaya_pesta)}</span> : null}
+            <span className="t-h1 whitespace-nowrap">{rupiahSingkat(usulan.biaya_pesta)}</span>
           </p>
         )}
         {usulan ? <Tombol onClick={() => router.push("/persetujuan")}>Lihat usulan</Tombol> : <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol>}
@@ -250,14 +250,9 @@ function BedahSendiri() {
 function Kosong() {
   return (
     <section className="relative flex min-h-[560px] flex-col overflow-hidden rounded-kartu bg-adegan-amplop md:min-h-[520px] md:justify-center">
-      <Image
-        src="/gambar/amplop.webp"
-        alt=""
-        width={1536}
-        height={864}
-        sizes="(min-width: 768px) 1106px, 640px"
-        className="absolute bottom-[-12px] left-1/2 w-[640px] max-w-none -translate-x-[62%] md:top-[-8px] md:right-0 md:bottom-auto md:left-auto md:w-[1106px] md:translate-x-0"
-      />
+      <div className="absolute bottom-5 left-1/2 aspect-[860/655] w-[min(430px,112%)] -translate-x-1/2 md:right-5 md:bottom-auto md:left-auto md:w-[min(619px,52%)] md:translate-x-0">
+        <Ilustrasi nama="amplop" alt="" sizes="(min-width: 768px) 619px, 430px" />
+      </div>
       <div className="relative z-10 flex max-w-[440px] flex-col gap-4 p-5 md:ml-12 md:gap-5 md:p-0">
         <h2 className="t-h1 text-tinta-adegan">Amplopnya masih kosong</h2>
         <p className="t-lead text-tinta-adegan">Kirim pesan ke vendor untuk melihat harga lengkapnya.</p>

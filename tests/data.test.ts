@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { GalatApi, buatKlienLangsung } from "@/data/klien";
 import { buatKlienContoh } from "@/data/klien-contoh";
+import { KONDISI, PILIHAN_PESTA, SIMULASI_KPR } from "@/data/contoh";
+import { klienTanpaNama } from "@/data/nama-peran";
 import rekaman from "@/data/rekaman.json";
 import type { Calon } from "@/data/tipe";
 import { benturanUnik, biayaTambahan, pecahBalasan, pesanAktif, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSetuju } from "@/data/turunan";
@@ -12,6 +14,22 @@ describe("klien backend", () => {
   it("meneruskan pesan galat dari backend apa adanya", async () => {
     const k = buatKlienLangsung(sesi(), async () => jawab({ ok: false, kode: "BELUM_DISETUJUI", pesan: "Raka belum setuju." }, 409));
     await expect(k.kunci("x", 1)).rejects.toMatchObject({ kode: "BELUM_DISETUJUI", message: "Raka belum setuju.", status: 409 });
+  });
+
+  it("nama orang dari backend diganti sebutan peran, termasuk di pesan galat", async () => {
+    const asli = buatKlienContoh(0);
+    const k = klienTanpaNama({
+      ...asli,
+      riwayat: async () => [{ ...rekaman.riwayat[0], sub_tugas: "Menunggu Dina dan Raka, bukan Dinasti" }] as Awaited<ReturnType<typeof asli.riwayat>>,
+      kunci: async () => Promise.reject(new GalatApi("BELUM_DISETUJUI", "Raka belum setuju.", 409)),
+    });
+    const id = await k.bukaRencana();
+    await k.jalankanAgen(id);
+    const r = await k.rencana(id, null);
+    expect(r.pihak.filter((p) => p.peran !== "keluarga").map((p) => p.nama)).toEqual(["Perempuan", "Laki-Laki"]);
+    expect(JSON.stringify(r)).not.toMatch(/Dina|Raka/);
+    expect((await k.riwayat(id))[0].sub_tugas).toBe("Menunggu Perempuan dan Laki-Laki, bukan Dinasti");
+    await expect(k.kunci(id, 1)).rejects.toMatchObject({ kode: "BELUM_DISETUJUI", message: "Laki-Laki belum setuju.", status: 409 });
   });
 
   it("masuk ulang tepat sekali saat sesi kedaluwarsa", async () => {
@@ -146,5 +164,20 @@ describe("balasan vendor", () => {
     const b = (id: string, kutipan: string) => ({ id, jenis: id, nilai: 1000, kutipan, perlu_ditanyakan: false });
     const p = pecahBalasan("Genset Rp1.000 dan parkir Rp1.000.", [b("genset", "Genset Rp1.000"), b("parkir", "parkir Rp1.000")]);
     expect(p.flatMap((x) => (x.biaya ? [x.biaya.id] : []))).toEqual(["genset", "parkir"]);
+  });
+});
+
+describe("angka contoh di beranda", () => {
+  it("sama dengan rekaman jawaban backend", () => {
+    const { profil_dana } = rekaman.rencana;
+    expect(KONDISI).toEqual({ tabungan: profil_dana.tabungan, danaDarurat: profil_dana.dana_darurat });
+    for (const p of PILIHAN_PESTA) {
+      expect(rekaman.skenarioAkhir.find((s) => s.jumlah_tamu === p.tamu)).toMatchObject({ biaya_pesta: p.biaya, sisa_dana: p.sisa });
+    }
+    expect(rekaman.komparasi.perbandingan.find((k) => k.uang_muka_bp === SIMULASI_KPR.uangMukaBp)).toMatchObject({
+      bulan_menunggu: SIMULASI_KPR.bulanSiap,
+      cicilan_masa_promo: SIMULASI_KPR.cicilanPromo,
+      cicilan_setelah_promo: SIMULASI_KPR.cicilanLanjut,
+    });
   });
 });

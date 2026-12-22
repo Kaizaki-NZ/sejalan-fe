@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALAMAT_API } from "@/konfigurasi";
 import { GalatApi, buatKlienLangsung, type Klien, type Masukan } from "./klien";
+import { klienTanpaNama } from "./nama-peran";
 import { sesiTamu } from "./sesi";
 import type { Calon, CekSubsidi, HasilManual, Kategori, Komparasi, LangkahAgen, Objek, Penawaran, PengaturanPesta, ProfilDana, Rencana, RencanaKpr, Vendor } from "./tipe";
 import { pesanAktif, pihakDenganPeran, setujuBerdua } from "./turunan";
@@ -54,7 +55,7 @@ const pesanGalat = (e: unknown) => (e instanceof GalatApi ? e.message : "Ada ken
 let klienBersama: Promise<Klien> | null = null;
 /** Klien dan rencana dibuka sekali per kunjungan, termasuk saat React memasang komponen dua kali. */
 function ambilKlien() {
-  klienBersama ??= ALAMAT_API ? Promise.resolve(buatKlienLangsung(sesiTamu)) : import("./klien-contoh").then((m) => m.buatKlienContoh());
+  klienBersama ??= (ALAMAT_API ? Promise.resolve(buatKlienLangsung(sesiTamu)) : import("./klien-contoh").then((m) => m.buatKlienContoh())).then(klienTanpaNama);
   return klienBersama;
 }
 

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { PenyediaRencana } from "@/data/rencana";
+import { Navbar } from "@/komponen/kerangka/Navbar";
 import { Pemberitahuan } from "@/komponen/kerangka/Pemberitahuan";
 import { SKRIP_TEMA } from "@/komponen/kerangka/SakelarTema";
 import { TabBar } from "@/komponen/kerangka/TabBar";
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-dvh antialiased">
         <PenyediaRencana>
+          <Navbar />
           {children}
           <Pemberitahuan />
           <TabBar />

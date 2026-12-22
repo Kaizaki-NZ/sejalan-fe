@@ -94,16 +94,16 @@ function Isi() {
                   {dipilih ? <Pil nada="merek">Target</Pil> : null}
                 </div>
                 <div>
-                  <p className="t-kecil text-teks-redup">Dana awal KPR siap</p>
-                  {s.bulan_menunggu === null ? (
-                    <p className="t-h2 text-buruk">{s.detail_hitung.sanggup_dibayar ? "Belum bisa dihitung" : "Dana tidak cukup"}</p>
-                  ) : (
-                    <p className={`t-angka ${s.detail_hitung.lewat_batas_tunggu ? "text-buruk" : dipilih ? "text-merek" : ""}`}>{s.bulan_menunggu} bulan</p>
-                  )}
+                  <p className="t-kecil text-teks-redup">Biaya pesta</p>
+                  <p className={`t-angka ${s.detail_hitung.sanggup_dibayar ? (dipilih ? "text-merek" : "") : "text-buruk"}`}>{rupiahSingkat(s.biaya_pesta)}</p>
                 </div>
                 <Garis />
-                <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
                 <BarisNilai label="Sisa dana" nilai={rupiahSingkat(s.sisa_dana)} />
+                <BarisNilai
+                  label="Dana awal KPR siap"
+                  nilai={s.bulan_menunggu !== null ? `${s.bulan_menunggu} bulan` : s.detail_hitung.sanggup_dibayar ? "Belum bisa dihitung" : "Dana tidak cukup"}
+                  nada={s.bulan_menunggu === null || s.detail_hitung.lewat_batas_tunggu ? "buruk" : "biasa"}
+                />
               </Kartu>
             </li>
           );

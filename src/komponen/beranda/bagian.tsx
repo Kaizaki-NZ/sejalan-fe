@@ -1,62 +1,71 @@
 import Image from "next/image";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pasangan } from "@/komponen/ui/Kartu";
 
 /** Label kertas kecil yang ditempel di atas ilustrasi. */
-export function LabelKertas({ label, nilai, kecil = false }: { label: string; nilai: string; kecil?: boolean }) {
+export function LabelKertas({ label, nilai, catatan, kecil = false }: { label: string; nilai: string; catatan?: string; kecil?: boolean }) {
   return (
     <span className={`inline-flex flex-col rounded-[5px] bg-permukaan-atas shadow-kertas ${kecil ? "px-3.5 py-2" : "px-[18px] py-[11px]"}`}>
       <span className="t-kecil text-teks-redup">{label}</span>
       <span className={`${kecil ? "t-h3" : "t-h2"} text-teks whitespace-nowrap`}>{nilai}</span>
+      {catatan ? <span className="t-kecil whitespace-nowrap text-teks-redup">{catatan}</span> : null}
     </span>
   );
 }
 
-/** Label yang posisinya dihitung dari titik di ilustrasi asli (persen lebar dan tinggi gambar). */
+/** Label yang tengah bawahnya menempel di satu titik ilustrasi (persen lebar dan tinggi gambar). */
 export function TitikLabel({ x, y, children, className = "" }: { x: number; y: number; children: ReactNode; className?: string }) {
   return (
-    <div className={`absolute z-10 -translate-x-1/2 ${className}`} style={{ left: `${x}%`, top: `${y}%` }}>
+    <div className={`absolute z-10 -translate-x-1/2 -translate-y-full ${className}`} style={{ left: `${x}%`, top: `${y}%` }}>
       {children}
     </div>
   );
 }
 
-/** Tepi kertas bergelombang di atas sebuah adegan, menutup dasar adegan sebelumnya. */
-export function TepiKertas({ warna }: { warna: string }) {
+/**
+ * Tepi kertas bergelombang di atas sebuah adegan, menutup dasar adegan sebelumnya.
+ * Bayangan hanya boleh jatuh ke atas. Tanpa clip-path, bayangan juga keluar dari sisi bawah
+ * yang lurus dan terlihat sebagai garis di antara dua section.
+ */
+export function TepiKertas({ warna, className = "" }: { warna: string; className?: string }) {
   return (
     <svg
       aria-hidden
       viewBox="0 0 1440 68"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-x-0 top-0 z-[5] h-[30px] w-full -translate-y-[calc(100%-4px)] drop-shadow-[0_-3px_5px_rgb(42_18_38/0.28)] md:h-16"
+      className={`pointer-events-none absolute inset-x-0 top-0 z-[5] h-[30px] w-full -translate-y-[calc(100%-4px)] drop-shadow-[0_-3px_5px_rgb(42_18_38/0.28)] [clip-path:inset(-24px_0_2px_0)] md:h-16 ${className}`}
     >
       <path d="M0 45C230 3 432 7 691 41C922 69 1181 14 1440 24V68H0Z" style={{ fill: warna }} />
     </svg>
   );
 }
 
-/** Gambar ilustrasi penuh. Versi terang dan gelap bergantian lewat CSS. */
+/**
+ * Gambar adegan dari pustaka Figma, memenuhi wadahnya.
+ * `nama` menunjuk ke /gambar/<nama>-terang.webp dan /gambar/<nama>-gelap.webp yang bentuknya sama persis.
+ * `malam` memakai versi gelap di kedua mode.
+ */
 export function Ilustrasi({
-  terang,
-  gelap,
+  nama,
   alt,
+  sizes = "100vw",
   preload = false,
-  posisi = "center",
-  senja = false,
+  malam = false,
+  className = "object-cover object-bottom",
 }: {
-  terang: string;
-  gelap?: string;
+  nama: string;
   alt: string;
+  sizes?: string;
   preload?: boolean;
-  posisi?: string;
-  senja?: boolean;
+  malam?: boolean;
+  className?: string;
 }) {
-  const gaya: CSSProperties = { objectPosition: posisi };
+  if (malam) return <Image src={`/gambar/${nama}-gelap.webp`} alt={alt} fill sizes={sizes} preload={preload} className={className} />;
   return (
-    <div className={`absolute inset-0 ${senja ? "senja" : ""}`}>
-      <Image src={terang} alt={alt} fill sizes="100vw" preload={preload} className={`object-cover ${gelap ? "hanya-terang" : ""}`} style={gaya} />
-      {gelap ? <Image src={gelap} alt={alt} fill sizes="100vw" className="hanya-gelap object-cover" style={gaya} /> : null}
-    </div>
+    <>
+      <Image src={`/gambar/${nama}-terang.webp`} alt={alt} fill sizes={sizes} preload={preload} className={`hanya-terang ${className}`} />
+      <Image src={`/gambar/${nama}-gelap.webp`} alt={alt} fill sizes={sizes} className={`hanya-gelap ${className}`} />
+    </>
   );
 }
 

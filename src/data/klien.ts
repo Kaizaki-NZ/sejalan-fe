@@ -31,7 +31,7 @@ export type Setuju = { pihak_id: string; versi: number; objek: Objek; objek_id?:
 
 /** Semua yang dibutuhkan website dari backend. Dipenuhi oleh backend asli dan oleh data contoh. */
 export interface Klien {
-  /** Rencana terakhir milik sesi ini, atau rencana contoh Dina dan Raka yang baru. */
+  /** Rencana terakhir milik sesi ini, atau rencana contoh yang baru. */
   bukaRencana(): Promise<string>;
   rencana(id: string, sebagai: string | null): Promise<Rencana>;
   simpanPesta(id: string, isi: PengaturanPesta): Promise<unknown>;
