@@ -1,0 +1,101 @@
+import type { Benturan, Biaya, Calon, Objek, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
+
+/** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
+
+const URUTAN: StatusRencana[] = [
+  "DRAF",
+  "MENUNGGU_BATAS",
+  "MENYUSUN_PESAN",
+  "MENUNGGU_IZIN_KIRIM",
+  "MENUNGGU_BALASAN",
+  "MEMERIKSA_BIAYA",
+  "MENUNGGU_KUNCI",
+  "TERKUNCI",
+];
+
+export const sudahSampai = (r: Rencana, status: StatusRencana) => URUTAN.indexOf(r.status) >= URUTAN.indexOf(status);
+
+export function pihakDenganPeran(r: Rencana, peran: Pihak["peran"]): Pihak {
+  const p = r.pihak.find((x) => x.peran === peran);
+  if (!p) throw new Error(`Pihak ${peran} tidak ada di rencana`);
+  return p;
+}
+
+/** Persetujuan hanya berlaku untuk versi yang sedang tampil dan objek yang sama. */
+export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: string | null = null): boolean {
+  const { id } = pihakDenganPeran(r, peran);
+  return r.persetujuan.some((s) => s.pihak_id === id && s.versi === r.versi && s.objek === objek && s.objek_id === objekId && s.keputusan === "setuju");
+}
+
+export const setujuBerdua = (r: Rencana, objek: Objek, objekId: string | null = null) =>
+  sudahSetuju(r, "calon_a", objek, objekId) && sudahSetuju(r, "calon_b", objek, objekId);
+
+/** Draf pesan yang masih berlaku, atau pesan terakhir yang sudah terkirim. */
+export function pesanAktif(r: Rencana): PesanVendor | undefined {
+  const cocok = r.pesan_vendor.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
+  return cocok.at(-1) ?? r.pesan_vendor.filter((p) => p.status === "terkirim").at(-1);
+}
+
+/** Skenario untuk jumlah tamu yang diinginkan pasangan. */
+export const skenarioTarget = (r: Rencana): Skenario | undefined => r.skenario.find((s) => s.jumlah_tamu === r.target_tamu) ?? r.skenario.at(-1);
+
+/** Usulan agen: tamu terbanyak yang masih sesuai semua batas. Kosong bila tidak ada yang memenuhi. */
+export function skenarioUsulan(r: Rencana): Skenario | undefined {
+  const aman = r.skenario.filter((s) => s.detail_hitung.sanggup_dibayar && !s.detail_hitung.lewat_batas_tunggu);
+  return aman.reduce<Skenario | undefined>((a, s) => (!a || s.jumlah_tamu > a.jumlah_tamu ? s : a), undefined);
+}
+
+/** Pilihan akhir yang disetujui keduanya. */
+export const skenarioSepakat = (r: Rencana): Skenario | undefined => r.skenario.find((s) => setujuBerdua(r, "rencana_akhir", s.id));
+
+export function benturanUnik(daftar: Skenario[]): Benturan[] {
+  const peta = new Map<string, Benturan>();
+  for (const s of daftar) for (const b of s.detail_hitung.benturan) peta.set(`${b.kode}-${b.pihak_terkait}`, b);
+  return [...peta.values()];
+}
+
+/** Harga paket utama, bukan biaya tambahan. AI bebas menamai jenis, misalnya "Biaya katering per tamu". */
+const biayaPokok = (b: Biaya) =>
+  /(paket|katering|prasmanan|sewa|gedung|dekorasi|dokumentasi|rias)/i.test(b.jenis) &&
+  !/(pajak|layanan|service|lembur|overtime|listrik|genset|charge|luar|corkage|tambahan|loading)/i.test(b.jenis);
+export const biayaTambahan = (daftar: Biaya[]) => daftar.filter((b) => !biayaPokok(b));
+
+const NAMA_BIAYA: Record<string, string> = { layanan_pajak: "Layanan dan pajak", sewa_gedung: "Sewa gedung", paket_wo: "Paket WO", rias_pengantin: "Rias pengantin" };
+export function namaBiaya(jenis: string): string {
+  const teks = NAMA_BIAYA[jenis] ?? jenis.replaceAll("_", " ");
+  return teks.charAt(0).toUpperCase() + teks.slice(1);
+}
+
+export type PotonganBalasan = { teks: string; biaya?: Biaya };
+
+/** Pecah balasan vendor per kalimat, lalu tempelkan biaya pada kalimat asalnya. */
+export function pecahBalasan(isi: string, daftar: Biaya[]): PotonganBalasan[] {
+  const rapi = (t: string) => t.replace(/\s+/g, " ").trim().toLowerCase().replace(/[.,;!?]+$/, "");
+  const kalimat = isi
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+  const sisa = new Set(daftar);
+  const hasil: PotonganBalasan[] = kalimat.map((teks) => {
+    const biaya = [...sisa].find((b) => rapi(teks).includes(rapi(b.kutipan)));
+    if (biaya) sisa.delete(biaya);
+    return { teks, biaya };
+  });
+  // kutipan yang melintasi beberapa kalimat, atau kalimat dengan lebih dari satu biaya
+  for (const b of sisa) hasil.push({ teks: b.kutipan, biaya: b });
+  return hasil;
+}
+
+const NAMA_ALAT: Record<string, string> = {
+  hitung_skenario: "Menghitung skenario pesta",
+  hitung_kpr: "Menghitung cicilan KPR",
+  cek_kpr_subsidi: "Memeriksa syarat KPR subsidi",
+  cari_benturan: "Mencari syarat yang berbenturan",
+  susun_vendor: "Menyusun pilihan vendor",
+  kirim_permintaan: "Mengirim pesan ke vendor simulasi",
+  baca_penawaran: "Membaca balasan vendor",
+  simpan_biaya: "Mencatat biaya beserta kutipannya",
+  kunci_rencana: "Mengunci rencana",
+};
+/** Kalimat dari backend dipakai, kecuali yang terlalu teknis untuk pengguna. */
+export const kalimatLangkah = (l: { sub_tugas: string; alat: string }) => (l.sub_tugas.startsWith("Eksekusi alat") ? (NAMA_ALAT[l.alat] ?? l.sub_tugas) : l.sub_tugas);

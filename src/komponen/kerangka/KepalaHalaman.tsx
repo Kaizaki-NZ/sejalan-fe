@@ -41,8 +41,8 @@ export function KepalaHalaman({
       </div>
       <div className="relative px-4 pt-5 md:px-8 md:pt-6">
         <Navbar />
-        <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-3 py-4 md:min-h-[186px] md:flex-row md:items-center md:gap-5 md:py-0 md:pb-4">
-          <div className="flex items-center gap-3 md:gap-4">
+        <div className="mx-auto flex w-full max-w-[1248px] flex-col gap-3 py-4 md:min-h-[202px] md:flex-row md:items-center md:gap-5 md:py-0 md:pb-4">
+          <div className={`flex items-center gap-3 md:gap-4 ${pemandangan ? "" : "max-md:pt-12"}`}>
             <Link
               href={kembali}
               aria-label="Kembali"
@@ -52,7 +52,7 @@ export function KepalaHalaman({
             </Link>
             <h1 className="t-h1">{judul}</h1>
           </div>
-          {pil ? <div className="flex">{pil}</div> : null}
+          {pil ? <div className="flex flex-wrap items-center gap-2.5">{pil}</div> : null}
         </div>
       </div>
     </div>

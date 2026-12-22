@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/komponen/ui/Logo";
-import { Pasangan } from "@/komponen/ui/Kartu";
+import { GantiPeran } from "./GantiPeran";
 import { SakelarTema } from "./SakelarTema";
 import { MENU, aktif } from "./menu";
 
@@ -41,7 +41,7 @@ export function Navbar() {
       </nav>
       <div className="flex w-[220px] items-center justify-end gap-3.5">
         <SakelarTema />
-        <Pasangan ukuran="size-11" />
+        <GantiPeran />
       </div>
     </header>
   );

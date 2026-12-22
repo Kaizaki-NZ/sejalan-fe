@@ -1,48 +1,86 @@
 "use client";
 
-import { Check, FileText, Layers, MessageSquare, Users } from "lucide-react";
+import { Check } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useState } from "react";
+import { useDataRencana } from "@/data/rencana";
+import { setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilVersi } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
-import { DaftarSetuju } from "@/komponen/ui/Persetujuan";
-import { Tombol } from "@/komponen/ui/Tombol";
-import { CICILAN_TERPILIH, PILIHAN_AKHIR, RIWAYAT_AGEN } from "@/data/contoh";
-import { useRencana } from "@/data/rencana";
-import { rupiahSingkat } from "@/lib/format";
-
-const IKON = { lapis: Layers, orang: Users, pesan: MessageSquare, nota: FileText };
+import { DaftarSetuju, TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { persenDariBp, rupiahSingkat } from "@/lib/format";
 
 export function IsiPersetujuan() {
-  const { sudahLengkap, pilihan, persetujuan, setujui } = useRencana();
-  const terkunci = sudahLengkap("rencana_akhir");
+  return (
+    <PerluRencana judul="Persetujuan" kembali="/penawaran">
+      <Muatan />
+    </PerluRencana>
+  );
+}
 
-  // Demo: Dina menyetujui ulang versi baru setelah jeda singkat, seperti pasangan yang membuka tautannya.
-  const dinaBelum = !persetujuan.rencana_akhir.dina;
-  useEffect(() => {
-    if (!dinaBelum) return;
-    const t = setTimeout(() => setujui("rencana_akhir", "dina"), 1800);
-    return () => clearTimeout(t);
-  }, [dinaBelum, pilihan, setujui]);
+function Muatan() {
+  const { data } = useDataRencana();
+  const r = data.rencana;
+  if (r.status === "TERKUNCI") return <Terkunci />;
+  if (r.status === "MENUNGGU_KUNCI") return <Memilih key={r.versi} />;
+  const adaBalasan = sudahSampai(r, "MEMERIKSA_BIAYA");
+  return (
+    <>
+      <Kepala judul="Usulan akhir belum ada" />
+      <IsiHalaman>
+        <Kartu className="items-start">
+          <div>
+            <h2 className="t-h2">{adaBalasan ? "Agen belum selesai membaca balasan" : "Selesaikan langkah sebelumnya dulu"}</h2>
+            <p className="text-teks-redup">Pilihan akhir muncul setelah agen menghitung biaya sebenarnya dari balasan vendor.</p>
+          </div>
+          <TautanTombol href={adaBalasan ? "/penawaran" : "/skenario"}>{adaBalasan ? "Buka penawaran" : "Buka skenario"}</TautanTombol>
+        </Kartu>
+      </IsiHalaman>
+    </>
+  );
+}
 
-  return terkunci ? <Terkunci /> : <Memilih />;
+function Kepala({ judul, pemandangan }: { judul: string; pemandangan?: boolean }) {
+  return (
+    <KepalaHalaman
+      judul={judul}
+      kembali="/penawaran"
+      pemandangan={pemandangan}
+      pil={
+        <>
+          <PilVersi />
+          <AktivitasAgen />
+        </>
+      }
+    />
+  );
 }
 
 function Memilih() {
-  const { pilihan, pilih, persetujuan, setujui } = useRencana();
-  const p = PILIHAN_AKHIR.find((x) => x.id === pilihan) ?? PILIHAN_AKHIR[1];
-  const dinaBelum = !persetujuan.rencana_akhir.dina;
+  const { data, sibuk, kunci } = useDataRencana();
+  const router = useRouter();
+  const r = data.rencana;
+  // pilihan yang sudah disetujui salah satu calon ditampilkan lebih dulu supaya calon lain menilai hal yang sama
+  const sudahDipilih = r.persetujuan.findLast((s) => s.versi === r.versi && s.objek === "rencana_akhir" && s.keputusan === "setuju")?.objek_id;
+  const [pilihan, setPilihan] = useState<string | null>(null);
+  const s = r.skenario.find((x) => x.id === (pilihan ?? sudahDipilih)) ?? skenarioUsulan(r) ?? skenarioTarget(r);
+  if (!s) return null;
+  const usulan = skenarioUsulan(r);
+  const danaKurang = !s.detail_hitung.sanggup_dibayar;
   return (
     <>
-      <KepalaHalaman judul={dinaBelum ? "Menunggu Dina" : "Tinggal menunggu Raka"} kembali="/penawaran" pil={<PilVersi />} />
+      <Kepala judul="Pilih, lalu setujui berdua" />
       <IsiHalaman>
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
           <fieldset className="flex flex-col gap-3 lg:w-[59%] lg:shrink-0 md:gap-4">
             <legend className="sr-only">Pilih besar pesta</legend>
-            {PILIHAN_AKHIR.map((x) => {
-              const ya = x.id === pilihan;
+            {r.skenario.map((x) => {
+              const ya = x.id === s.id;
               return (
                 <label
                   key={x.id}
@@ -50,7 +88,7 @@ function Memilih() {
                     ya ? "border-[2.5px] border-merek" : "border-garis hover:border-garis-kuat"
                   }`}
                 >
-                  <input type="radio" name="pilihan" value={x.id} checked={ya} onChange={() => pilih(x.id)} className="peer sr-only" />
+                  <input type="radio" name="pilihan" value={x.id} checked={ya} disabled={sibuk !== null} onChange={() => setPilihan(x.id)} className="peer sr-only" />
                   <span
                     className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-full peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-merek ${
                       ya ? "bg-merek text-di-atas-merek" : "border-2 border-garis-kuat"
@@ -59,12 +97,15 @@ function Memilih() {
                     {ya ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
                   </span>
                   <span className="flex-1">
-                    <span className="block font-semibold md:t-h3">{x.judul}</span>
-                    <span className="text-teks-redup">Pesta {rupiahSingkat(x.biayaPesta)}</span>
+                    <span className="block font-semibold md:t-h3">{x.label}</span>
+                    <span className="text-teks-redup">
+                      Pesta {rupiahSingkat(x.biaya_pesta)}
+                      {x.id === usulan?.id ? ", usulan agen" : ""}
+                    </span>
                   </span>
                   <span className="text-right">
-                    <span className={`block t-h3 md:t-h2 ${ya ? "text-merek" : ""}`}>{x.bulanSiap} bulan</span>
-                    <span className="t-kecil hidden text-teks-redup md:block">dana awal KPR siap</span>
+                    <span className={`block t-h3 md:t-h2 ${x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : ya ? "text-merek" : ""}`}>{x.bulan_menunggu === null ? "Dana kurang" : `${x.bulan_menunggu} bulan`}</span>
+                    <span className="t-kecil hidden text-teks-redup md:block">{x.detail_hitung.lewat_batas_tunggu ? "melewati batas kalian" : "dana awal KPR siap"}</span>
                   </span>
                 </label>
               );
@@ -73,43 +114,48 @@ function Memilih() {
 
           <Kartu className="flex-1">
             <h2 className="t-h2">
-              {rupiahSingkat(p.biayaPesta)}, {p.judul.split(",")[0]}
+              {rupiahSingkat(s.biaya_pesta)}, {s.jumlah_tamu} tamu
             </h2>
-            <DaftarSetuju objek="rencana_akhir" />
-            {dinaBelum ? <p className="t-kecil rounded-kontrol bg-aksen-pucat p-3">Pilihan berubah, jadi persetujuan diulang dari awal.</p> : null}
+            <DaftarSetuju objek="rencana_akhir" objekId={s.id} />
             <Garis />
-            <BarisNilai label="Cicilan masa promo" nilai={rupiahSingkat(CICILAN_TERPILIH.awal)} />
-            <BarisNilai label="Setelah promo" nilai={rupiahSingkat(CICILAN_TERPILIH.lanjut)} />
+            <BarisNilai label="Cicilan masa promo" nilai={rupiahSingkat(s.cicilan_awal)} />
+            <BarisNilai label="Setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
+            {s.rasio_bp === null ? null : <BarisNilai label="Bagian dari gaji" nilai={persenDariBp(s.rasio_bp)} />}
             <div className="flex flex-col gap-2.5 pt-2">
-              <Tombol penuh onClick={() => setujui("rencana_akhir")}>
-                Setujui sebagai Raka
+              {setujuBerdua(r, "rencana_akhir", s.id) ? (
+                <Tombol penuh disabled={sibuk !== null} onClick={() => void kunci()}>
+                  Kunci rencana
+                </Tombol>
+              ) : (
+                <TombolSetuju objek="rencana_akhir" objekId={s.id} kata="Setujui" penuh mati={danaKurang} />
+              )}
+              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => router.push("/profil")}>
+                Ubah syarat
               </Tombol>
-              <TombolUbah />
             </div>
+            <p className={`t-kecil ${danaKurang ? "rounded-kontrol bg-buruk-pucat p-3.5" : "text-teks-redup"}`}>
+              {danaKurang ? "Pilihan ini memakai dana darurat, jadi belum bisa disetujui. Ubah syarat dulu." : "Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama."}
+            </p>
           </Kartu>
         </div>
-        <Riwayat />
       </IsiHalaman>
     </>
   );
 }
 
-function TombolUbah() {
-  const router = useRouter();
-  return (
-    <Tombol jenis="garis" penuh onClick={() => router.push("/profil")}>
-      Ubah syarat
-    </Tombol>
-  );
-}
-
 function Terkunci() {
-  const { pilihan, aturUlang } = useRencana();
+  const { data, sibuk, bukaVersiBaru } = useDataRencana();
   const router = useRouter();
-  const p = PILIHAN_AKHIR.find((x) => x.id === pilihan) ?? PILIHAN_AKHIR[1];
+  const r = data.rencana;
+  const s = skenarioSepakat(r) ?? skenarioUsulan(r) ?? skenarioTarget(r);
+
+  async function versiBaru() {
+    if (await bukaVersiBaru()) router.push("/profil");
+  }
+
   return (
     <>
-      <KepalaHalaman judul="Rencana terkunci" kembali="/penawaran" pil={<PilVersi />} pemandangan={false} />
+      <Kepala judul="Rencana terkunci" pemandangan={false} />
       <IsiHalaman>
         <section className="relative h-[420px] overflow-hidden rounded-kartu bg-adegan-malam md:h-[540px]">
           <Image
@@ -122,54 +168,28 @@ function Terkunci() {
           />
           <div className="relative z-10 flex max-w-[560px] flex-col gap-2 p-5 md:p-12">
             <h2 className="t-h1 text-di-atas-band">Kalian sudah sepakat</h2>
-            <p className="t-lead text-band-redup">Dana awal KPR siap dalam {p.bulanSiap} bulan.</p>
+            {s?.bulan_menunggu === null || !s ? null : <p className="t-lead text-band-redup">Dana awal KPR siap dalam {s.bulan_menunggu} bulan.</p>}
           </div>
         </section>
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
           <Kartu judul="Isi rencana" className="lg:w-[61%] lg:shrink-0">
-            <BarisNilai label="Jumlah tamu" nilai={p.judul.replace(" tamu", "")} />
-            <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(p.biayaPesta)} />
-            <BarisNilai label="Uang muka rumah" nilai="20%" />
-            <BarisNilai label="Cicilan setelah promo" nilai={rupiahSingkat(CICILAN_TERPILIH.lanjut)} />
+            {s ? (
+              <>
+                <BarisNilai label="Pilihan" nilai={s.label} />
+                <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
+                <BarisNilai label="Cicilan setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
+              </>
+            ) : null}
+            {r.rencana_kpr ? <BarisNilai label="Uang muka rumah" nilai={persenDariBp(r.rencana_kpr.uang_muka_bp)} /> : null}
           </Kartu>
           <Kartu judul="Persetujuan" className="flex-1">
-            <DaftarSetuju objek="rencana_akhir" />
-            <Tombol
-              jenis="garis"
-              penuh
-              onClick={() => {
-                aturUlang();
-                router.push("/profil");
-              }}
-            >
+            <DaftarSetuju objek="rencana_akhir" objekId={s?.id ?? null} />
+            <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void versiBaru()}>
               Buat versi baru
             </Tombol>
           </Kartu>
         </div>
       </IsiHalaman>
     </>
-  );
-}
-
-function Riwayat() {
-  return (
-    <Kartu judul="Riwayat agen">
-      <ol className="flex flex-col gap-3">
-        {RIWAYAT_AGEN.map((r) => {
-          const Ikon = IKON[r.ikon];
-          return (
-            <li key={r.teks} className="flex items-center gap-3.5">
-              <span
-                className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full ${r.manusia ? "bg-aksen text-di-atas-aksen" : "bg-merek-pucat text-merek"}`}
-              >
-                <Ikon className="size-5" aria-hidden />
-              </span>
-              <span className={`flex-1 ${r.manusia ? "font-semibold" : ""}`}>{r.teks}</span>
-              <time className="t-kecil text-teks-redup tabular-nums">{r.jam}</time>
-            </li>
-          );
-        })}
-      </ol>
-    </Kartu>
   );
 }

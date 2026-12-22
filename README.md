@@ -4,7 +4,7 @@ Website yang membantu calon pengantin menyepakati pesta yang sanggup dibayar, me
 
 Karya untuk Tech League 2026, cabang Software Development, GDGoC IPB University. Repo ini berisi **frontend**. Backend ada di [sejalan-be](https://github.com/masean24/sejalan-be).
 
-> **Status: dalam pengembangan.** Tampilan memakai data contoh sampai backend siap.
+> **Status: dalam pengembangan.** Website sudah tersambung ke backend. Tanpa alamat backend, website memutar rekaman contoh.
 
 ## Fitur utama
 
@@ -14,6 +14,8 @@ Rinciannya ada di [PRD](docs/prd/PRD.md). PRD dan desain Figma masih memakai nam
 - Membandingkan KPR biasa dan memeriksa syarat awal KPR subsidi.
 - Meminta penawaran ke vendor simulasi setelah disetujui pengguna.
 - Membongkar biaya tambahan dari balasan vendor, lalu menyusun ulang rencana.
+- Membedah chat penawaran yang ditempel pengguna sendiri.
+- Menampilkan langkah nyata agen AI di panel "Aktivitas agen".
 - Mengunci rencana hanya setelah kedua calon pengantin setuju.
 
 ## Teknologi
@@ -21,6 +23,7 @@ Rinciannya ada di [PRD](docs/prd/PRD.md). PRD dan desain Figma masih memakai nam
 | Bagian | Teknologi |
 | --- | --- |
 | Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Login tamu | Supabase Anonymous Sign-Ins |
 | Font | Plus Jakarta Sans lewat `next/font` |
 | Ikon | Lucide |
 | Pengujian | Vitest |
@@ -37,7 +40,7 @@ Salin `.env.example` menjadi `.env.local`, lalu isi nilainya.
 
 | Nama | Kegunaan |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Alamat backend `sejalan-be`. Jika kosong, website memakai data contoh |
+| `NEXT_PUBLIC_API_URL` | Alamat backend `sejalan-be`, misalnya `https://sejalan-be.vercel.app`. Jika kosong, website memutar rekaman contoh |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL proyek Supabase, untuk login tamu |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publishable Supabase |
 
@@ -48,7 +51,9 @@ npm install
 npm run dev
 ```
 
-Buka <http://localhost:3000>.
+Buka <http://localhost:3000>. Setelah mengubah `.env.local`, jalankan ulang perintahnya.
+
+Browser memanggil `/api-sejalan/...` di website ini, lalu Next.js meneruskannya ke backend. Karena itu alamat website tidak perlu didaftarkan di CORS backend.
 
 | Perintah | Kegunaan |
 | --- | --- |
@@ -59,11 +64,17 @@ Buka <http://localhost:3000>.
 
 ## Contoh penggunaan
 
-Diisi setelah alur utama tersambung ke backend. Kasus demo ada di [PRD bagian 3](docs/prd/PRD.md).
+1. Buka **Profil**, periksa angka Dina dan Raka, lalu tekan **Susun skenario**.
+2. Setujui batas pesta sebagai Raka, tekan **Lanjut sebagai Dina**, lalu setujui juga.
+3. Di **Pesan**, setujui pesan sebagai keduanya. Pesan terkirim ke vendor simulasi.
+4. Di **Penawaran**, lihat biaya di luar brosur. Tab **Tempel sendiri** membedah chat vendor milikmu.
+5. Di **Persetujuan**, setujui pilihan yang sama sebagai keduanya. Rencana terkunci.
+
+Kasus demo ada di [PRD bagian 3](docs/prd/PRD.md).
 
 ## Akun demo
 
-Tanpa login. Tautan aplikasi diisi setelah rilis.
+Tanpa pendaftaran. Sesi tamu dibuat otomatis saat membuka Profil, dan pengunjung bisa berpindah peran antara Dina dan Raka. Tautan aplikasi diisi setelah rilis.
 
 ## Lisensi dan penghargaan
 

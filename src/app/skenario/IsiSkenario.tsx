@@ -1,61 +1,109 @@
 "use client";
 
-import { Check, Clock, CircleHelp, Users } from "lucide-react";
+import { Check, CircleHelp, Clock, TriangleAlert, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
+import type { CekSubsidi, Komparasi, RencanaKpr } from "@/data/tipe";
+import { benturanUnik, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
+import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
+import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
+import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
+import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Tulang } from "@/komponen/ui/Kosong";
+import { TombolSetuju } from "@/komponen/ui/Persetujuan";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
-import { BATAS_RASIO_BP, BENTURAN, KPR_SUBSIDI, KPR_UANG_MUKA, SKENARIO_BROSUR } from "@/data/contoh";
-import { useRencana } from "@/data/rencana";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
 
-const DIPILIH = "300";
-const SKALA_BP = 4000;
+const JUDUL = "Pilih besar pesta";
 
 export function IsiSkenario() {
-  const { skenarioDihitung, tandai, sudahLengkap, setujui } = useRencana();
-  const router = useRouter();
+  return (
+    <PerluRencana judul={JUDUL} kembali="/profil">
+      <Muatan />
+    </PerluRencana>
+  );
+}
 
-  useEffect(() => {
-    if (skenarioDihitung) return;
-    const t = setTimeout(() => tandai("skenarioDihitung"), 1400);
-    return () => clearTimeout(t);
-  }, [skenarioDihitung, tandai]);
-
-  if (!skenarioDihitung) return <SedangMenghitung />;
-
-  const setuju = sudahLengkap("batas_pesta");
+function Muatan() {
+  const { data, galatAgen } = useDataRencana();
+  const giliranAgen = data.rencana.status === "DRAF";
+  useAgenOtomatis(giliranAgen);
   return (
     <>
-      <div className="flex items-center gap-3.5 rounded-kartu bg-buruk-pucat p-4 md:px-5">
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-buruk text-permukaan">
-          <Users className="size-[22px]" aria-hidden />
-        </span>
-        <div>
-          <p className="t-h3">{BENTURAN.judul}</p>
-          <p className="t-kecil">{BENTURAN.isi}</p>
+      <KepalaHalaman
+        judul={JUDUL}
+        kembali="/profil"
+        pil={
+          <>
+            {giliranAgen ? null : <PilSetuju objek="batas_pesta" />}
+            <AktivitasAgen />
+          </>
+        }
+      />
+      <IsiHalaman>{giliranAgen ? galatAgen ? <AgenGagal /> : <SedangMenghitung /> : <Isi />}</IsiHalaman>
+    </>
+  );
+}
+
+function Isi() {
+  const { data, peran } = useDataRencana();
+  const router = useRouter();
+  const { rencana: r, komparasi, subsidi } = data;
+  const target = skenarioTarget(r);
+  const benturan = benturanUnik(target ? [target] : []);
+  const setuju = setujuBerdua(r, "batas_pesta");
+  const danaKurang = target !== undefined && !target.detail_hitung.sanggup_dibayar;
+  const lain = pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a").nama;
+
+  return (
+    <>
+      {benturan.length ? (
+        <div className="flex items-start gap-3.5 rounded-kartu bg-buruk-pucat p-4 md:px-5">
+          <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-buruk text-permukaan">
+            <Users className="size-[22px]" aria-hidden />
+          </span>
+          <div>
+            <h2 className="t-h3">Ada syarat yang berbenturan</h2>
+            <ul className="t-kecil flex flex-col gap-1">
+              {benturan.map((b) => (
+                <li key={b.kode + b.pihak_terkait}>{b.penjelasan}</li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex items-center gap-3.5 rounded-kartu bg-aman-pucat p-4 md:px-5">
+          <Check className="size-6 shrink-0 text-aman" strokeWidth={2.5} aria-hidden />
+          <p>
+            <span className="font-semibold">{r.target_tamu} tamu sesuai semua syarat kalian.</span> Dana darurat tetap utuh.
+          </p>
+        </div>
+      )}
 
       <ul className="grid gap-3 md:grid-cols-3 md:gap-5">
-        {SKENARIO_BROSUR.map((s) => {
-          const dipilih = s.id === DIPILIH;
+        {r.skenario.map((s) => {
+          const dipilih = s.id === target?.id;
           return (
             <li key={s.id}>
               <Kartu className={`h-full ${dipilih ? "border-[2.5px] border-merek" : ""}`}>
                 <div className="flex h-[34px] items-center justify-between">
-                  <h2 className="t-h2">{s.tamu} tamu</h2>
-                  {dipilih ? <Pil nada="merek">Dipilih</Pil> : null}
+                  <h2 className="t-h2">{s.jumlah_tamu} tamu</h2>
+                  {dipilih ? <Pil nada="merek">Target</Pil> : null}
                 </div>
                 <div>
                   <p className="t-kecil text-teks-redup">Dana awal KPR siap</p>
-                  <p className={`t-angka ${dipilih ? "text-merek" : ""}`}>{s.bulanSiap} bulan</p>
+                  {s.bulan_menunggu === null ? (
+                    <p className="t-h2 text-buruk">{s.detail_hitung.sanggup_dibayar ? "Belum bisa dihitung" : "Dana tidak cukup"}</p>
+                  ) : (
+                    <p className={`t-angka ${s.detail_hitung.lewat_batas_tunggu ? "text-buruk" : dipilih ? "text-merek" : ""}`}>{s.bulan_menunggu} bulan</p>
+                  )}
                 </div>
                 <Garis />
-                <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biayaPesta)} />
-                <BarisNilai label="Sisa dana" nilai={rupiahSingkat(s.sisaDana)} />
+                <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
+                <BarisNilai label="Sisa dana" nilai={rupiahSingkat(s.sisa_dana)} />
               </Kartu>
             </li>
           );
@@ -63,103 +111,122 @@ export function IsiSkenario() {
       </ul>
 
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
-        <Kartu judul="Cicilan setelah promo" className="lg:w-[65%] lg:shrink-0">
-          <ul className="flex flex-col gap-4">
-            {KPR_UANG_MUKA.map((k) => {
-              const lewat = k.rasioBp > BATAS_RASIO_BP;
-              return (
-                <li key={k.uangMuka} className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
-                  <div className="flex items-center justify-between md:w-[170px] md:flex-col md:items-start">
-                    <span className="font-semibold">Uang muka {k.uangMuka}</span>
-                    <span className="t-kecil text-teks-redup">Siap {k.siapBulan} bulan</span>
-                  </div>
-                  <div className="relative h-11 flex-1 rounded-xl bg-permukaan-2">
-                    <div
-                      className={`flex h-full items-center gap-2.5 rounded-xl px-3.5 t-kecil font-semibold ${lewat ? "bg-buruk text-permukaan" : "bg-merek text-di-atas-merek"}`}
-                      style={{ width: `${(k.rasioBp / SKALA_BP) * 100}%` }}
-                    >
-                      <span>{rupiahSingkat(k.cicilanLanjut)}</span>
-                      <span>{persenDariBp(k.rasioBp)}</span>
-                    </div>
-                    <span aria-hidden className="absolute -top-1 h-[52px] w-[3px] rounded-full bg-teks" style={{ left: `${(BATAS_RASIO_BP / SKALA_BP) * 100}%` }} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="t-kecil flex items-center gap-2 text-teks-redup">
-            <span aria-hidden className="h-4 w-[3px] rounded-full bg-teks" />
-            Batas {persenDariBp(BATAS_RASIO_BP)} gaji. Asumsi bunga 7% tiga tahun, lalu 11%.
-          </p>
-        </Kartu>
-        <Kartu judul="KPR subsidi" className="flex-1">
-          <ul className="flex flex-col gap-4">
-            {KPR_SUBSIDI.map((s) => (
-              <li key={s.syarat} className="flex items-center gap-3">
-                <span className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full ${s.ok ? "bg-aman-pucat text-aman" : "bg-aksen-pucat text-aksen-teks"}`}>
-                  {s.ok ? <Check className="size-5" aria-hidden /> : <CircleHelp className="size-5" aria-hidden />}
-                </span>
-                <div>
-                  <p className="font-semibold">{s.syarat}</p>
-                  <p className="t-kecil text-teks-redup">{s.hasil}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <div>
-            <Pil nada="perhatian">Perlu dicek</Pil>
-          </div>
-        </Kartu>
+        {komparasi && r.rencana_kpr ? <GrafikCicilan komparasi={komparasi} kpr={r.rencana_kpr} /> : null}
+        {subsidi ? <KartuSubsidi subsidi={subsidi} /> : null}
       </div>
 
       <section className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-5 md:px-7 md:py-6">
         <div className="flex-1">
-          <h2 className="t-h2">Batas pesta {rupiahSingkat(SKENARIO_BROSUR.find((s) => s.id === DIPILIH)?.biayaPesta ?? 0)}</h2>
+          <h2 className="t-h2">Batas pesta {rupiahSingkat(target?.biaya_pesta ?? 0)}</h2>
           <p className="text-band-redup">
-            {setuju ? "Kalian berdua sudah setuju. Agen boleh menghubungi vendor." : "Dina sudah setuju. Agen menghubungi vendor setelah kamu setuju."}
+            {setuju
+              ? "Kalian berdua sudah setuju. Agen boleh menyusun pesan ke vendor."
+              : sudahSetuju(r, peran, "batas_pesta")
+                ? `Persetujuanmu tersimpan. Sekarang giliran ${lain}.`
+                : danaKurang
+                  ? "Biaya ini memakai dana darurat, jadi belum bisa disetujui. Kurangi tamu atau biaya di Profil."
+                  : "Agen baru menyusun pesan ke vendor setelah kalian berdua setuju."}
           </p>
         </div>
-        {setuju ? (
-          <Tombol onClick={() => router.push("/pesan")}>Lanjut ke pesan vendor</Tombol>
-        ) : (
-          <Tombol
-            onClick={() => {
-              setujui("batas_pesta");
-              router.push("/pesan");
-            }}
-          >
-            Setujui sebagai Raka
-          </Tombol>
-        )}
+        {setuju ? <Tombol onClick={() => router.push("/pesan")}>Lanjut ke pesan vendor</Tombol> : danaKurang ? <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol> : <TombolSetuju objek="batas_pesta" kata="Setujui" />}
       </section>
     </>
   );
 }
 
-function SedangMenghitung() {
-  const langkah = [
-    { teks: "Menghitung biaya pesta", st: "selesai" },
-    { teks: "Menghitung KPR sebelum dan sesudah promo", st: "jalan" },
-    { teks: "Mencari syarat yang berbenturan", st: "antre" },
-  ];
+function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaKpr }) {
+  const batas = komparasi.batas_rasio_bp;
+  const terbesar = Math.max(batas, ...komparasi.perbandingan.map((k) => k.rasio_setelah_promo_bp ?? 0));
+  // skala grafik diberi ruang supaya batang terpanjang tidak menempel di tepi
+  const lebar = (bp: number) => `${Math.min(100, (bp * 85) / terbesar)}%`;
+  const dipilih = komparasi.perbandingan.find((k) => k.uang_muka_bp === kpr.uang_muka_bp);
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-4 md:gap-7">
-      <Kartu>
-        <ul className="flex flex-col gap-3.5">
-          {langkah.map((l) => (
-            <li key={l.teks} className="flex items-center gap-3.5">
-              <span
-                className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full ${
-                  l.st === "selesai" ? "bg-aman-pucat text-aman" : l.st === "jalan" ? "bg-aksen text-di-atas-aksen" : "bg-permukaan-2 text-teks-redup"
-                }`}
+    <Kartu judul="Cicilan setelah promo" className="lg:w-[65%] lg:shrink-0">
+      <ul className="flex flex-col gap-4">
+        {komparasi.perbandingan.map((k) => (
+          <li key={k.uang_muka_bp} className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
+            <div className="flex items-center justify-between md:w-[170px] md:flex-col md:items-start">
+              <span className="font-semibold">Uang muka {persenDariBp(k.uang_muka_bp)}</span>
+              <span className="t-kecil text-teks-redup">{k.bulan_menunggu === null ? "Dana tidak cukup" : `Siap ${k.bulan_menunggu} bulan`}</span>
+            </div>
+            <div className="relative h-11 flex-1 rounded-xl bg-permukaan-2">
+              <div
+                className={`flex h-full min-w-[168px] items-center gap-2.5 rounded-xl px-3.5 t-kecil font-semibold whitespace-nowrap ${k.lewat_batas_rasio ? "bg-buruk text-permukaan" : "bg-merek text-di-atas-merek"}`}
+                style={{ width: lebar(k.rasio_setelah_promo_bp ?? 0) }}
               >
-                {l.st === "selesai" ? <Check className="size-5" aria-hidden /> : <Clock className={`size-5 ${l.st === "jalan" ? "denyut" : ""}`} aria-hidden />}
+                <span>{rupiahSingkat(k.cicilan_setelah_promo)}</span>
+                {k.rasio_setelah_promo_bp === null ? null : <span>{persenDariBp(k.rasio_setelah_promo_bp)}</span>}
+              </div>
+              <span aria-hidden className="absolute -top-1 h-[52px] w-[3px] rounded-full bg-teks" style={{ left: lebar(batas) }} />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="t-kecil flex items-center gap-2 text-teks-redup">
+        <span aria-hidden className="h-4 w-[3px] shrink-0 rounded-full bg-teks" />
+        Batas {persenDariBp(batas)} gaji. Asumsi bunga {persenDariBp(kpr.bunga_promo_bp)} selama {kpr.lama_promo_tahun} tahun, lalu {persenDariBp(kpr.bunga_lanjut_bp)}.
+      </p>
+      {dipilih?.uji_kejut_bunga.length ? (
+        <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-4">
+          <h3 className="font-semibold">Kalau bunga naik lagi, uang muka {persenDariBp(dipilih.uang_muka_bp)}</h3>
+          {dipilih.uji_kejut_bunga.map((u) => (
+            <div key={u.kenaikanBp} className="flex flex-wrap items-center justify-between gap-x-3">
+              <span className="text-teks-redup">Naik {persenDariBp(u.kenaikanBp)}</span>
+              <span className={`flex items-center gap-2 font-semibold tabular-nums ${u.lewatBatasRasio ? "text-buruk" : "text-aman"}`}>
+                {u.lewatBatasRasio ? <TriangleAlert className="size-4" aria-label="Melewati batas" /> : <Check className="size-4" aria-label="Masih aman" />}
+                {rupiahSingkat(u.cicilanLanjut)}
+                {u.rasioLanjutBp === null ? null : ` (${persenDariBp(u.rasioLanjutBp)} gaji)`}
               </span>
-              <span className={`flex-1 ${l.st === "jalan" ? "font-semibold" : l.st === "antre" ? "text-teks-redup" : ""}`}>{l.teks}</span>
-              {l.st === "selesai" ? <span className="t-kecil text-aman">Selesai</span> : l.st === "jalan" ? <span className="t-kecil text-aksen-teks">Sedang berjalan</span> : null}
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
+      ) : null}
+    </Kartu>
+  );
+}
+
+function KartuSubsidi({ subsidi }: { subsidi: CekSubsidi }) {
+  const tampilan = {
+    mungkin_memenuhi: { nada: "aman", kata: "Mungkin memenuhi" },
+    tidak_memenuhi: { nada: "buruk", kata: "Tidak memenuhi" },
+    perlu_dicek: { nada: "perhatian", kata: "Perlu dicek" },
+  } as const;
+  const t = tampilan[subsidi.hasil];
+  return (
+    <Kartu judul="KPR subsidi" className="flex-1">
+      <div className="flex">
+        <Pil nada={t.nada}>{t.kata}</Pil>
+      </div>
+      <ul className="flex flex-col gap-3">
+        {subsidi.alasan.map((a) => (
+          <li key={a} className="flex gap-3">
+            <CircleHelp className="mt-0.5 size-5 shrink-0 text-teks-redup" aria-hidden />
+            <span>{a}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="t-kecil text-teks-redup">
+        Pengecekan awal, bukan persetujuan bank.{" "}
+        {subsidi.sumberUrl?.startsWith("https://") ? (
+          <a href={subsidi.sumberUrl} target="_blank" rel="noreferrer" className="font-semibold text-aksen-teks underline underline-offset-2">
+            Lihat sumber
+          </a>
+        ) : null}
+      </p>
+    </Kartu>
+  );
+}
+
+function SedangMenghitung() {
+  return (
+    <div role="status" className="flex flex-col gap-4 md:gap-7">
+      <Kartu>
+        <p className="flex items-center gap-3.5 font-semibold">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-aksen text-di-atas-aksen">
+            <Clock className="denyut size-5" aria-hidden />
+          </span>
+          Agen menghitung pesta, KPR, dan syarat yang berbenturan
+        </p>
       </Kartu>
       <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {[0, 1, 2].map((i) => (
@@ -172,7 +239,6 @@ function SedangMenghitung() {
           </Kartu>
         ))}
       </div>
-      <span className="sr-only">Agen sedang menyusun skenario</span>
     </div>
   );
 }

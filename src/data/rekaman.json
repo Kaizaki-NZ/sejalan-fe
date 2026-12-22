@@ -1,0 +1,722 @@
+{
+ "rencana": {
+  "id": "contoh",
+  "status": "DRAF",
+  "versi": 1,
+  "kota_kab": "Kab. Bogor",
+  "batas_tunggu_bulan": 20,
+  "target_tamu": 300,
+  "harga_per_tamu": 200000,
+  "kebutuhan_lain": 60000000,
+  "jumlah_susun_ulang": 0,
+  "kedaluwarsa": "2026-12-29T16:40:02.12605+00:00",
+  "dibuat": "2026-12-22T16:40:02.12605+00:00",
+  "sebagai_pihak_id": "calon_b",
+  "pihak": [
+   {
+    "id": "calon_a",
+    "rencana_id": "contoh",
+    "peran": "calon_a",
+    "nama": "Dina",
+    "masukan": {
+     "wajib": [
+      "Dana darurat Rp30 juta tidak boleh terpakai",
+      "KPR siap maksimal 20 bulan"
+     ],
+     "bisa_ditawar": [
+      "Jumlah tamu 200-300 orang",
+      "Dekorasi sederhana"
+     ]
+    }
+   },
+   {
+    "id": "calon_b",
+    "rencana_id": "contoh",
+    "peran": "calon_b",
+    "nama": "Raka",
+    "masukan": {
+     "wajib": [
+      "Cicilan KPR setelah promo tidak lewat 30% gaji"
+     ],
+     "bisa_ditawar": [
+      "Acara selesai sebelum pukul 21.00 tanpa lembur"
+     ]
+    }
+   },
+   {
+    "id": "keluarga",
+    "rencana_id": "contoh",
+    "peran": "keluarga",
+    "nama": "Keluarga",
+    "masukan": {
+     "wajib": [
+      "Resepsi di gedung yang nyaman di Kab. Bogor"
+     ],
+     "bisa_ditawar": [
+      "Awalnya berharap 500 tamu"
+     ]
+    }
+   }
+  ],
+  "profil_dana": {
+   "tabungan": 180000000,
+   "dana_darurat": 30000000,
+   "setoran_bulanan": 5000000,
+   "gaji_gabungan": 13500000,
+   "cicilan_lain": 0
+  },
+  "rencana_kpr": {
+   "jenis": "biasa",
+   "harga_rumah": 500000000,
+   "biaya_awal": 30000000,
+   "uang_muka_bp": 2000,
+   "tenor_tahun": 20,
+   "bunga_promo_bp": 700,
+   "lama_promo_tahun": 3,
+   "bunga_lanjut_bp": 1100,
+   "batas_rasio_bp": 3000
+  },
+  "skenario": [],
+  "persetujuan": [],
+  "pesan_vendor": []
+ },
+ "skenarioAwal": [
+  {
+   "id": "0f9c12fc-a570-43fa-ae70-e5d2e2f13cf0",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "200 tamu (perkiraan awal)",
+   "jumlah_tamu": 200,
+   "biaya_pesta": 100000000,
+   "sisa_dana": 50000000,
+   "bulan_menunggu": 16,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Sesuai batas tunggu (16 bulan) dan dana darurat tetap utuh.",
+   "detail_hitung": {
+    "benturan": [],
+    "biaya_brosur": 100000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Perubahan biaya Rp0 tidak mengubah target waktu siap KPR (16 bulan).",
+     "bulanSebelum": 16,
+     "bulanSesudah": 16,
+     "selisihBiayaPesta": 0,
+     "tambahanBulanMenunggu": 0
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 0,
+    "pajak_katering": 0,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": false,
+    "biaya_tetap_tambahan": 0,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:05.613155+00:00"
+  },
+  {
+   "id": "f9bfb9b0-7894-41c9-a2f6-7e3cb7bae98f",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "250 tamu (perkiraan awal)",
+   "jumlah_tamu": 250,
+   "biaya_pesta": 110000000,
+   "sisa_dana": 40000000,
+   "bulan_menunggu": 18,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Sesuai batas tunggu (18 bulan) dan dana darurat tetap utuh.",
+   "detail_hitung": {
+    "benturan": [],
+    "biaya_brosur": 110000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Perubahan biaya Rp0 tidak mengubah target waktu siap KPR (18 bulan).",
+     "bulanSebelum": 18,
+     "bulanSesudah": 18,
+     "selisihBiayaPesta": 0,
+     "tambahanBulanMenunggu": 0
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 0,
+    "pajak_katering": 0,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": false,
+    "biaya_tetap_tambahan": 0,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:05.613155+00:00"
+  },
+  {
+   "id": "41b70b52-4553-41d9-a8ca-1ccfaa4ad7ff",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "300 tamu (perkiraan awal)",
+   "jumlah_tamu": 300,
+   "biaya_pesta": 120000000,
+   "sisa_dana": 30000000,
+   "bulan_menunggu": 20,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Sesuai batas tunggu (20 bulan) dan dana darurat tetap utuh.",
+   "detail_hitung": {
+    "benturan": [],
+    "biaya_brosur": 120000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Perubahan biaya Rp0 tidak mengubah target waktu siap KPR (20 bulan).",
+     "bulanSebelum": 20,
+     "bulanSesudah": 20,
+     "selisihBiayaPesta": 0,
+     "tambahanBulanMenunggu": 0
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 0,
+    "pajak_katering": 0,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": false,
+    "biaya_tetap_tambahan": 0,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:05.613155+00:00"
+  }
+ ],
+ "skenarioAkhir": [
+  {
+   "id": "083f6e2d-2479-40b5-9ec8-fe47392c4ecc",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "200 tamu, tanpa lembur",
+   "jumlah_tamu": 200,
+   "biaya_pesta": 108500000,
+   "sisa_dana": 41500000,
+   "bulan_menunggu": 18,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Sesuai batas tunggu (18 bulan) dan dana darurat tetap utuh.",
+   "detail_hitung": {
+    "benturan": [],
+    "biaya_brosur": 100000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Biaya tambahan Rp8.500.000 menunda kesiapan dana awal KPR selama 2 bulan (dari 16 menjadi 18 bulan).",
+     "bulanSebelum": 16,
+     "bulanSesudah": 18,
+     "selisihBiayaPesta": 8500000,
+     "tambahanBulanMenunggu": 2
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 8500000,
+    "pajak_katering": 6000000,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": false,
+    "biaya_tetap_tambahan": 2500000,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:18.906142+00:00"
+  },
+  {
+   "id": "15230c9d-28e6-4b1f-832d-25eb09046d59",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "250 tamu, tanpa lembur",
+   "jumlah_tamu": 250,
+   "biaya_pesta": 120000000,
+   "sisa_dana": 30000000,
+   "bulan_menunggu": 20,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Sesuai batas tunggu (20 bulan) dan dana darurat tetap utuh.",
+   "detail_hitung": {
+    "benturan": [],
+    "biaya_brosur": 110000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Biaya tambahan Rp10.000.000 menunda kesiapan dana awal KPR selama 2 bulan (dari 18 menjadi 20 bulan).",
+     "bulanSebelum": 18,
+     "bulanSesudah": 20,
+     "selisihBiayaPesta": 10000000,
+     "tambahanBulanMenunggu": 2
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 10000000,
+    "pajak_katering": 7500000,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": false,
+    "biaya_tetap_tambahan": 2500000,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:18.906142+00:00"
+  },
+  {
+   "id": "f0149efb-53a0-470c-97f5-42775cf14122",
+   "rencana_id": "contoh",
+   "versi": 1,
+   "label": "300 tamu, dengan lembur",
+   "jumlah_tamu": 300,
+   "biaya_pesta": 135000000,
+   "sisa_dana": 15000000,
+   "bulan_menunggu": 23,
+   "cicilan_awal": 3101196,
+   "cicilan_lanjut": 4008736,
+   "rasio_bp": 2969,
+   "alasan": "Dana awal KPR siap dalam 23 bulan (melewati batas 20 bulan).",
+   "detail_hitung": {
+    "benturan": [
+     {
+      "kode": "LEWAT_BATAS_TUNGGU_KPR",
+      "penjelasan": "Dana awal KPR baru siap dalam 23 bulan, melewati batas target 20 bulan.",
+      "pihak_terkait": "bersama"
+     },
+     {
+      "kode": "LEWAT_BATAS_PRIBADI",
+      "penjelasan": "Batas dana pribadi Dina lebih rendah dari perkiraan biaya pesta ini.",
+      "pihak_terkait": "Dina"
+     },
+     {
+      "kode": "LEWAT_BATAS_PRIBADI",
+      "penjelasan": "Batas dana pribadi Raka lebih rendah dari perkiraan biaya pesta ini.",
+      "pihak_terkait": "Raka"
+     }
+    ],
+    "biaya_brosur": 120000000,
+    "status_waktu": "terhitung",
+    "dampak_kausal": {
+     "ringkasan": "Biaya tambahan Rp15.000.000 menunda kesiapan dana awal KPR selama 3 bulan (dari 20 menjadi 23 bulan).",
+     "bulanSebelum": 20,
+     "bulanSesudah": 23,
+     "selisihBiayaPesta": 15000000,
+     "tambahanBulanMenunggu": 3
+    },
+    "dana_awal_kpr": 130000000,
+    "biaya_tambahan": 15000000,
+    "pajak_katering": 9000000,
+    "sanggup_dibayar": true,
+    "termasuk_lembur": true,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "kekurangan_pesta": 0,
+    "lewat_batas_tunggu": true,
+    "biaya_tetap_tambahan": 2500000,
+    "lewat_batas_rasio_kpr": false,
+    "catatan_penyederhanaan": "Setoran dan gaji dianggap tetap, kenaikan harga rumah tidak dihitung, dan uang amplop tidak dianggap dana pasti."
+   },
+   "dibuat": "2026-12-22T16:40:18.906142+00:00"
+  }
+ ],
+ "pesan": {
+  "id": "pesan-contoh",
+  "rencana_id": "contoh",
+  "vendor_id": "11111111-1111-4111-8111-111111111101",
+  "versi_rencana": 1,
+  "jumlah_tamu": 300,
+  "isi": "Halo Rasa Asri Catering (Simulasi), kami berencana mengadakan acara pernikahan untuk sekitar 300 tamu di Kab. Bogor. Mohon rincian harga paket beserta seluruh biaya tambahan (pajak, jasa layanan, listrik/genset, lembur, atau biaya vendor luar) jika ada. Terima kasih.",
+  "status": "draf",
+  "dibuat": "2026-12-22T16:40:13.34748+00:00"
+ },
+ "vendor": [
+  {
+   "id": "11111111-1111-4111-8111-111111111101",
+   "nama": "Rasa Asri Catering (Simulasi)",
+   "kategori": "katering",
+   "kota_kab": "Kab. Bogor",
+   "simulasi": true,
+   "dibuat": "2026-12-22T04:03:40.802735+00:00"
+  },
+  {
+   "id": "11111111-1111-4111-8111-111111111102",
+   "nama": "Aula Taman Teduh (Simulasi)",
+   "kategori": "gedung",
+   "kota_kab": "Kab. Bogor",
+   "simulasi": true,
+   "dibuat": "2026-12-22T04:03:40.802735+00:00"
+  }
+ ],
+ "penawaran": {
+  "id": "penawaran-contoh",
+  "rencana_id": "contoh",
+  "pesan_id": "pesan-contoh",
+  "vendor_nama": "Rasa Asri Catering (Simulasi)",
+  "kategori": "katering",
+  "sumber": "simulasi",
+  "isi_asli": "Halo Kak, terima kasih sudah menghubungi Rasa Asri Catering (Simulasi). Untuk paket katering 300 tamu, harga brosur Rp200.000 per tamu. Harga belum termasuk layanan dan pajak 15% dari total katering. Listrik tambahan dikenakan Rp2.500.000. Apabila acara berlangsung lewat pukul 21.00 dikenakan biaya lembur Rp3.500.000.",
+  "diterima_pada": "2026-12-22T16:40:15.303972+00:00",
+  "biaya": [
+   {
+    "id": "fe922029-c704-4a94-ba9a-ce0546a97388",
+    "jenis": "katering",
+    "nilai": 60000000,
+    "kutipan": "harga brosur Rp200.000 per tamu.",
+    "perlu_ditanyakan": false
+   },
+   {
+    "id": "99ee4560-11a8-4012-900d-f05d7d783a5d",
+    "jenis": "layanan_pajak",
+    "nilai": 9000000,
+    "kutipan": "Harga belum termasuk layanan dan pajak 15% dari total katering.",
+    "perlu_ditanyakan": false
+   },
+   {
+    "id": "01e83eb6-3596-4b19-86e0-5d651cd11f47",
+    "jenis": "listrik",
+    "nilai": 2500000,
+    "kutipan": "Listrik tambahan dikenakan Rp2.500.000.",
+    "perlu_ditanyakan": false
+   },
+   {
+    "id": "0797dde5-10e6-4511-859a-8a20c9d553b7",
+    "jenis": "lembur",
+    "nilai": 3500000,
+    "kutipan": "Apabila acara berlangsung lewat pukul 21.00 dikenakan biaya lembur Rp3.500.000.",
+    "perlu_ditanyakan": false
+   }
+  ]
+ },
+ "komparasi": {
+  "rencana_id": "contoh",
+  "harga_rumah": 500000000,
+  "biaya_pesta_acuan": 120000000,
+  "batas_rasio_bp": 3000,
+  "perbandingan": [
+   {
+    "uang_muka_bp": 1000,
+    "persen_uang_muka": "10%",
+    "uang_muka_rupiah": 50000000,
+    "dana_awal_kpr": 80000000,
+    "pinjaman": 450000000,
+    "bulan_menunggu": 10,
+    "cicilan_masa_promo": 3488845,
+    "rasio_promo_bp": 2584,
+    "cicilan_setelah_promo": 4509828,
+    "rasio_setelah_promo_bp": 3341,
+    "lewat_batas_rasio": true,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4783376,
+      "rasioLanjutBp": 3543,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 5063423,
+      "rasioLanjutBp": 3751,
+      "lewatBatasRasio": true
+     }
+    ],
+    "status_rekomendasi": "cicilan_terlalu_berat"
+   },
+   {
+    "uang_muka_bp": 1500,
+    "persen_uang_muka": "15%",
+    "uang_muka_rupiah": 75000000,
+    "dana_awal_kpr": 105000000,
+    "pinjaman": 425000000,
+    "bulan_menunggu": 15,
+    "cicilan_masa_promo": 3295020,
+    "rasio_promo_bp": 2441,
+    "cicilan_setelah_promo": 4259282,
+    "rasio_setelah_promo_bp": 3155,
+    "lewat_batas_rasio": true,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4517633,
+      "rasioLanjutBp": 3346,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4782122,
+      "rasioLanjutBp": 3542,
+      "lewatBatasRasio": true
+     }
+    ],
+    "status_rekomendasi": "cicilan_terlalu_berat"
+   },
+   {
+    "uang_muka_bp": 2000,
+    "persen_uang_muka": "20%",
+    "uang_muka_rupiah": 100000000,
+    "dana_awal_kpr": 130000000,
+    "pinjaman": 400000000,
+    "bulan_menunggu": 20,
+    "cicilan_masa_promo": 3101196,
+    "rasio_promo_bp": 2297,
+    "cicilan_setelah_promo": 4008736,
+    "rasio_setelah_promo_bp": 2969,
+    "lewat_batas_rasio": false,
+    "uji_kejut_bunga": [
+     {
+      "kenaikanBp": 100,
+      "bungaLanjutBp": 1200,
+      "cicilanLanjut": 4251890,
+      "rasioLanjutBp": 3150,
+      "lewatBatasRasio": true
+     },
+     {
+      "kenaikanBp": 200,
+      "bungaLanjutBp": 1300,
+      "cicilanLanjut": 4500821,
+      "rasioLanjutBp": 3334,
+      "lewatBatasRasio": true
+     }
+    ],
+    "status_rekomendasi": "sesuai_batas"
+   }
+  ]
+ },
+ "subsidi": {
+  "hasil": "tidak_memenuhi",
+  "alasan": [
+   "Harga rumah (Rp500.000.000) melebihi batas harga rumah subsidi Rp185.000.000 di Jabodetabek."
+  ],
+  "sumberUrl": "https://tapera.go.id/layanan-pembiayaan-flpp",
+  "diambilPada": "2026-12-22",
+  "berlakuMulai": "2026-01-01",
+  "statusAturan": "terverifikasi",
+  "catatanPenting": "Hasil ini adalah pengecekan awal berdasarkan data acuan. Sejalan tidak mengajukan KPR dan tidak menjanjikan persetujuan bank atau BP Tapera."
+ },
+ "riwayat": [
+  {
+   "id": "1612c9a8-7ee3-4b68-8b8c-770ed710f11e",
+   "rencana_id": "contoh",
+   "langkah_ke": 1,
+   "sub_tugas": "Eksekusi alat hitung_skenario oleh agen AI",
+   "alat": "hitung_skenario",
+   "hasil": {
+    "sumber_pemicu": "tool_call_llm"
+   },
+   "durasi_ms": 423,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:05.724998+00:00"
+  },
+  {
+   "id": "3798db0b-f516-4150-8e58-24d28663c314",
+   "rencana_id": "contoh",
+   "langkah_ke": 2,
+   "sub_tugas": "Eksekusi alat cari_benturan oleh agen AI",
+   "alat": "cari_benturan",
+   "hasil": {
+    "sumber_pemicu": "tool_call_llm"
+   },
+   "durasi_ms": 263,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:06.940136+00:00"
+  },
+  {
+   "id": "9c492898-ebc2-404f-aa90-02ba17278ab4",
+   "rencana_id": "contoh",
+   "langkah_ke": 1,
+   "sub_tugas": "Eksekusi alat susun_vendor oleh agen AI",
+   "alat": "susun_vendor",
+   "hasil": {
+    "sumber_pemicu": "tool_call_llm"
+   },
+   "durasi_ms": 88,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:10.820483+00:00"
+  },
+  {
+   "id": "c4f21580-28eb-4ccb-a2f7-07bae9cc392d",
+   "rencana_id": "contoh",
+   "langkah_ke": 2,
+   "sub_tugas": "Menyusun draf permintaan penawaran tanpa data rahasia dan menahan sebelum kirim",
+   "alat": "susun_vendor",
+   "hasil": {
+    "sumber_pemicu": "orkestrator_deterministik"
+   },
+   "durasi_ms": 234,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:13.445712+00:00"
+  },
+  {
+   "id": "8981b38f-1cff-46b5-922c-ee2fcd3f6309",
+   "rencana_id": "contoh",
+   "langkah_ke": 1,
+   "sub_tugas": "Percobaan kirim pesan vendor ditolak gerbang persetujuan",
+   "alat": "kirim_permintaan",
+   "hasil": {},
+   "durasi_ms": 74,
+   "galat": "Kedua calon pengantin wajib menyetujui pesan ini pada versi rencana saat ini.",
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:14.38898+00:00"
+  },
+  {
+   "id": "85cc2db7-c852-4ce5-a305-73392990d89b",
+   "rencana_id": "contoh",
+   "langkah_ke": 1,
+   "sub_tugas": "Mengirim permintaan penawaran setelah izin dua calon tercatat",
+   "alat": "kirim_permintaan",
+   "hasil": {},
+   "durasi_ms": 376,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:15.480152+00:00"
+  },
+  {
+   "id": "fddf1578-fefb-40fe-8fb2-1a2ea997b42d",
+   "rencana_id": "contoh",
+   "langkah_ke": 1,
+   "sub_tugas": "Membaca teks mentah balasan vendor sebagai data (anti perintah injeksi)",
+   "alat": "baca_penawaran",
+   "hasil": {
+    "sumber_pemicu": "orkestrator_deterministik"
+   },
+   "durasi_ms": 0,
+   "galat": null,
+   "mode_cadangan": false,
+   "dibuat": "2026-12-22T16:40:15.869856+00:00"
+  },
+  {
+   "id": "41638d4c-c452-4438-9984-a69875d5d85b",
+   "rencana_id": "contoh",
+   "langkah_ke": 2,
+   "sub_tugas": "Memvalidasi kutipan asli dan menyimpan rincian biaya terbongkar",
+   "alat": "simpan_biaya",
+   "hasil": {
+    "sumber_pemicu": "orkestrator_deterministik"
+   },
+   "durasi_ms": 2778,
+   "galat": null,
+   "mode_cadangan": true,
+   "dibuat": "2026-12-22T16:40:18.677065+00:00"
+  },
+  {
+   "id": "055e8a42-0803-45db-b6d2-4170c0d84553",
+   "rencana_id": "contoh",
+   "langkah_ke": 3,
+   "sub_tugas": "Biaya tambahan Rp15.000.000 melewati batas tunggu; menyusun ulang opsi (percobaan ke-1/3)",
+   "alat": "hitung_skenario",
+   "hasil": {
+    "sumber_pemicu": "orkestrator_deterministik"
+   },
+   "durasi_ms": 295,
+   "galat": null,
+   "mode_cadangan": true,
+   "dibuat": "2026-12-22T16:40:19.005645+00:00"
+  }
+ ]
+}

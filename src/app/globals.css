@@ -253,6 +253,19 @@
   top: calc(50cqh - var(--lebar) * 864 / 1536 * 0.486);
   bottom: auto;
 }
+/* Panel samping dari <dialog>. */
+.panel-samping::backdrop {
+  background: rgb(var(--bayangan) / 0.5);
+}
+.panel-samping[open] {
+  animation: geser-masuk 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes geser-masuk {
+  from {
+    transform: translateX(48px);
+    opacity: 0.4;
+  }
+}
 .bayangan-kaki {
   background: radial-gradient(closest-side, rgb(var(--bayangan) / 0.24), transparent);
 }

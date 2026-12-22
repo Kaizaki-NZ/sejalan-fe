@@ -15,3 +15,4 @@ Penulisan kode fitur oleh AI tidak disebut di daftar itu. Tanyakan ke narahubung
 | 21 Des 2026 | (isi) | Claude | Rencana backend Supabase dan prompt Antigravity | `docs/backend`, README, STRUKTUR, KEPUTUSAN, `.env.example` | (isi) |
 | 21 Des 2026 | (isi) | Claude | Kode frontend: token desain, kerangka tampilan, dan layar dari desain Figma | `src/`, `public/gambar/` | (isi) |
 | 21 Des 2026 | (isi) | Claude | Animasi gulir tertambat di beranda: pasangan berjalan masuk rumah dan lembar biaya keluar dari amplop. Pasangan dipotong dari gambar, latar di belakangnya diisi ulang | `src/komponen/beranda/`, `src/app/globals.css`, `public/gambar/`, `tests/gerak.test.ts` | (isi) |
+| 22 Des 2026 | (isi) | Claude | Menyambungkan website ke backend dan Supabase, panel aktivitas agen, bedah chat vendor, serta tes alurnya | `src/data/`, `src/app/`, `src/komponen/`, `next.config.ts`, `tests/data.test.ts` | (isi) |

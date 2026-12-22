@@ -5,3 +5,7 @@ export const DESKRIPSI_PRODUK =
 
 /** Alamat backend sejalan-be. Kosong berarti website memakai data contoh. */
 export const ALAMAT_API = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/** Supabase hanya dipakai untuk login tamu. Data selalu lewat backend. */
+export const URL_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+export const KUNCI_SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "";

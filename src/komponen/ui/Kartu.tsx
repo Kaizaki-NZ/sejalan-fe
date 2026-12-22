@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Calon } from "@/data/tipe";
 
 export function Kartu({ children, className = "", judul }: { children: ReactNode; className?: string; judul?: string }) {
   return (
@@ -22,13 +23,12 @@ export function Garis() {
   return <hr className="border-0 border-t border-garis" />;
 }
 
-export function Avatar({ inisial, ukuran = "size-10" }: { inisial: string; ukuran?: string }) {
-  const dina = inisial === "D";
+export function Avatar({ inisial, peran, ukuran = "size-10" }: { inisial: string; peran: Calon; ukuran?: string }) {
   return (
     <span
       aria-hidden
       className={`inline-flex ${ukuran} shrink-0 items-center justify-center rounded-full border-2 border-permukaan-atas t-kecil font-semibold ${
-        dina ? "bg-merek text-di-atas-merek" : "bg-aksen text-di-atas-aksen"
+        peran === "calon_a" ? "bg-merek text-di-atas-merek" : "bg-aksen text-di-atas-aksen"
       }`}
     >
       {inisial}
@@ -39,8 +39,8 @@ export function Avatar({ inisial, ukuran = "size-10" }: { inisial: string; ukura
 export function Pasangan({ ukuran = "size-9" }: { ukuran?: string }) {
   return (
     <span className="inline-flex -space-x-2" aria-label="Dina dan Raka">
-      <Avatar inisial="D" ukuran={ukuran} />
-      <Avatar inisial="R" ukuran={ukuran} />
+      <Avatar inisial="D" peran="calon_a" ukuran={ukuran} />
+      <Avatar inisial="R" peran="calon_b" ukuran={ukuran} />
     </span>
   );
 }

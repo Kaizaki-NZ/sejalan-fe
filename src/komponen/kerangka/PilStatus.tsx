@@ -1,17 +1,18 @@
 "use client";
 
-import { useRencana, type Objek } from "@/data/rencana";
+import { useDataRencana } from "@/data/rencana";
+import type { Calon, Objek } from "@/data/tipe";
+import { pihakDenganPeran, sudahSetuju } from "@/data/turunan";
 import { Pil } from "@/komponen/ui/Pil";
 
-export function PilSetuju({ objek }: { objek: Objek }) {
-  const { persetujuan, sudahLengkap } = useRencana();
-  if (sudahLengkap(objek)) return <Pil nada="aman">Disetujui berdua</Pil>;
-  const s = persetujuan[objek];
-  const menunggu = [!s.dina && "Dina", !s.raka && "Raka"].filter(Boolean).join(" dan ");
-  return <Pil nada="perhatian">Menunggu {menunggu}</Pil>;
+export function PilSetuju({ objek, objekId = null }: { objek: Objek; objekId?: string | null }) {
+  const { data } = useDataRencana();
+  const belum = (["calon_a", "calon_b"] as Calon[]).filter((p) => !sudahSetuju(data.rencana, p, objek, objekId)).map((p) => pihakDenganPeran(data.rencana, p).nama);
+  if (!belum.length) return <Pil nada="aman">Disetujui berdua</Pil>;
+  return <Pil nada="perhatian">Menunggu {belum.join(" dan ")}</Pil>;
 }
 
 export function PilVersi() {
-  const { versi } = useRencana();
-  return <Pil nada="merek">Versi {versi}</Pil>;
+  const { data } = useDataRencana();
+  return <Pil nada="merek">Versi {data.rencana.versi}</Pil>;
 }

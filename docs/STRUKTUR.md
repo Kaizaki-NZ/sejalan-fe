@@ -8,7 +8,7 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `src/komponen/kerangka/` | Navbar, tab bar ponsel, sakelar tema, dan kepala halaman |
 | `src/komponen/ui/` | Tombol, pil status, kartu, isian, dan label kertas |
 | `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts` |
-| `src/data/` | Data contoh demo dan penyimpanan status rencana di browser |
+| `src/data/` | Penghubung ke backend: `klien.ts` memanggil API, `sesi.ts` login tamu, `rencana.tsx` menyimpan status untuk halaman, `tipe.ts` bentuk data kontrak 1.1.0, `klien-contoh.ts` dan `rekaman.json` pengganti saat backend tidak dipasang |
 | `src/lib/` | Format rupiah dan bantuan kecil lain. Tidak ada rumus uang di sini |
 | `public/gambar/` | Ilustrasi kertas dalam format WebP |
 | `tests/` | Pengujian frontend |
@@ -22,12 +22,12 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `/profil` | Kondisi dana, rumah, dan masukan tiap pihak |
 | `/skenario` | Tiga skenario pesta dan rencana KPR |
 | `/pesan` | Pesan ke vendor dan izin kirim |
-| `/penawaran` | Balasan vendor dan biaya sebenarnya |
-| `/persetujuan` | Pilihan akhir, persetujuan berdua, riwayat agen, dan rencana terkunci |
+| `/penawaran` | Balasan vendor, biaya sebenarnya, dan bedah chat sendiri |
+| `/persetujuan` | Pilihan akhir, persetujuan berdua, dan rencana terkunci |
 
 ## Batas antarfolder
 
-1. Website tidak menghitung uang. Angka di layar datang dari backend, atau dari data contoh sampai backend siap.
+1. Website tidak menghitung uang. Angka di layar datang dari backend, atau dari rekaman jawaban backend.
 2. Komponen tidak memanggil API langsung. Semua pemanggilan lewat `src/data/`.
 3. Batas dana rahasia pihak lain tidak pernah disimpan di browser.
 4. Warna hanya dari token di `src/app/globals.css`.

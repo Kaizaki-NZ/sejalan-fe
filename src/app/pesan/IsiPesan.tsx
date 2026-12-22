@@ -1,106 +1,152 @@
 "use client";
 
-import { Check, Lock, MessageSquare } from "lucide-react";
-import Link from "next/link";
+import { Lock, MessageSquare } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
+import type { PesanVendor } from "@/data/tipe";
+import { pesanAktif, setujuBerdua, sudahSampai } from "@/data/turunan";
+import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
+import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
+import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
+import { IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
-import { DaftarSetuju } from "@/komponen/ui/Persetujuan";
+import { Tulang } from "@/komponen/ui/Kosong";
+import { DaftarSetuju, TombolSetuju } from "@/komponen/ui/Persetujuan";
 import { Pil } from "@/komponen/ui/Pil";
-import { Tombol } from "@/komponen/ui/Tombol";
-import { PESAN_VENDOR } from "@/data/contoh";
-import { useRencana } from "@/data/rencana";
+import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+
+const JUDUL = "Baca dulu, baru kirim";
 
 export function IsiPesan() {
-  const router = useRouter();
-  const { sudahLengkap, setujui, kirimPesan, pesanTerkirim } = useRencana();
-  const [dipilih, setDipilih] = useState(() => PESAN_VENDOR.penerima.map(() => true));
-  const batasDisetujui = sudahLengkap("batas_pesta");
-  const adaPenerima = dipilih.some(Boolean);
+  return (
+    <PerluRencana judul={JUDUL} kembali="/skenario">
+      <Muatan />
+    </PerluRencana>
+  );
+}
 
-  function kirim() {
-    // izin Raka dicatat dulu, lalu pesan dikirim hanya jika izin kedua calon lengkap
-    setujui("pesan_vendor");
-    kirimPesan();
-    router.push("/penawaran");
-  }
+function Muatan() {
+  const { data, galatAgen } = useDataRencana();
+  const r = data.rencana;
+  const terkirim = sudahSampai(r, "MENUNGGU_BALASAN");
+  // versi bisa naik setelah batas pesta disetujui, jadi izinnya diperiksa lagi untuk versi ini
+  const batasSetuju = terkirim || (sudahSampai(r, "MENYUSUN_PESAN") && setujuBerdua(r, "batas_pesta"));
+  const giliranAgen = batasSetuju && r.status === "MENYUSUN_PESAN";
+  useAgenOtomatis(giliranAgen);
+  const pesan = pesanAktif(r);
+
+  let isi;
+  if (!batasSetuju) isi = <BelumBoleh />;
+  else if (pesan && !giliranAgen) isi = <Surat key={pesan.id} pesan={pesan} terkirim={terkirim} />;
+  else isi = galatAgen ? <AgenGagal /> : <Menyusun />;
+
+  return (
+    <>
+      <KepalaHalaman
+        judul={JUDUL}
+        kembali="/skenario"
+        pil={
+          <>
+            <Pil nada="merek">Vendor simulasi</Pil>
+            <AktivitasAgen />
+          </>
+        }
+      />
+      <IsiHalaman>{isi}</IsiHalaman>
+    </>
+  );
+}
+
+function Surat({ pesan, terkirim }: { pesan: PesanVendor; terkirim: boolean }) {
+  const { data, contoh, sibuk, gantiPesan, kirimPesan } = useDataRencana();
+  const router = useRouter();
+  const [draf, setDraf] = useState<string | null>(null);
+  const vendor = data.vendor.find((v) => v.id === pesan.vendor_id)?.nama ?? "vendor simulasi";
+  const berdua = setujuBerdua(data.rencana, "pesan_vendor", pesan.id);
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
       <Kartu className="lg:w-[61%] lg:shrink-0">
         <div className="flex items-center gap-3">
-          <span className="inline-flex size-10 items-center justify-center rounded-full bg-merek-pucat text-merek">
+          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
             <MessageSquare className="size-5" aria-hidden />
           </span>
-          <h2 className="t-h2">Permintaan harga</h2>
+          <div>
+            <h2 className="t-h2">Permintaan harga</h2>
+            <p className="t-kecil text-teks-redup">Untuk {vendor}</p>
+          </div>
         </div>
-        <p className="t-lead rounded-kontrol bg-permukaan-2 p-4 md:p-6 lg:flex-1">{PESAN_VENDOR.isi}</p>
-        <div className="flex flex-col gap-2.5">
-          <p className="font-semibold">Biaya yang ditanyakan</p>
-          <ul className="flex flex-wrap gap-2">
-            {PESAN_VENDOR.ditanyakan.map((d) => (
-              <li key={d}>
-                <Pil nada="merek">{d}</Pil>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {draf === null ? (
+          <p className="t-lead rounded-kontrol bg-permukaan-2 p-4 whitespace-pre-line md:p-6 lg:flex-1">{pesan.isi}</p>
+        ) : (
+          <>
+            <IsianTeks label="Isi pesan" baris={7} maks={2000} nilai={draf} onUbah={setDraf} disabled={sibuk !== null} />
+            <div className="flex flex-wrap gap-3">
+              <Tombol jenis="merek" disabled={sibuk !== null || draf.trim().length < 10} onClick={() => void gantiPesan(draf.trim())}>
+                {sibuk === "pesan" ? "Menyimpan..." : "Simpan pesan"}
+              </Tombol>
+              <Tombol jenis="garis" disabled={sibuk !== null} onClick={() => setDraf(null)}>
+                Batal
+              </Tombol>
+            </div>
+          </>
+        )}
         <p className="t-kecil flex items-center gap-3 rounded-kontrol bg-aman-pucat p-3.5">
           <Lock className="size-5 shrink-0 text-aman" aria-hidden />
           Tabungan, gaji, dan batas dana kalian tidak ikut dikirim.
         </p>
       </Kartu>
 
-      <div className="flex flex-1 flex-col gap-4 md:gap-5">
-        <Kartu judul="Penerima">
-          <ul className="flex flex-col gap-1">
-            {PESAN_VENDOR.penerima.map((p, i) => (
-              <li key={p.nama}>
-                <label className="flex h-11 items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={dipilih[i]}
-                    disabled={pesanTerkirim}
-                    onChange={() => setDipilih((d) => d.map((v, j) => (j === i ? !v : v)))}
-                    className="peer sr-only"
-                  />
-                  <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md border-2 border-garis-kuat text-di-atas-merek peer-checked:border-merek peer-checked:bg-merek peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-merek">
-                    {dipilih[i] ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
-                  </span>
-                  <span className="flex-1 font-semibold">{p.nama}</span>
-                  <span className="t-kecil text-teks-redup">{p.jenis}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
-        </Kartu>
-
-        <Kartu judul="Izin kirim">
-          <DaftarSetuju objek="pesan_vendor" />
-          {pesanTerkirim ? (
-            <Tombol penuh onClick={() => router.push("/penawaran")}>
-              Lihat balasan
-            </Tombol>
-          ) : batasDisetujui ? (
-            <>
-              <Tombol penuh onClick={kirim} disabled={!adaPenerima}>
-                Setujui dan kirim
-              </Tombol>
-              {!adaPenerima ? <p className="t-kecil text-buruk">Pilih minimal satu penerima.</p> : null}
-            </>
-          ) : (
-            <p className="t-kecil rounded-kontrol bg-aksen-pucat p-3.5">
-              Setujui batas pesta dulu sebelum menghubungi vendor.{" "}
-              <Link href="/skenario" className="font-semibold text-aksen-teks underline underline-offset-2">
-                Buka skenario
-              </Link>
-            </p>
-          )}
-          <Tombol jenis="garis" penuh onClick={() => router.push("/skenario")} disabled={pesanTerkirim}>
+      <Kartu judul="Izin kirim" className="flex-1">
+        <DaftarSetuju objek="pesan_vendor" objekId={pesan.id} />
+        {terkirim ? (
+          <Tombol penuh onClick={() => router.push("/penawaran")}>
+            Lihat balasan
+          </Tombol>
+        ) : berdua ? (
+          <Tombol penuh disabled={sibuk !== null} onClick={() => void kirimPesan(pesan.id)}>
+            {sibuk === "kirim" ? "Mengirim..." : "Kirim sekarang"}
+          </Tombol>
+        ) : draf === null ? (
+          <TombolSetuju objek="pesan_vendor" objekId={pesan.id} kata="Setujui" penuh />
+        ) : null}
+        {terkirim ? null : <p className="t-kecil text-teks-redup">Pesan terkirim begitu kalian berdua setuju. Mengubah isi pesan mengulang persetujuan.</p>}
+        {terkirim || contoh || draf !== null ? null : (
+          <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => setDraf(pesan.isi)}>
             Ubah pesan
           </Tombol>
-        </Kartu>
+        )}
+      </Kartu>
+    </div>
+  );
+}
+
+function BelumBoleh() {
+  return (
+    <Kartu className="items-start">
+      <div>
+        <h2 className="t-h2">Sepakati batas pesta dulu</h2>
+        <p className="text-teks-redup">Agen baru boleh menyusun pesan ke vendor setelah kalian berdua setuju dengan besar pestanya.</p>
       </div>
+      <TautanTombol href="/skenario">Buka skenario</TautanTombol>
+    </Kartu>
+  );
+}
+
+function Menyusun() {
+  return (
+    <div role="status" className="flex flex-col gap-4 lg:flex-row lg:gap-5">
+      <Kartu className="lg:w-[61%] lg:shrink-0">
+        <p className="t-h3">Agen memilih vendor dan menulis pesan</p>
+        <Tulang className="h-40 w-full" />
+      </Kartu>
+      <Kartu className="flex-1">
+        <Tulang className="h-8 w-32" />
+        <Tulang className="h-10 w-full" />
+        <Tulang className="h-10 w-full" />
+      </Kartu>
     </div>
   );
 }
