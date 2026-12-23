@@ -1,0 +1,63 @@
+import rekaman from "./katalog-rumah.json";
+import type { ItemKatalogRumah, KondisiRumah, RencanaKpr } from "./tipe";
+
+/** Rekaman jawaban `/rumah/katalog` dari backend. Tampil lebih dulu, lalu diganti jawaban terbaru. */
+export const KATALOG_REKAMAN = rekaman as unknown as ItemKatalogRumah[];
+
+export const WILAYAH = ["DKI Jakarta", "Kota Bogor", "Kab. Bogor", "Kota Depok", "Kota Tangerang", "Kab. Tangerang", "Kota Tangerang Selatan", "Kota Bekasi", "Kab. Bekasi"];
+
+export const KPR_KOSONG: RencanaKpr = {
+  jenis: "biasa",
+  kondisi_rumah: "baru_developer",
+  tipe_rumah: "45/72",
+  harga_rumah: 0,
+  biaya_awal: 0,
+  biaya_renovasi: 0,
+  uang_muka_bp: 2000,
+  tenor_tahun: 20,
+  tenor_bulan: null,
+  bunga_promo_bp: 700,
+  lama_promo_tahun: 3,
+  bunga_lanjut_bp: 1100,
+  batas_rasio_bp: 3000,
+};
+
+export type Saringan = { wilayah: string; kondisi: "" | KondisiRumah; /** Batas harga terendah rumah. 0 berarti semua harga. */ mulaiDiBawah: number };
+
+/** Rumah yang cocok dengan saringan, dari yang termurah. */
+export function saringKatalog(daftar: ItemKatalogRumah[], s: Saringan): ItemKatalogRumah[] {
+  return daftar
+    .filter((x) => (!s.wilayah || x.kota_kab === s.wilayah) && (!s.kondisi || x.kondisi === s.kondisi) && (!s.mulaiDiBawah || x.harga_min < s.mulaiDiBawah))
+    .sort((a, b) => a.harga_min - b.harga_min || a.harga_maks - b.harga_maks);
+}
+
+export const kunciRumah = (x: ItemKatalogRumah) => [x.kota_kab, x.kecamatan_contoh, x.tipe_rumah, x.kondisi].join("|");
+
+export const namaTipe = (x: ItemKatalogRumah) => (x.tipe_rumah.startsWith("Apartemen") ? "Apartemen 2BR" : `Tipe ${x.tipe_rumah}`);
+
+export type GambarRumah = "rumah-kecil" | "rumah-sedang" | "rumah-besar" | "apartemen";
+
+/** Ilustrasi menurut luas bangunan. Bukan foto rumah yang sebenarnya. */
+export function gambarRumah(x: ItemKatalogRumah): GambarRumah {
+  if (x.tipe_rumah.startsWith("Apartemen")) return "apartemen";
+  if (x.luas_bangunan_m2 <= 36) return "rumah-kecil";
+  return x.luas_bangunan_m2 <= 45 ? "rumah-sedang" : "rumah-besar";
+}
+
+/**
+ * Isian rencana rumah setelah satu rumah dipilih. Cara beli yang sudah dipilih dipertahankan bila rumahnya mendukung.
+ * Rumah seharga batas subsidi selalu memakai KPR subsidi.
+ */
+export function kprDariKatalog(lama: RencanaKpr, x: ItemKatalogRumah, harga: number): RencanaKpr {
+  const utama = x.cocok_skema[0] ?? lama.jenis;
+  const jenis = utama === "subsidi" || !x.cocok_skema.includes(lama.jenis) ? utama : lama.jenis;
+  return {
+    ...lama,
+    jenis,
+    kondisi_rumah: x.kondisi,
+    tipe_rumah: x.tipe_rumah,
+    harga_rumah: harga,
+    biaya_renovasi: x.estimasi_renovasi_min,
+    tenor_bulan: jenis === "cash_bertahap" ? (lama.tenor_bulan ?? 36) : null,
+  };
+}

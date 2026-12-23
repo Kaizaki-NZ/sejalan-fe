@@ -19,8 +19,8 @@ export function rupiahPenuh(rupiah: number): string {
   return `${tanda}Rp${titik(Math.abs(rupiah))}`;
 }
 
-/** Rp120 juta, Rp108,5 juta, Rp2,5 juta, Rp200 ribu */
-export function rupiahSingkat(rupiah: number): string {
+/** Rp120 juta, Rp108,5 juta, Rp2,5 juta, Rp200 ribu. Harga rumah memakai dua desimal: Rp1,38 miliar. */
+export function rupiahSingkat(rupiah: number, desimal = 1): string {
   pastikanBulat(rupiah);
   const tanda = rupiah < 0 ? "-" : "";
   const n = Math.abs(rupiah);
@@ -32,9 +32,8 @@ export function rupiahSingkat(rupiah: number): string {
   for (const [besar, nama] of satuan) {
     if (n >= besar) {
       const utuh = Math.floor(n / besar);
-      // satu angka desimal, dibulatkan ke bawah supaya tidak terlihat lebih murah
-      const desimal = Math.floor(((n % besar) * 10) / besar);
-      const angka = desimal ? `${titik(utuh)},${desimal}` : titik(utuh);
+      const pecahan = String(Math.floor(((n % besar) * 10 ** desimal) / besar)).padStart(desimal, "0").replace(/0+$/, "");
+      const angka = pecahan ? `${titik(utuh)},${pecahan}` : titik(utuh);
       return `${tanda}Rp${angka} ${nama}`;
     }
   }
@@ -45,6 +44,14 @@ export function rupiahSingkat(rupiah: number): string {
 export function jamWib(iso: string): string {
   const d = new Date(new Date(iso).getTime() + 7 * 3_600_000);
   return `${String(d.getUTCHours()).padStart(2, "0")}.${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+/** 2026-12-23 menjadi "23 Des 2026" */
+export function tanggalPendek(iso: string): string {
+  const [t, b, h] = iso.slice(0, 10).split("-").map(Number);
+  return `${h} ${BULAN[b - 1]} ${t}`;
 }
 
 /** Basis poin ke persen: 2970 menjadi "29,7%" */

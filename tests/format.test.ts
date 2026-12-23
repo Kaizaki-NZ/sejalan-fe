@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jamWib, persenDariBp, rupiahPenuh, rupiahSingkat } from "@/lib/format";
+import { jamWib, persenDariBp, rupiahPenuh, rupiahSingkat, tanggalPendek } from "@/lib/format";
 
 describe("jamWib", () => {
   it("selalu memakai waktu Jakarta, juga saat melewati tengah malam", () => {
@@ -37,6 +37,19 @@ describe("rupiahSingkat", () => {
     expect(rupiahSingkat(200_000)).toBe("Rp200 ribu");
     expect(rupiahSingkat(1_250_000_000)).toBe("Rp1,2 miliar");
     expect(rupiahSingkat(500)).toBe("Rp500");
+  });
+  it("memakai dua desimal untuk harga rumah", () => {
+    expect(rupiahSingkat(1_380_000_000, 2)).toBe("Rp1,38 miliar");
+    expect(rupiahSingkat(1_050_000_000, 2)).toBe("Rp1,05 miliar");
+    expect(rupiahSingkat(1_300_000_000, 2)).toBe("Rp1,3 miliar");
+    expect(rupiahSingkat(175_000_000, 2)).toBe("Rp175 juta");
+  });
+});
+
+describe("tanggalPendek", () => {
+  it("menulis bulan dalam bahasa Indonesia", () => {
+    expect(tanggalPendek("2026-12-23")).toBe("23 Des 2026");
+    expect(tanggalPendek("2026-08-01T00:00:00Z")).toBe("1 Agu 2026");
   });
 });
 

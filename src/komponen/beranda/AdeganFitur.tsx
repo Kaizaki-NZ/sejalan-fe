@@ -56,7 +56,7 @@ const KOSONG = { transform: "scaleX(0)" };
 
 const JUDUL = "Yang bisa kalian lakukan di Sejalan";
 
-/** Section kedua: panorama bergeser melewati empat fungsi utama website. */
+/** Section ketiga: panorama bergeser melewati empat fungsi utama website. */
 export function AdeganFitur() {
   const jalur = useRef<HTMLDivElement>(null);
   const bingkai = useRef<HTMLDivElement>(null);
@@ -102,8 +102,7 @@ export function AdeganFitur() {
   }
 
   return (
-    // di ponsel naik setinggi ruang tab bar, supaya tepi kertas menutup dasar tanah adegan pertama
-    <section aria-label={JUDUL} className="relative z-10 -mt-[84px] bg-adegan-langit md:mt-0 motion-reduce:mt-0">
+    <section aria-label={JUDUL} className="relative z-10 bg-adegan-langit">
       <TepiKertas warna="var(--adegan-langit)" />
 
       <div ref={jalur} className="relative h-[420svh] md:h-[460svh] motion-reduce:hidden">

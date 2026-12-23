@@ -357,8 +357,8 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
         try {
           const klien = await ambilKlien();
           return await klien.katalogRumah(filter);
-        } catch (e) {
-          setGalat(pesanGalat(e));
+        } catch {
+          // daftar yang tampil tetap rekaman terakhir, lengkap dengan tanggalnya
           return null;
         }
       },

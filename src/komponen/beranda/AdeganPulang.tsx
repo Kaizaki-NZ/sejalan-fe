@@ -22,7 +22,7 @@ const PINTU = [1164, 500, 1263, 648] as const;
 /** Judul dibuka dengan pertanyaan, lalu hurufnya berubah menjadi jawabannya. */
 const TANYA = ["Biaya nikah", "terus bertambah?"] as const;
 const JUDUL = ["Sepakati biaya nikah", "sebelum membayar"] as const;
-const PENGANTAR = "Hitung biaya pesta, temukan biaya vendor yang tersembunyi, dan putuskan berdua.";
+const PENGANTAR = "Hitung biaya pesta, temukan biaya vendor yang tersembunyi, dan pilih target rumah kalian.";
 
 /** Adegan dipecah menjadi empat lapisan kertas dari belakang ke depan, supaya intro bisa menyusunnya. */
 const LAPISAN = [1, 2, 3, 4];
@@ -70,9 +70,7 @@ export function AdeganPulang() {
               <p className="intro-susul mt-3 text-teks-redup [--tunda:2s]">{PENGANTAR}</p>
             </div>
             <div className="intro-susul [--tunda:2.1s]">
-              <TautanTombol href="/profil" jenis="merek">
-                Coba contoh
-              </TautanTombol>
+              <TombolPembuka />
             </div>
           </div>
 
@@ -89,15 +87,26 @@ export function AdeganPulang() {
               <JudulBerubah awal={TANYA} akhir={JUDUL} kelasBaris="pendek:hidden" className="t-display w-full text-teks pendek:text-[min(3.7vw,7.4svh)]" />
               <p className="intro-susul t-lead max-w-[36rem] text-teks [--tunda:2s] pendek:max-w-[34rem]">{PENGANTAR}</p>
               <div className="intro-susul [--tunda:2.1s]">
-                <TautanTombol href="/profil" jenis="merek">
-                  Coba contoh
-                </TautanTombol>
+                <TombolPembuka />
               </div>
             </div>
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function TombolPembuka() {
+  return (
+    <div className="flex flex-wrap gap-2.5 md:gap-3">
+      <TautanTombol href="/profil" jenis="merek">
+        Coba contoh
+      </TautanTombol>
+      <TautanTombol href="/rumah" jenis="garis">
+        Katalog rumah
+      </TautanTombol>
+    </div>
   );
 }
 

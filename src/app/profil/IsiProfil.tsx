@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { KPR_KOSONG, WILAYAH, kprDariKatalog } from "@/data/katalog";
 import { useDataRencana, type Perubahan } from "@/data/rencana";
-import type { ItemKatalogRumah, JenisHunian, KondisiRumah, PengaturanPesta, ProfilDana, RencanaKpr } from "@/data/tipe";
+import type { JenisHunian, KondisiRumah, PengaturanPesta, ProfilDana, RencanaKpr } from "@/data/tipe";
 import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, pihakDenganPeran, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
@@ -19,7 +20,7 @@ import { ModeNyataKartu } from "./ModeNyataKartu";
 
 const JUDUL = "Kondisi kalian";
 const MAKS_RUPIAH = 100_000_000_000;
-const WILAYAH = ["DKI Jakarta", "Kota Bogor", "Kab. Bogor", "Kota Depok", "Kota Tangerang", "Kab. Tangerang", "Kota Tangerang Selatan", "Kota Bekasi", "Kab. Bekasi"].map((w) => ({ nilai: w, label: w }));
+const PILIHAN_WILAYAH = WILAYAH.map((w) => ({ nilai: w, label: w }));
 
 const SKEMA_HUNIAN: { nilai: JenisHunian; label: string }[] = [
   { nilai: "biasa", label: LABEL_SKEMA_HUNIAN.biasa },
@@ -36,21 +37,6 @@ const KONDISI_RUMAH: { nilai: KondisiRumah; label: string }[] = [
 ];
 
 const PROFIL_KOSONG: ProfilDana = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
-const KPR_KOSONG: RencanaKpr = {
-  jenis: "biasa",
-  kondisi_rumah: "baru_developer",
-  tipe_rumah: "45/72",
-  harga_rumah: 0,
-  biaya_awal: 0,
-  biaya_renovasi: 0,
-  uang_muka_bp: 2000,
-  tenor_tahun: 20,
-  tenor_bulan: null,
-  bunga_promo_bp: 700,
-  lama_promo_tahun: 3,
-  bunga_lanjut_bp: 1100,
-  batas_rasio_bp: 3000,
-};
 
 const beda = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b);
 
@@ -112,19 +98,6 @@ function Formulir() {
     router.push(berubah && sudahSampai(r, "MEMERIKSA_BIAYA") ? "/penawaran" : "/skenario");
   }
 
-  function terapkanKatalog(item: ItemKatalogRumah, pakaiHargaAtas: boolean) {
-    const skemaCocok = item.cocok_skema[0] ?? kpr.jenis;
-    setKpr((s) => ({
-      ...s,
-      jenis: skemaCocok,
-      kondisi_rumah: item.kondisi,
-      tipe_rumah: item.tipe_rumah,
-      harga_rumah: pakaiHargaAtas ? item.harga_maks : item.harga_min,
-      biaya_renovasi: item.estimasi_renovasi_min,
-      tenor_bulan: skemaCocok === "cash_bertahap" ? (s.tenor_bulan ?? 36) : null,
-    }));
-  }
-
   const rupiah = { satuan: "rupiah" as const, maks: MAKS_RUPIAH, disabled: mati };
   const dana = (k: keyof ProfilDana) => ({ ...rupiah, nilai: profil[k], onUbah: (n: number) => setProfil((s) => ({ ...s, [k]: n })) });
   return (
@@ -159,13 +132,14 @@ function Formulir() {
             <Kartu judul="Pesta">
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Jumlah tamu" satuan="tamu" maks={5000} disabled={mati} nilai={pesta.target_tamu} onUbah={(n) => setPesta((s) => ({ ...s, target_tamu: n }))} />
-                <IsianPilihan label="Lokasi" pilihan={WILAYAH} disabled={mati} nilai={pesta.kota_kab} onUbah={(n) => setPesta((s) => ({ ...s, kota_kab: n }))} />
+                <IsianPilihan label="Lokasi" pilihan={PILIHAN_WILAYAH} disabled={mati} nilai={pesta.kota_kab} onUbah={(n) => setPesta((s) => ({ ...s, kota_kab: n }))} />
                 <IsianAngka label="Harga per tamu" {...rupiah} nilai={pesta.harga_per_tamu} onUbah={(n) => setPesta((s) => ({ ...s, harga_per_tamu: n }))} />
                 <IsianAngka label="Kebutuhan lain" {...rupiah} nilai={pesta.kebutuhan_lain} onUbah={(n) => setPesta((s) => ({ ...s, kebutuhan_lain: n }))} />
               </div>
             </Kartu>
             <Kartu judul="Rencana rumah">
               <p className="text-teks-redup">Dipakai untuk melihat dampak pesta ke rencana beli rumah (KPR, cash bertahap, atau tunai). Ini simulasi, bukan anjuran membeli rumah.</p>
+              <KatalogRumahPanel wilayah={pesta.kota_kab} mati={mati} harga={kpr.harga_rumah} onPilih={(rumah, harga) => setKpr((s) => kprDariKatalog(s, rumah, harga))} />
               <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianPilihan
                   label="Cara beli"
@@ -219,8 +193,6 @@ function Formulir() {
                   <IsianAngka label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
                 ) : null}
               </div>
-
-              <KatalogRumahPanel kotaDefault={pesta.kota_kab} disabled={mati} onPilih={terapkanKatalog} />
             </Kartu>
           </div>
           <div className="flex flex-1 flex-col gap-4 md:gap-7">

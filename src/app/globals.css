@@ -41,6 +41,7 @@
   --tinta-adegan-aksen: #6e3604;
 
   /* Pemandangan kepala halaman: satu langit per halaman, dan warna tanah yang dipakai bersama. */
+  --langit-rumah: #d3e8e0;
   --langit-profil: #fde6cf;
   --langit-skenario: #f5dde6;
   --langit-pesan: #e6ecdb;
@@ -89,6 +90,7 @@
   --bayangan: 0 0 0;
   --adegan-langit: #240d1e;
   --adegan-amplop: #c67843;
+  --langit-rumah: #1d2e33;
   --langit-profil: #43221d;
   --langit-skenario: #3f1a35;
   --langit-pesan: #1f2b2a;
@@ -137,6 +139,8 @@
   --color-adegan-langit: var(--adegan-langit);
   --color-adegan-amplop: var(--adegan-amplop);
   --color-adegan-malam: var(--adegan-malam);
+  --color-langit-rumah: var(--langit-rumah);
+  --color-rumput: var(--rumput);
   --color-tinta-adegan: var(--tinta-adegan);
   --color-tinta-adegan-aksen: var(--tinta-adegan-aksen);
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -333,7 +337,7 @@
 }
 
 /* Pemandangan kepala halaman: tanah naik, benda tumbuh dari tanah, lalu satu gerak kecil sesuai tema. */
-.tanah-naik {
+.pemandangan .tanah-naik {
   animation: tanah-naik 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda, 0ms) backwards;
 }
 @keyframes tanah-naik {

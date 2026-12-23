@@ -20,11 +20,24 @@ async function gambarSiap(g: HTMLImageElement) {
   if (!g.complete) await new Promise((lanjut) => ["load", "error"].forEach((j) => g.addEventListener(j, lanjut, { once: true })));
 }
 
-/** Menunggu posisi gulir kembali, menaruh semua adegan di posisinya, lalu menunggu huruf dan gambar yang terlihat. */
+/** Isi yang sudah masuk layar langsung tampil di tempatnya, tanpa naik dan muncul lagi. */
+function tampilkanIsi() {
+  document.querySelectorAll("[data-muncul]").forEach((el) => {
+    if (el.getBoundingClientRect().top < window.innerHeight) el.setAttribute("data-langsung", "");
+  });
+}
+
+/** Mengembalikan posisi gulir, menaruh semua adegan di posisinya, lalu menunggu huruf dan gambar yang terlihat. */
 async function semuaDiTempat() {
   const tujuan = Number(sessionStorage.getItem(KUNCI_GULIR));
-  // memakai jam biasa, karena requestAnimationFrame ikut berhenti selama tampilan ditahan
-  while (Math.abs(window.scrollY - tujuan) > 2 && performance.now() < BATAS) await jeda(8);
+  // Browser bisa meleset beberapa piksel karena berpatokan pada isi yang masih bergeser, jadi posisinya dipasang sendiri.
+  // Memakai jam biasa, karena requestAnimationFrame ikut berhenti selama tampilan ditahan.
+  do {
+    window.scrollTo(0, tujuan);
+    tampilkanIsi();
+    window.scrollTo(0, tujuan);
+    await jeda(8);
+  } while (Math.abs(window.scrollY - tujuan) > 2 && performance.now() < BATAS);
   window.dispatchEvent(new Event(SIAPKAN));
   await Promise.all([document.fonts.ready, jeda(20), ...Array.from(document.images).filter(terlihat).map(gambarSiap)]);
 }
@@ -41,10 +54,7 @@ export function Lanjut() {
     let batal = false;
     const tampilkan = () => {
       if (batal || !sedangLanjut()) return;
-      // isi yang sudah masuk layar tidak perlu muncul lagi
-      document.querySelectorAll("[data-muncul]").forEach((el) => {
-        if (el.getBoundingClientRect().top < window.innerHeight) el.setAttribute("data-langsung", "");
-      });
+      tampilkanIsi();
       const tahan = document.getElementById(ID_TAHAN) as HTMLLinkElement | null;
       const ditahan = Boolean(tahan && !tahan.sheet && tahan.blocking?.supports("render"));
       document.documentElement.dataset.siap = "";

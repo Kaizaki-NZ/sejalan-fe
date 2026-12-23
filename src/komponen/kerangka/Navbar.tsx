@@ -90,7 +90,7 @@ export function Navbar() {
                   <Link
                     href={m.href}
                     aria-current={ya ? "page" : undefined}
-                    className={`t-kecil relative inline-flex h-11 items-center px-3 transition-colors hover:text-merek lg:px-4 ${
+                    className={`t-kecil relative inline-flex h-11 items-center px-2.5 transition-colors hover:text-merek lg:px-4 ${
                       ya ? "font-semibold text-merek" : "text-teks"
                     }`}
                   >

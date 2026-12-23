@@ -1,3 +1,4 @@
+import { KATALOG_REKAMAN } from "./katalog";
 import { GalatApi, type Klien } from "./klien";
 import rekaman from "./rekaman.json";
 import type { CekSubsidi, Komparasi, LangkahAgen, Penawaran, Persetujuan, Rencana, Skenario, StatusRencana } from "./tipe";
@@ -84,7 +85,7 @@ export function buatKlienContoh(jeda = 900): Klien {
     hitungSkenario: tetap,
     komparasi: async () => d.komparasi,
     komparasiSkemaRumah: tetap,
-    katalogRumah: async () => ({ jumlah: 0, status_ketersediaan: "belum_ada_data", daftar: [] }),
+    katalogRumah: async () => ({ jumlah: KATALOG_REKAMAN.length, status_ketersediaan: "tersedia", daftar: KATALOG_REKAMAN }),
     ringkasanKeluarga: async () => ({
       judul: "Ringkasan Rencana Contoh",
       rencana_id: r.id,

@@ -144,7 +144,7 @@ export function ModeNyataKartu() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 border-t border-garis pt-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 border-t border-garis pt-4 md:grid-cols-2">
         <div className="flex flex-col gap-2.5 rounded-kontrol bg-permukaan-2 p-3.5">
           <div className="flex items-center justify-between gap-2">
             <span className="t-kecil font-semibold">Undang pasangan (HP kedua)</span>
