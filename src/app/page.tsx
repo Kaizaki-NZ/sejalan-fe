@@ -78,7 +78,7 @@ function AdeganMalam() {
     <section aria-labelledby="judul-malam" className="relative z-40 bg-adegan-malam">
       <TepiKertas warna="var(--adegan-malam)" className="max-md:gelap:hidden" />
       <div className="relative hidden aspect-[1536/864] md:block">
-        <Ilustrasi nama="rumah" malam alt="Rumah dengan jendela menyala di malam hari" />
+        <Ilustrasi nama="rumah" alt="Rumah dengan jendela menyala di malam hari" />
         <div className="relative z-10 flex flex-col items-center gap-6 px-8 pt-[9%] text-center">
           <h2 id="judul-malam" className="t-display text-di-atas-band">
             <Muncul>Keputusannya di tangan kalian</Muncul>
@@ -100,10 +100,10 @@ function AdeganMalam() {
           </Muncul>
         </div>
         <div aria-hidden className="relative aspect-[390/520] sm:hidden">
-          <Ilustrasi nama="rumah-ponsel" malam alt="" />
+          <Ilustrasi nama="rumah-ponsel" alt="" />
         </div>
         <div aria-hidden className="relative hidden aspect-[1536/864] sm:block">
-          <Ilustrasi nama="rumah" malam alt="" />
+          <Ilustrasi nama="rumah" alt="" />
         </div>
         <p className="t-kecil px-5 pt-4 pb-[120px] text-band-redup">Hasil hitungan adalah perkiraan, bukan persetujuan KPR.</p>
       </div>

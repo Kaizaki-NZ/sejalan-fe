@@ -75,7 +75,7 @@ export function AdeganAmplop() {
                   <div
                     key={l.label}
                     data-lembar={i}
-                    className="absolute bg-[url(/gambar/lembar-terang.webp)] bg-[length:100%_100%] shadow-kertas will-change-transform gelap:bg-[url(/gambar/lembar-gelap.webp)]"
+                    className="absolute bg-[url(/gambar/lembar-terang.webp)] bg-[length:100%_100%] shadow-kertas will-change-transform gelap:bg-[url(/gambar/lembar-malam.webp)]"
                     style={{ left: persenX(l.kiri), width: persenX(l.kanan - l.kiri), top: `${keCqw(l.atas)}cqw`, height: `${keCqw(l.tinggi)}cqw` }}
                   >
                     <div

@@ -11,8 +11,9 @@ import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilVersi } from "@/komponen/kerangka/PilStatus";
+import { Pil } from "@/komponen/ui/Pil";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
-import { DaftarSetuju, TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { CATATAN_SKIP, DaftarSetuju, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
@@ -175,6 +176,7 @@ function Memilih() {
   const sudahDipilih = r.persetujuan.findLast((s) => s.versi === r.versi && s.objek === "rencana_akhir" && s.keputusan === "setuju")?.objek_id;
   const [pilihan, setPilihan] = useState<string | null>(null);
   const s = r.skenario.find((x) => x.id === (pilihan ?? sudahDipilih)) ?? skenarioUsulan(r) ?? skenarioTarget(r);
+  const bisaSkip = useBisaSkip("rencana_akhir", s?.id ?? null);
   if (!s) return null;
   const usulan = skenarioUsulan(r);
   const danaKurang = !s.detail_hitung.sanggup_dibayar;
@@ -187,11 +189,12 @@ function Memilih() {
             <legend className="sr-only">Pilih besar pesta</legend>
             {r.skenario.map((x, i) => {
               const ya = x.id === s.id;
+              const terbaik = x.id === usulan?.id;
               return (
                 <Muncul key={x.id} tunda={i * 0.07} className="flex flex-1">
                   <label
-                    className={`flex flex-1 cursor-pointer items-center gap-3 rounded-kartu border bg-permukaan p-4 shadow-kertas transition-colors md:gap-[18px] md:px-7 md:py-6 ${
-                      ya ? "border-[2.5px] border-merek" : "border-garis hover:border-garis-kuat"
+                    className={`flex flex-1 cursor-pointer items-center gap-3 rounded-kartu p-4 shadow-kertas transition-colors md:gap-[18px] md:px-7 md:py-6 ${
+                      terbaik ? `bg-aman-pucat border-aman ${ya ? "border-[2.5px]" : "border"}` : `bg-permukaan ${ya ? "border-[2.5px] border-merek" : "border border-garis hover:border-garis-kuat"}`
                     }`}
                   >
                     <input type="radio" name="pilihan" value={x.id} checked={ya} disabled={sibuk !== null} onChange={() => setPilihan(x.id)} className="peer sr-only" />
@@ -203,10 +206,12 @@ function Memilih() {
                       {ya ? <Check className="letup size-4" strokeWidth={3} aria-hidden /> : null}
                     </span>
                     <span className="flex-1">
-                      <span className="block font-semibold md:t-h3">{x.label}</span>
+                      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-semibold md:t-h3">{x.label}</span>
+                        {terbaik ? <Pil nada="terbaik">Usulan agen</Pil> : null}
+                      </span>
                       <span className="text-teks-redup">
                         Sisa dana {rupiahSingkat(x.sisa_dana)}
-                        {x.id === usulan?.id ? ", usulan agen" : ""}
                       </span>
                     </span>
                     <span className="text-right">
@@ -240,6 +245,7 @@ function Memilih() {
               ) : (
                 <TombolSetuju objek="rencana_akhir" objekId={s.id} kata="Setujui" penuh mati={danaKurang} />
               )}
+              <TombolSkip objek="rencana_akhir" objekId={s.id} penuh mati={danaKurang} />
               <TombolRingkasanKeluarga />
               <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => router.push("/profil")}>
                 Ubah syarat
@@ -248,7 +254,7 @@ function Memilih() {
             <p className={`t-kecil ${danaKurang ? "rounded-kontrol bg-buruk-pucat p-3.5" : "text-teks-redup"}`}>
               {danaKurang
                 ? "Pilihan ini memakai dana darurat, jadi belum bisa disetujui. Ubah syarat dulu."
-                : "Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama."}
+                : `Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama.${bisaSkip ? ` ${CATATAN_SKIP}` : ""}`}
             </p>
           </Kartu>
         </div>
@@ -273,7 +279,7 @@ function Terkunci() {
       <IsiHalaman>
         <Muncul sebagai="section" className="relative h-[420px] overflow-hidden rounded-kartu bg-adegan-malam md:h-[540px]">
           <div className="absolute bottom-0 left-1/2 aspect-[1536/864] w-[768px] -translate-x-[70%] md:w-full md:-translate-x-1/2">
-            <Ilustrasi nama="rumah" malam alt="Rumah dengan jendela menyala di malam hari" sizes="(min-width: 768px) 1248px, 768px" />
+            <Ilustrasi nama="rumah" alt="Rumah dengan jendela menyala di malam hari" sizes="(min-width: 768px) 1248px, 768px" />
           </div>
           <div className="relative z-10 flex max-w-[560px] flex-col gap-2 p-5 md:p-12">
             <h2 className="t-h1 text-di-atas-band">Kalian sudah sepakat</h2>

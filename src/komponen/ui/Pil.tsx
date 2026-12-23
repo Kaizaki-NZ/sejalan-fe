@@ -1,10 +1,11 @@
-import { Check, Clock, TriangleAlert } from "lucide-react";
+import { Check, Clock, Star, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
-type Nada = "aman" | "perhatian" | "buruk" | "merek";
+type Nada = "aman" | "terbaik" | "perhatian" | "buruk" | "merek";
 
 const gaya: Record<Nada, string> = {
   aman: "bg-aman-pucat text-aman",
+  terbaik: "bg-aman text-permukaan",
   perhatian: "bg-aksen-pucat text-aksen-teks",
   buruk: "bg-buruk-pucat text-buruk",
   merek: "bg-merek-pucat text-merek",
@@ -12,6 +13,7 @@ const gaya: Record<Nada, string> = {
 
 const ikon: Record<Nada, ReactNode> = {
   aman: <Check className="size-[15px]" strokeWidth={2.5} aria-hidden />,
+  terbaik: <Star className="size-[15px] fill-current" aria-hidden />,
   perhatian: <Clock className="size-[15px]" strokeWidth={2.25} aria-hidden />,
   buruk: <TriangleAlert className="size-[15px]" strokeWidth={2.25} aria-hidden />,
   merek: null,

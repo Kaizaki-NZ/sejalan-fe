@@ -37,7 +37,7 @@ import type {
   UndanganPasangan,
   Vendor,
 } from "./tipe";
-import { pesanAktif, pihakDenganPeran, setujuBerdua } from "./turunan";
+import { pesanAktif, pihakDenganPeran, setujuBerdua, sudahSetuju } from "./turunan";
 
 /**
  * Satu-satunya penghubung halaman dengan backend. Setelah setiap tindakan, rencana
@@ -99,6 +99,8 @@ type NilaiRencana = {
   terapkanAksi: (aksi: AksiDisarankan) => Promise<boolean>;
   simpan: (p: Perubahan) => Promise<boolean>;
   setujui: (objek: Objek, objekId?: string | null, opsi?: OpsiKirimPesan) => Promise<boolean>;
+  /** Skip untuk demo satu perangkat: mencatat persetujuan calon yang belum setuju. Tidak berlaku di Mode Nyata. */
+  lewatiPersetujuan: (objek: Objek, objekId?: string | null, opsi?: OpsiKirimPesan) => Promise<boolean>;
   kirimPesan: (pesanId: string, opsi?: OpsiKirimPesan) => Promise<boolean>;
   gantiPesan: (isi: string, opsi?: { saluran?: SaluranPesan; email_tujuan?: string; vendor_nama_bebas?: string }) => Promise<boolean>;
   buatDrafNego: (isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string }) => Promise<boolean>;
@@ -289,8 +291,22 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       const h = await klien.kirimPesan(pesanId, opsi);
       setEmailGagal(h?.email && !h.email.terkirim ? { pesanId, alasan: h.email.alasan ?? "" } : null);
     };
-    const suara = (klien: Klien, r: Rencana, objek: Objek, objekId: string | null, keputusan: "setuju" | "ubah") =>
-      klien.setujui(r.id, { pihak_id: pihakDenganPeran(r, terkini.current.peran).id, versi: r.versi, objek, objek_id: objekId, keputusan });
+    const suara = (klien: Klien, r: Rencana, objek: Objek, objekId: string | null, keputusan: "setuju" | "ubah", oleh: Calon = terkini.current.peran) =>
+      klien.setujui(r.id, { pihak_id: pihakDenganPeran(r, oleh).id, versi: r.versi, objek, objek_id: objekId, keputusan });
+    /** Langkah yang menyusul begitu kedua calon setuju. */
+    const sesudahSetuju = async (klien: Klien, id: string, objek: Objek, objekId: string | null, opsi?: OpsiKirimPesan) => {
+      const r = await klien.rencana(id, null);
+      if (!setujuBerdua(r, objek, objekId)) return;
+      // Hanya vendor simulasi di mode contoh yang langsung terkirim. Selain itu, pengguna menekan tombol kirim sendiri.
+      if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") {
+        const pesan = r.pesan_vendor.find((x) => x.id === objekId);
+        if (r.mode_demo !== false && (opsi?.saluran ?? pesan?.saluran ?? "simulasi") === "simulasi") {
+          setSibuk("kirim");
+          await kirim(klien, objekId, opsi);
+        }
+      }
+      if (objek === "rencana_akhir" && r.status === "MENUNGGU_KUNCI") await klien.kunci(r.id, r.versi);
+    };
 
     return {
       data,
@@ -459,17 +475,13 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       setujui: (objek, objekId = null, opsi) =>
         kerjakan("setujui", async (klien, d) => {
           await suara(klien, d.rencana, objek, objekId, "setuju");
-          const r = await klien.rencana(d.rencana.id, null);
-          if (!setujuBerdua(r, objek, objekId)) return;
-          // Hanya vendor simulasi di mode contoh yang langsung terkirim. Selain itu, pengguna menekan tombol kirim sendiri.
-          if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") {
-            const pesan = r.pesan_vendor.find((x) => x.id === objekId);
-            if (r.mode_demo !== false && (opsi?.saluran ?? pesan?.saluran ?? "simulasi") === "simulasi") {
-              setSibuk("kirim");
-              await kirim(klien, objekId, opsi);
-            }
-          }
-          if (objek === "rencana_akhir" && r.status === "MENUNGGU_KUNCI") await klien.kunci(r.id, r.versi);
+          await sesudahSetuju(klien, d.rencana.id, objek, objekId, opsi);
+        }),
+      lewatiPersetujuan: (objek, objekId = null, opsi) =>
+        kerjakan("lewati", async (klien, { rencana: r }) => {
+          if (r.mode_demo === false) throw new GalatApi("TIDAK_BERWENANG", "Di Mode Nyata, pasangan menyetujui dari perangkatnya sendiri.", 403);
+          for (const p of ["calon_a", "calon_b"] as const) if (!sudahSetuju(r, p, objek, objekId)) await suara(klien, r, objek, objekId, "setuju", p);
+          await sesudahSetuju(klien, r.id, objek, objekId, opsi);
         }),
       kirimPesan: (pesanId, opsi) => kerjakan("kirim", (klien) => kirim(klien, pesanId, opsi)),
       gantiPesan: (isi, opsi) =>

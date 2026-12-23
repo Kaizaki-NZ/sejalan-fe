@@ -1,12 +1,13 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 
-type Jenis = "utama" | "merek" | "garis";
+type Jenis = "utama" | "merek" | "garis" | "band";
 
 const gaya: Record<Jenis, string> = {
   utama: "bg-aksen text-di-atas-aksen hover:brightness-95",
   merek: "bg-merek text-di-atas-merek hover:brightness-110",
   garis: "bg-permukaan text-teks border-[1.5px] border-garis-kuat hover:bg-permukaan-2",
+  band: "border-[1.5px] border-band-redup text-di-atas-band hover:bg-band-2",
 };
 
 function kelas(jenis: Jenis, penuh?: boolean, tambahan = "") {

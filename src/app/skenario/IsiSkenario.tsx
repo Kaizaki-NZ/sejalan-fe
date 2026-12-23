@@ -14,7 +14,7 @@ import { DaftarAksiDisarankan, KartuDewanAgen } from "@/komponen/kerangka/LiveAg
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
-import { TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { CATATAN_SKIP, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
@@ -62,6 +62,7 @@ function Isi() {
   const setuju = setujuBerdua(r, "batas_pesta");
   const danaKurang = target !== undefined && !target.detail_hitung.sanggup_dibayar;
   const lain = pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a").nama;
+  const bisaSkip = useBisaSkip("batas_pesta") && !danaKurang;
 
   return (
     <>
@@ -151,8 +152,10 @@ function Isi() {
                   ? "Biaya ini memakai dana darurat, jadi belum bisa disetujui. Kurangi tamu atau biaya di Profil."
                   : "Agen baru menyusun pesan ke vendor setelah kalian berdua setuju."}
           </p>
+          {bisaSkip ? <p className="t-kecil mt-1 text-band-redup">{CATATAN_SKIP}</p> : null}
         </div>
         {setuju ? <Tombol onClick={() => router.push("/pesan")}>Lanjut ke pesan vendor</Tombol> : danaKurang ? <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol> : <TombolSetuju objek="batas_pesta" kata="Setujui" />}
+        {bisaSkip ? <TombolSkip objek="batas_pesta" jenis="band" sesudah={() => router.push("/pesan")} /> : null}
       </Muncul>
     </>
   );
@@ -172,7 +175,9 @@ function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; akt
             {skema.biaya_renovasi > 0 ? ` · Renovasi ${rupiahSingkat(skema.biaya_renovasi)}` : ""}
           </p>
         </div>
-        <Pil nada="aman">Rekomendasi: {LABEL_SKEMA_HUNIAN[skema.rekomendasi_terbaik]}</Pil>
+        <span className="flex max-md:mt-2">
+          <Pil nada="terbaik">Rekomendasi: {LABEL_SKEMA_HUNIAN[skema.rekomendasi_terbaik]}</Pil>
+        </span>
       </div>
       <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
         {skema.perbandingan.map((item) => {
@@ -181,11 +186,11 @@ function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; akt
           return (
             <li
               key={item.jenis}
-              className={`flex flex-col gap-2.5 rounded-kartu border bg-permukaan-2 p-4 ${dipilih ? "border-2 border-merek" : "border-garis"}`}
+              className={`flex flex-col gap-2.5 rounded-kartu p-4 ${terbaik ? "border-2 border-aman bg-aman-pucat" : `bg-permukaan-2 ${dipilih ? "border-2 border-merek" : "border border-garis"}`}`}
             >
               <div className="flex flex-wrap items-center justify-between gap-1.5">
                 <h3 className="font-bold">{item.label}</h3>
-                {terbaik ? <Pil nada="aman">Terbaik</Pil> : item.layak_keseluruhan ? <Pil nada="aman">Layak</Pil> : <Pil nada="perhatian">Ketat</Pil>}
+                {terbaik ? <Pil nada="terbaik">Terbaik</Pil> : item.layak_keseluruhan ? <Pil nada="aman">Layak</Pil> : <Pil nada="perhatian">Ketat</Pil>}
               </div>
               <p className="t-mini text-teks-redup">{item.ringkasan_skema}</p>
               <Garis />

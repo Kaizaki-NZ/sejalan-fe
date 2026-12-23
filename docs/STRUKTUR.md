@@ -11,7 +11,7 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `src/komponen/beranda/` | Enam adegan beranda. Rumah yang terjangkau setelah pesta ada di `AdeganRumah.tsx`. Adegan pulang, fitur, dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts`, gulir halusnya di `GulirHalus.tsx`, tampilan saat dimuat ulang di `Lanjut.tsx`. Intro diatur `Intro.tsx` dan `globals.css`, judul yang hurufnya berpindah di `JudulBerubah.tsx` dan `huruf.ts` |
 | `src/data/` | Penghubung ke backend: `klien.ts` memanggil API, `sesi.ts` login tamu, `rencana.tsx` menyimpan status untuk halaman, `nama-peran.ts` mengganti nama calon dengan Laki-Laki dan Perempuan, `langkah-agen.ts` mengubah kabar agen menjadi pos dan kalimat di layar tunggu, `tipe.ts` bentuk data kontrak 1.1.0, `katalog.ts` saringan dan isian dari katalog rumah (`katalog-rumah.json` rekamannya), `rumah-contoh.json` rekaman rumah terjangkau untuk pasangan contoh, `klien-contoh.ts` dan `rekaman.json` pengganti saat backend tidak dipasang |
 | `src/lib/` | Format rupiah dan bantuan kecil lain. Tidak ada rumus uang di sini |
-| `public/gambar/` | Ilustrasi kertas dalam format WebP. `pulang-1` sampai `pulang-4` adalah lapisan satu adegan, dan `elemen/` berisi benda satuan untuk pemandangan halaman |
+| `public/gambar/` | Ilustrasi kertas dalam format WebP, satu untuk tiap mode: `-terang` dan `-malam`. `pulang-1` sampai `pulang-4` adalah lapisan satu adegan, dan `elemen/` berisi benda satuan untuk pemandangan halaman |
 | `tests/` | Pengujian frontend |
 | `docs/` | Dokumen tim |
 

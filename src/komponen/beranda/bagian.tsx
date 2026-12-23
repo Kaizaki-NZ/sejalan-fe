@@ -42,29 +42,25 @@ export function TepiKertas({ warna, className = "" }: { warna: string; className
 
 /**
  * Gambar adegan dari pustaka Figma, memenuhi wadahnya.
- * `nama` menunjuk ke /gambar/<nama>-terang.webp dan /gambar/<nama>-gelap.webp yang bentuknya sama persis.
- * `malam` memakai versi gelap di kedua mode.
+ * `nama` menunjuk ke /gambar/<nama>-terang.webp dan /gambar/<nama>-malam.webp yang bentuknya sama persis.
  */
 export function Ilustrasi({
   nama,
   alt,
   sizes = "100vw",
   preload = false,
-  malam = false,
   className = "object-cover object-bottom",
 }: {
   nama: string;
   alt: string;
   sizes?: string;
   preload?: boolean;
-  malam?: boolean;
   className?: string;
 }) {
-  if (malam) return <Image src={`/gambar/${nama}-gelap.webp`} alt={alt} fill sizes={sizes} preload={preload} className={className} />;
   return (
     <>
       <Image src={`/gambar/${nama}-terang.webp`} alt={alt} fill sizes={sizes} preload={preload} className={`hanya-terang ${className}`} />
-      <Image src={`/gambar/${nama}-gelap.webp`} alt={alt} fill sizes={sizes} className={`hanya-gelap ${className}`} />
+      <Image src={`/gambar/${nama}-malam.webp`} alt={alt} fill sizes={sizes} className={`hanya-gelap ${className}`} />
     </>
   );
 }

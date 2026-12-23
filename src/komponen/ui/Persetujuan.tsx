@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import { ChevronsRight, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import type { OpsiKirimPesan } from "@/data/klien";
 import { useDataRencana } from "@/data/rencana";
@@ -86,6 +86,33 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false,
   return (
     <Tombol penuh={penuh} disabled={sibuk !== null} onClick={() => void gantiPeran(lain)}>
       Lanjut sebagai {namaLain}
+    </Tombol>
+  );
+}
+
+/** Skip hanya ada di mode contoh. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri. */
+export function useBisaSkip(objek: Objek, objekId: string | null = null) {
+  const { data, modeNyata } = useDataRencana();
+  return !modeNyata && !setujuBerdua(data.rencana, objek, objekId);
+}
+
+export const CATATAN_SKIP = "Sedang mencoba? Skip mencatat persetujuan untuk kalian berdua.";
+
+/** Untuk demo satu perangkat: mencatat persetujuan kedua calon sekaligus, lalu melanjutkan seperti biasa. */
+export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, opsiKirim, sesudah }: { objek: Objek; objekId?: string | null; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; opsiKirim?: OpsiKirimPesan; sesudah?: () => void }) {
+  const { sibuk, lewatiPersetujuan } = useDataRencana();
+  if (!useBisaSkip(objek, objekId)) return null;
+  return (
+    <Tombol
+      jenis={jenis}
+      penuh={penuh}
+      disabled={mati || sibuk !== null}
+      onClick={async () => {
+        if (await lewatiPersetujuan(objek, objekId, opsiKirim)) sesudah?.();
+      }}
+    >
+      {sibuk === "lewati" ? "Menyimpan..." : "Skip"}
+      <ChevronsRight className="size-5" aria-hidden />
     </Tombol>
   );
 }

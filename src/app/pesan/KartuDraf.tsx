@@ -6,7 +6,7 @@ import { ambilKlien, useDataRencana } from "@/data/rencana";
 import type { PesanVendor, SaluranPesan } from "@/data/tipe";
 import { setujuBerdua } from "@/data/turunan";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
-import { DaftarSetuju, TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { CATATAN_SKIP, DaftarSetuju, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { PesanKeluar, ProsesKirim } from "./Percakapan";
 
@@ -19,6 +19,7 @@ const PILIHAN: { nilai: SaluranPesan; label: string }[] = [
 /** Draf agen di dalam percakapan. Tidak ada yang terkirim sebelum kedua calon setuju. */
 export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
   const { data, contoh, modeNyata, sibuk, infoPortal, gantiPesan, kirimPesan, buatKodePortalVendor } = useDataRencana();
+  const bisaSkip = useBisaSkip("pesan_vendor", pesan.id);
   const [draf, setDraf] = useState<string | null>(null);
   const [saluran, setSaluran] = useState<SaluranPesan>(pesan.saluran ?? "simulasi");
   const [email, setEmail] = useState(pesan.email_tujuan ?? "");
@@ -121,6 +122,7 @@ export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
             ) : (
               <TombolSetuju objek="pesan_vendor" objekId={pesan.id} kata="Setujui" opsiKirim={opsi} />
             )}
+            <TombolSkip objek="pesan_vendor" objekId={pesan.id} opsiKirim={opsi} />
             {contoh ? null : (
               <Tombol jenis="garis" disabled={sibuk !== null} onClick={() => setDraf(pesan.isi)}>
                 Ubah pesan
@@ -130,6 +132,7 @@ export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
           <p className="t-kecil text-teks-redup">
             {saluran === "simulasi" && !modeNyata ? "Pesan langsung terkirim begitu kalian berdua setuju." : "Setelah kalian berdua setuju, tombol kirim muncul di sini."}
             {contoh ? null : " Mengubah isi pesan mengulang persetujuan."}
+            {bisaSkip ? ` ${CATATAN_SKIP}` : ""}
           </p>
         </div>
       )}
