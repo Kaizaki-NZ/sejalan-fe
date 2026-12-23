@@ -1,7 +1,7 @@
 import { GalatApi, type Klien } from "./klien";
 import type { Calon, Pihak, Rencana } from "./tipe";
 
-/** Website menyebut kedua calon dengan perannya, bukan dengan nama orang dari backend. */
+/** Di mode contoh, website menyebut kedua calon dengan perannya. Di mode nyata, nama asli pasangan tetap dipakai. */
 export const LABEL_CALON: Record<Calon, string> = { calon_a: "Perempuan", calon_b: "Laki-Laki" };
 
 const labelPihak = (p: Pihak) => (p.peran === "keluarga" ? p.nama : LABEL_CALON[p.peran]);
@@ -16,6 +16,7 @@ export function penggantiNama(pihak: Pihak[]): (teks: string) => string {
 }
 
 export function labeliRencana(r: Rencana): Rencana {
+  if (r.mode_demo === false) return r;
   const ganti = penggantiNama(r.pihak);
   return {
     ...r,
@@ -30,7 +31,7 @@ export function labeliRencana(r: Rencana): Rencana {
   };
 }
 
-/** Bungkus klien supaya rencana, riwayat agen, dan pesan galat memakai sebutan peran. */
+/** Bungkus klien supaya rencana contoh, riwayat agen, dan pesan galat memakai sebutan peran. */
 export function klienTanpaNama(klien: Klien): Klien {
   let ganti = (teks: string) => teks;
   const aman =
@@ -47,7 +48,7 @@ export function klienTanpaNama(klien: Klien): Klien {
     ...bungkus,
     rencana: aman(async (id, sebagai) => {
       const r = await klien.rencana(id, sebagai);
-      ganti = penggantiNama(r.pihak);
+      ganti = r.mode_demo === false ? (teks) => teks : penggantiNama(r.pihak);
       return labeliRencana(r);
     }),
     riwayat: aman(async (id) => (await klien.riwayat(id)).map((l) => ({ ...l, sub_tugas: ganti(l.sub_tugas) }))),

@@ -2,10 +2,40 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALAMAT_API } from "@/konfigurasi";
-import { GalatApi, buatKlienLangsung, type Klien, type Masukan } from "./klien";
+import { GalatApi, buatKlienLangsung, type BuatRencanaBaru, type FilterKatalog, type Klien, type Masukan, type OpsiKirimPesan } from "./klien";
 import { klienTanpaNama } from "./nama-peran";
 import { sesiTamu } from "./sesi";
-import type { Calon, CekSubsidi, HasilManual, Kategori, Komparasi, LangkahAgen, Objek, Penawaran, PengaturanPesta, ProfilDana, Rencana, RencanaKpr, Vendor } from "./tipe";
+import type {
+  AcaraStreamAgen,
+  AksiDisarankan,
+  Calon,
+  CekSubsidi,
+  DewanAgen,
+  HasilAgen,
+  HasilKatalogRumah,
+  HasilKopilot,
+  HasilManual,
+  InfoPortalVendor,
+  JejakKoreksi,
+  Kategori,
+  Komparasi,
+  KomparasiSkemaRumah,
+  LangkahAgen,
+  NadaNegosiasi,
+  Objek,
+  Penawaran,
+  PengaturanPesta,
+  ProfilDana,
+  Rencana,
+  RencanaKpr,
+  RingkasanDaftarRencana,
+  RingkasanKeluarga,
+  SaluranPesan,
+  SkorTransparansi,
+  TautanKeluarga,
+  UndanganPasangan,
+  Vendor,
+} from "./tipe";
 import { pesanAktif, pihakDenganPeran, setujuBerdua } from "./turunan";
 
 /**
@@ -13,12 +43,15 @@ import { pesanAktif, pihakDenganPeran, setujuBerdua } from "./turunan";
  * dimuat ulang dari server, jadi versi dan persetujuan di layar selalu yang terbaru.
  */
 
+const KUNCI_RENCANA_AKTIF = "sejalan.rencana_aktif";
+
 export type DataRencana = {
   rencana: Rencana;
   penawaran: Penawaran[];
   riwayat: LangkahAgen[];
   vendor: Vendor[];
   komparasi: Komparasi | null;
+  komparasiSkema: KomparasiSkemaRumah | null;
   subsidi: CekSubsidi | null;
 };
 
@@ -26,23 +59,44 @@ export type Perubahan = { pesta?: PengaturanPesta; profil?: ProfilDana; kpr?: Re
 
 type NilaiRencana = {
   data: DataRencana | null;
+  daftarRencana: RingkasanDaftarRencana[];
   /** true bila website memakai rekaman contoh, bukan backend. */
   contoh: boolean;
   peran: Calon;
+  /** true bila sedang dalam Mode Nyata 2 perangkat (peran terkunci pada akun perangkat). */
+  modeNyata: boolean;
   /** Nama tindakan yang sedang berjalan. */
   sibuk: string | null;
   galat: string | null;
   galatMuat: string | null;
   galatAgen: string | null;
   modeCadangan: boolean;
+  acaraLive: AcaraStreamAgen[];
+  dewanAgen: DewanAgen | null;
+  aksiDisarankan: AksiDisarankan[];
+  jejakKoreksi: JejakKoreksi[];
+  skorTransparansi: SkorTransparansi | null;
+  drafBalasanWa: string | null;
+  infoPortal: InfoPortalVendor | null;
   mulai: () => void;
+  segarkanDiam: () => Promise<void>;
   tutupGalat: () => void;
   gantiPeran: (peran: Calon) => Promise<boolean>;
+  pilihRencana: (rencanaId: string) => Promise<boolean>;
+  mulaiRencanaNyata: (isi: BuatRencanaBaru) => Promise<boolean>;
+  buatUndanganPasangan: () => Promise<UndanganPasangan | null>;
+  buatTautanKeluarga: (nama?: string) => Promise<TautanKeluarga | null>;
+  buatKodePortalVendor: () => Promise<InfoPortalVendor | null>;
+  ambilKatalogRumah: (filter?: FilterKatalog) => Promise<HasilKatalogRumah | null>;
+  ambilRingkasanKeluarga: () => Promise<RingkasanKeluarga | null>;
   jalankanAgen: () => Promise<boolean>;
+  tanyaKopilot: (pertanyaan: string, nada?: NadaNegosiasi, onAcara?: (a: AcaraStreamAgen) => void) => Promise<HasilKopilot | null>;
+  terapkanAksi: (aksi: AksiDisarankan) => Promise<boolean>;
   simpan: (p: Perubahan) => Promise<boolean>;
   setujui: (objek: Objek, objekId?: string | null) => Promise<boolean>;
-  kirimPesan: (pesanId: string) => Promise<boolean>;
-  gantiPesan: (isi: string) => Promise<boolean>;
+  kirimPesan: (pesanId: string, opsi?: OpsiKirimPesan) => Promise<boolean>;
+  gantiPesan: (isi: string, opsi?: { saluran?: SaluranPesan; email_tujuan?: string; vendor_nama_bebas?: string }) => Promise<boolean>;
+  buatDrafNego: (isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string }) => Promise<boolean>;
   kunci: () => Promise<boolean>;
   bedahManual: (isi: { vendor_nama: string; kategori: Kategori; isi_chat_penawaran: string }) => Promise<HasilManual | null>;
   bukaVersiBaru: () => Promise<boolean>;
@@ -54,39 +108,92 @@ const pesanGalat = (e: unknown) => (e instanceof GalatApi ? e.message : "Ada ken
 
 let klienBersama: Promise<Klien> | null = null;
 /** Klien dan rencana dibuka sekali per kunjungan, termasuk saat React memasang komponen dua kali. */
-function ambilKlien() {
+export function ambilKlien() {
   klienBersama ??= (ALAMAT_API ? Promise.resolve(buatKlienLangsung(sesiTamu)) : import("./klien-contoh").then((m) => m.buatKlienContoh())).then(klienTanpaNama);
   return klienBersama;
 }
 
+export function simpanRencanaAktifLokal(id: string) {
+  try {
+    sessionStorage.setItem(KUNCI_RENCANA_AKTIF, id);
+  } catch {
+    // abaikan bila storage tidak tersedia
+  }
+}
+
+function bacaRencanaAktifLokal(): string | null {
+  try {
+    return sessionStorage.getItem(KUNCI_RENCANA_AKTIF);
+  } catch {
+    return null;
+  }
+}
+
 export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [data, setData] = useState<DataRencana | null>(null);
+  const [daftarRencana, setDaftarRencana] = useState<RingkasanDaftarRencana[]>([]);
   const [peran, setPeran] = useState<Calon>("calon_b");
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
   const [galatAgen, setGalatAgen] = useState<string | null>(null);
   const [modeCadangan, setModeCadangan] = useState(false);
+  const [acaraLive, setAcaraLive] = useState<AcaraStreamAgen[]>([]);
+  const [dewanAgen, setDewanAgen] = useState<DewanAgen | null>(null);
+  const [aksiDisarankan, setAksiDisarankan] = useState<AksiDisarankan[]>([]);
+  const [jejakKoreksi, setJejakKoreksi] = useState<JejakKoreksi[]>([]);
+  const [skorTransparansi, setSkorTransparansi] = useState<SkorTransparansi | null>(null);
+  const [drafBalasanWa, setDrafBalasanWa] = useState<string | null>(null);
+  const [infoPortal, setInfoPortal] = useState<InfoPortalVendor | null>(null);
 
   const idRencana = useRef<string | null>(null);
   const terkini = useRef<{ data: DataRencana | null; peran: Calon }>({ data: null, peran: "calon_b" });
   const berjalan = useRef<Promise<unknown> | null>(null);
 
-  const muat = useCallback(async (klien: Klien, untuk: Calon): Promise<Rencana> => {
-    idRencana.current ??= await klien.bukaRencana();
+  const muat = useCallback(async (klien: Klien, untuk: Calon, paksaId?: string): Promise<Rencana> => {
+    if (paksaId) {
+      idRencana.current = paksaId;
+      simpanRencanaAktifLokal(paksaId);
+    }
+    const daftar = await klien.daftarRencana().catch(() => [] as RingkasanDaftarRencana[]);
+    setDaftarRencana(daftar);
+
+    if (!idRencana.current) {
+      const tersimpan = bacaRencanaAktifLokal();
+      if (tersimpan && daftar.some((x) => x.id === tersimpan)) {
+        idRencana.current = tersimpan;
+      } else {
+        idRencana.current = await klien.bukaRencana();
+      }
+    }
+
     const id = idRencana.current;
     const lama = terkini.current.data;
-    const pihak = lama?.rencana.id === id ? lama.rencana : await klien.rencana(id, null);
-    const [rencana, penawaran, riwayat] = await Promise.all([klien.rencana(id, pihakDenganPeran(pihak, untuk).id), klien.penawaran(id), klien.riwayat(id)]);
+    const pratinjau = lama?.rencana.id === id ? lama.rencana : await klien.rencana(id, null);
+
+    // Di Mode Nyata, perangkat otomatis terkunci pada peran miliknya sendiri.
+    const peranEfektif: Calon = pratinjau.mode_demo === false && pratinjau.peran_saya ? pratinjau.peran_saya : untuk;
+    const pihakAktifId = pratinjau.mode_demo === false ? null : pihakDenganPeran(pratinjau, peranEfektif).id;
+
+    const [rencana, penawaran, riwayat] = await Promise.all([
+      klien.rencana(id, pihakAktifId),
+      klien.penawaran(id),
+      klien.riwayat(id),
+    ]);
     const samaVersi = lama !== null && lama.rencana.id === id && lama.rencana.versi === rencana.versi && lama.komparasi !== null;
     const lengkap = rencana.profil_dana !== null && rencana.rencana_kpr !== null;
-    const [komparasi, subsidi, vendor] = samaVersi
-      ? [lama.komparasi, lama.subsidi, lama.vendor]
-      : await Promise.all([lengkap ? klien.komparasi(id) : null, lengkap ? klien.subsidi(rencana) : null, klien.vendor(rencana.kota_kab)]);
-    const baru = { rencana, penawaran, riwayat, komparasi, subsidi, vendor };
-    terkini.current = { data: baru, peran: untuk };
+    const [komparasi, komparasiSkema, subsidi, vendor] = samaVersi
+      ? [lama.komparasi, lama.komparasiSkema, lama.subsidi, lama.vendor]
+      : await Promise.all([
+          lengkap ? klien.komparasi(id) : null,
+          lengkap && ALAMAT_API ? klien.komparasiSkemaRumah(id).catch(() => null) : null,
+          lengkap ? klien.subsidi(rencana) : null,
+          klien.vendor(rencana.kota_kab),
+        ]);
+    const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, subsidi, vendor };
+    terkini.current = { data: baru, peran: peranEfektif };
     setData(baru);
-    setPeran(untuk);
+    setPeran(peranEfektif);
     return rencana;
   }, []);
 
@@ -132,36 +239,178 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     });
   }, [muat]);
 
+  /** Muat ulang diam-diam untuk sinkronisasi 2 perangkat atau menunggu balasan live Portal Vendor. */
+  const segarkanDiam = useCallback(async () => {
+    if (berjalan.current || !idRencana.current) return;
+    try {
+      const klien = await ambilKlien();
+      await muat(klien, terkini.current.peran);
+    } catch {
+      // abaikan gangguan sementara saat polling
+    }
+  }, [muat]);
+
+  const terapkanHasilAgen = useCallback((h: HasilAgen) => {
+    setModeCadangan(Boolean(h.mode_cadangan));
+    if (h.dewan_agen) setDewanAgen(h.dewan_agen);
+    if (h.aksi_disarankan) setAksiDisarankan(h.aksi_disarankan);
+    if (h.data?.jejak_koreksi) setJejakKoreksi(h.data.jejak_koreksi);
+    if (h.data?.skor_transparansi) setSkorTransparansi(h.data.skor_transparansi);
+    if (typeof h.data?.draf_balasan_wa === "string") setDrafBalasanWa(h.data.draf_balasan_wa);
+  }, []);
+
+  const modeNyata = data?.rencana.mode_demo === false;
+
   const nilai = useMemo<NilaiRencana>(() => {
     const suara = (klien: Klien, r: Rencana, objek: Objek, objekId: string | null, keputusan: "setuju" | "ubah") =>
       klien.setujui(r.id, { pihak_id: pihakDenganPeran(r, terkini.current.peran).id, versi: r.versi, objek, objek_id: objekId, keputusan });
 
     return {
       data,
+      daftarRencana,
       contoh: !ALAMAT_API,
       peran,
+      modeNyata,
       sibuk,
       galat,
       galatMuat,
       galatAgen,
       modeCadangan,
+      acaraLive,
+      dewanAgen,
+      aksiDisarankan,
+      jejakKoreksi,
+      skorTransparansi,
+      drafBalasanWa,
+      infoPortal,
       mulai,
+      segarkanDiam,
       tutupGalat: () => setGalat(null),
       gantiPeran: (untuk) =>
-        kerjakan("peran", async (klien) => {
+        kerjakan("peran", async (klien, d) => {
+          if (d.rencana.mode_demo === false) return;
           await muat(klien, untuk);
         }),
+      pilihRencana: (rencanaId) =>
+        kerjakan("pilih", async (klien) => {
+          setDewanAgen(null);
+          setAksiDisarankan([]);
+          setJejakKoreksi([]);
+          setSkorTransparansi(null);
+          setDrafBalasanWa(null);
+          setInfoPortal(null);
+          setAcaraLive([]);
+          await muat(klien, "calon_a", rencanaId);
+        }),
+      mulaiRencanaNyata: (isi) =>
+        kerjakan("buat_nyata", async (klien) => {
+          const baru = await klien.buatRencanaBaru({ ...isi, contoh: false });
+          setDewanAgen(null);
+          setAksiDisarankan([]);
+          setJejakKoreksi([]);
+          setSkorTransparansi(null);
+          setDrafBalasanWa(null);
+          setInfoPortal(null);
+          setAcaraLive([]);
+          await muat(klien, "calon_a", baru.id);
+        }),
+      buatUndanganPasangan: async () => {
+        let hasil: UndanganPasangan | null = null;
+        await kerjakan("undangan", async (klien, d) => {
+          hasil = await klien.undanganPasangan(d.rencana.id);
+        });
+        return hasil;
+      },
+      buatTautanKeluarga: async (nama = "Keluarga") => {
+        let hasil: TautanKeluarga | null = null;
+        await kerjakan("tautan_keluarga", async (klien, d) => {
+          hasil = await klien.tautanKeluarga(d.rencana.id, nama);
+        });
+        return hasil;
+      },
+      buatKodePortalVendor: async () => {
+        let hasil: InfoPortalVendor | null = null;
+        await kerjakan("portal_vendor", async (klien, d) => {
+          hasil = await klien.buatKodePortalVendor(d.rencana.id);
+          setInfoPortal(hasil);
+        });
+        return hasil;
+      },
+      ambilKatalogRumah: async (filter) => {
+        try {
+          const klien = await ambilKlien();
+          return await klien.katalogRumah(filter);
+        } catch (e) {
+          setGalat(pesanGalat(e));
+          return null;
+        }
+      },
+      ambilRingkasanKeluarga: async () => {
+        const d = terkini.current.data;
+        if (!d) return null;
+        try {
+          const klien = await ambilKlien();
+          return await klien.ringkasanKeluarga(d.rencana.id);
+        } catch (e) {
+          setGalat(pesanGalat(e));
+          return null;
+        }
+      },
       jalankanAgen: () => {
         setGalatAgen(null);
+        setAcaraLive([]);
         return kerjakan(
           "agen",
           async (klien, d) => {
-            const h = await klien.jalankanAgen(d.rencana.id);
-            setModeCadangan(h.mode_cadangan);
+            const h = await klien.jalankanAgenStream(d.rencana.id, (acara) => {
+              setAcaraLive((lalu) => [...lalu.slice(-40), acara]);
+            });
+            terapkanHasilAgen(h);
           },
           setGalatAgen,
         );
       },
+      tanyaKopilot: async (pertanyaan, nada = "sopan_tegas", onAcara) => {
+        const d = terkini.current.data;
+        if (!d) return null;
+        let hasil: HasilKopilot | null = null;
+        setSibuk("kopilot");
+        setGalat(null);
+        try {
+          const klien = await ambilKlien();
+          const pihakSaya = pihakDenganPeran(d.rencana, terkini.current.peran).id;
+          hasil = await klien.tanyaKopilotStream(
+            d.rencana.id,
+            pertanyaan,
+            { sebagai_pihak_id: pihakSaya, nada_negosiasi: nada },
+            (a) => {
+              setAcaraLive((lalu) => [...lalu.slice(-40), a]);
+              onAcara?.(a);
+            },
+          );
+          if (hasil.aksi_disarankan.length) setAksiDisarankan(hasil.aksi_disarankan);
+          await muat(klien, terkini.current.peran);
+        } catch (e) {
+          setGalat(pesanGalat(e));
+        } finally {
+          setSibuk(null);
+        }
+        return hasil;
+      },
+      terapkanAksi: (aksi) =>
+        kerjakan("aksi", async (klien, d) => {
+          if (aksi.jenis === "salin_teks" && aksi.teks_salin) {
+            await navigator.clipboard?.writeText(aksi.teks_salin);
+            return;
+          }
+          if (aksi.jenis === "api_mutasi" && aksi.method && aksi.endpoint) {
+            await klien.jalankanMutasiMentah(aksi.method, aksi.endpoint, aksi.payload);
+            const r = await klien.rencana(d.rencana.id, null);
+            if (["DRAF", "MENUNGGU_BATAS", "MENYUSUN_PESAN", "MENUNGGU_IZIN_KIRIM"].includes(r.status)) {
+              await klien.hitungSkenario(d.rencana.id).catch(() => undefined);
+            }
+          }
+        }),
       simpan: (p) =>
         kerjakan("simpan", async (klien, { rencana: { id } }) => {
           if (p.pesta) await klien.simpanPesta(id, p.pesta);
@@ -174,7 +423,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
           const r = await klien.rencana(id, null);
           if (r.status === "MENUNGGU_KUNCI") await suara(klien, r, "rencana_akhir", null, "ubah");
           if (r.status === "MENUNGGU_IZIN_KIRIM") {
-            const draf = r.pesan_vendor.filter((x) => x.status === "draf").at(-1);
+            const draf = r.pesan_vendor.filter((x) => x.arah !== "masuk" && x.status === "draf").at(-1);
             await suara(klien, r, "pesan_vendor", draf?.id ?? null, "ubah");
           }
           if (["MENUNGGU_BATAS", "MENYUSUN_PESAN", "MENUNGGU_IZIN_KIRIM"].includes(r.status)) await klien.hitungSkenario(id);
@@ -184,20 +433,39 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
           await suara(klien, d.rencana, objek, objekId, "setuju");
           const r = await klien.rencana(d.rencana.id, null);
           if (!setujuBerdua(r, objek, objekId)) return;
-          if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") await klien.kirimPesan(objekId);
+          // Di Mode Demo dengan saluran simulasi, otomatis kirim. Di Mode Nyata atau non-simulasi, biarkan pengguna memilih saluran/email dulu jika perlu!
+          if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") {
+            const pesan = r.pesan_vendor.find((x) => x.id === objekId);
+            if (!pesan?.saluran || pesan.saluran === "simulasi") {
+              await klien.kirimPesan(objekId);
+            }
+          }
           if (objek === "rencana_akhir" && r.status === "MENUNGGU_KUNCI") await klien.kunci(r.id, r.versi);
         }),
-      kirimPesan: (pesanId) => kerjakan("kirim", (klien) => klien.kirimPesan(pesanId)),
-      gantiPesan: (isi) =>
+      kirimPesan: (pesanId, opsi) => kerjakan("kirim", (klien) => klien.kirimPesan(pesanId, opsi)),
+      gantiPesan: (isi, opsi) =>
         kerjakan("pesan", async (klien, { rencana: r }) => {
           const p = pesanAktif(r);
-          if (p) await klien.buatPesan(r.id, { vendor_id: p.vendor_id, isi, jumlah_tamu: p.jumlah_tamu });
+          await klien.buatPesan(r.id, {
+            vendor_id: p?.vendor_id ?? undefined,
+            vendor_nama_bebas: opsi?.vendor_nama_bebas ?? p?.vendor_nama_bebas ?? undefined,
+            email_tujuan: opsi?.email_tujuan ?? p?.email_tujuan ?? undefined,
+            saluran: opsi?.saluran ?? p?.saluran ?? (r.mode_demo === false ? "portal_vendor" : "simulasi"),
+            isi,
+            jumlah_tamu: p?.jumlah_tamu ?? r.target_tamu,
+          });
+        }),
+      buatDrafNego: (isi = {}) =>
+        kerjakan("nego", async (klien, d) => {
+          await klien.buatDrafNego(d.rencana.id, isi);
         }),
       kunci: () => kerjakan("kunci", (klien, { rencana: r }) => klien.kunci(r.id, r.versi)),
       bedahManual: async (isi) => {
         let hasil: HasilManual | null = null;
         await kerjakan("manual", async (klien, d) => {
           hasil = await klien.penawaranManual(d.rencana.id, isi);
+          if (hasil.skor_transparansi) setSkorTransparansi(hasil.skor_transparansi);
+          if (hasil.draf_balasan_wa) setDrafBalasanWa(hasil.draf_balasan_wa);
         });
         return hasil;
       },
@@ -205,6 +473,13 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       aturUlang: () => {
         setGalatAgen(null);
         setModeCadangan(false);
+        setDewanAgen(null);
+        setAksiDisarankan([]);
+        setJejakKoreksi([]);
+        setSkorTransparansi(null);
+        setDrafBalasanWa(null);
+        setInfoPortal(null);
+        setAcaraLive([]);
         return kerjakan("ulang", async (klien, d) => {
           await klien.aturUlang(d.rencana.id);
           // pihak dibuat ulang di server, jadi pengenal lama tidak berlaku
@@ -213,7 +488,29 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
         });
       },
     };
-  }, [data, peran, sibuk, galat, galatMuat, galatAgen, modeCadangan, mulai, kerjakan, muat]);
+  }, [
+    data,
+    daftarRencana,
+    peran,
+    modeNyata,
+    sibuk,
+    galat,
+    galatMuat,
+    galatAgen,
+    modeCadangan,
+    acaraLive,
+    dewanAgen,
+    aksiDisarankan,
+    jejakKoreksi,
+    skorTransparansi,
+    drafBalasanWa,
+    infoPortal,
+    mulai,
+    segarkanDiam,
+    kerjakan,
+    muat,
+    terapkanHasilAgen,
+  ]);
 
   return <Konteks.Provider value={nilai}>{children}</Konteks.Provider>;
 }

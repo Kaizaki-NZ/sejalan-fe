@@ -1,11 +1,14 @@
 "use client";
 
-import { Check, TriangleAlert, Workflow, X } from "lucide-react";
-import { useRef } from "react";
+import { Check, ExternalLink, Send, Sparkles, TriangleAlert, Workflow, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { useRencana } from "@/data/rencana";
-import type { LangkahAgen, StatusRencana } from "@/data/tipe";
+import type { HasilKopilot, LangkahAgen, NadaNegosiasi, StatusRencana } from "@/data/tipe";
 import { kalimatLangkah } from "@/data/turunan";
+import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Pil } from "@/komponen/ui/Pil";
+import { Tombol } from "@/komponen/ui/Tombol";
+import { AliranLiveAgen, DaftarAksiDisarankan, KartuDewanAgen } from "./LiveAgenPanel";
 
 const GERBANG: Partial<Record<StatusRencana, string>> = {
   MENUNGGU_BATAS: "Menunggu persetujuan batas pesta",
@@ -13,16 +16,44 @@ const GERBANG: Partial<Record<StatusRencana, string>> = {
   MENUNGGU_KUNCI: "Menunggu persetujuan rencana akhir",
 };
 
+const CONTOH_TANYA = [
+  "Cari rumah second Depok yang cocok cash bertahap",
+  "Kalau bunga naik 2%, batas tamu aman kami berapa?",
+  "Susun balasan WA nego vendor yang sopan tapi tegas",
+  "Cek promo bunga KPR BCA, Mandiri, dan BTN terbaru",
+];
+
+const PILIHAN_NADA: { nilai: NadaNegosiasi; label: string }[] = [
+  { nilai: "sopan_tegas", label: "Sopan & tegas" },
+  { nilai: "hemat_maksimal", label: "Hemat maksimal" },
+  { nilai: "minta_rincian", label: "Minta rincian tertulis" },
+];
+
 const jam = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const lama = (ms: number) => (ms < 1000 ? `${ms} md` : `${(ms / 1000).toFixed(1).replace(".", ",")} dtk`);
 
-/** Tombol dan panel samping berisi langkah nyata agen: alat yang dipanggil, lamanya, dan siapa pemicunya. */
+/** Tombol dan panel samping berisi pantauan live SSE, Dewan 3 Sub-Agen, Ko-Pilot What-If, dan riwayat alat. */
 export function AktivitasAgen() {
-  const { data, sibuk, modeCadangan, contoh } = useRencana();
+  const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, tanyaKopilot } = useRencana();
   const dialog = useRef<HTMLDialogElement>(null);
+  const [tab, setTab] = useState<"pantauan" | "kopilot">("pantauan");
+  const [pertanyaan, setPertanyaan] = useState("");
+  const [nada, setNada] = useState<NadaNegosiasi>("sopan_tegas");
+  const [jawaban, setJawaban] = useState<HasilKopilot | null>(null);
+
   if (!data) return null;
   const { riwayat, rencana } = data;
   const gerbang = GERBANG[rencana.status];
+  const sedangKerja = sibuk === "agen" || sibuk === "kopilot";
+
+  async function kirimTanya(teks?: string) {
+    const q = (teks ?? pertanyaan).trim();
+    if (q.length < 3 || sedangKerja) return;
+    if (teks) setPertanyaan(teks);
+    const h = await tanyaKopilot(q, nada);
+    if (h) setJawaban(h);
+  }
+
   return (
     <>
       <button
@@ -30,32 +61,181 @@ export function AktivitasAgen() {
         onClick={() => dialog.current?.showModal()}
         className="t-kecil inline-flex h-11 items-center gap-2 rounded-full border border-garis-kuat bg-permukaan px-4 font-semibold transition-colors hover:bg-permukaan-2"
       >
-        <Workflow className={`size-[18px] text-merek ${sibuk === "agen" ? "denyut" : ""}`} aria-hidden />
-        Aktivitas agen
+        <Workflow className={`size-[18px] text-merek ${sedangKerja ? "denyut" : ""}`} aria-hidden />
+        Aktivitas & Ko-Pilot
         <span className="tabular-nums text-teks-redup">{riwayat.length}</span>
       </button>
       <dialog
         ref={dialog}
-        aria-label="Aktivitas agen"
+        aria-label="Aktivitas dan Ko-Pilot agen"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-        className="panel-samping fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[480px] bg-permukaan text-teks shadow-kertas"
+        className="panel-samping fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[540px] bg-permukaan text-teks shadow-kertas"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-garis py-4 pr-3 pl-5 md:pl-7">
-            <h2 className="t-h2">Aktivitas agen</h2>
+            <div>
+              <h2 className="t-h2">Aktivitas & Ko-Pilot</h2>
+              <p className="t-mini text-teks-redup">{modeNyata ? "Mode Nyata · 2 Perangkat" : contoh ? "Rekaman contoh" : "Mode Contoh · 1 Perangkat"}</p>
+            </div>
             <button type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-permukaan-2">
               <X className="size-5" aria-hidden />
             </button>
           </div>
+
+          <div className="border-b border-garis px-5 py-3 md:px-7">
+            <div role="tablist" aria-label="Bagian panel agen" className="flex rounded-full bg-permukaan-2 p-1">
+              {(
+                [
+                  ["pantauan", "Pantauan & Dewan"],
+                  ["kopilot", "Tanya Ko-Pilot"],
+                ] as const
+              ).map(([k, label]) => (
+                <button
+                  key={k}
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === k}
+                  onClick={() => setTab(k)}
+                  className={`t-kecil h-10 flex-1 rounded-full font-semibold transition-colors ${tab === k ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 md:p-7">
-            {gerbang || modeCadangan || contoh ? (
-              <div className="flex flex-wrap gap-2">
-                {gerbang ? <Pil nada="perhatian">{gerbang}</Pil> : null}
-                {contoh ? <Pil nada="merek">Rekaman contoh</Pil> : modeCadangan ? <Pil nada="merek">Mode cadangan</Pil> : null}
+            {tab === "pantauan" ? (
+              <>
+                {gerbang || modeCadangan || contoh ? (
+                  <div className="flex flex-wrap gap-2">
+                    {gerbang ? <Pil nada="perhatian">{gerbang}</Pil> : null}
+                    {contoh ? <Pil nada="merek">Rekaman contoh</Pil> : modeCadangan ? <Pil nada="merek">Mode cadangan</Pil> : null}
+                  </div>
+                ) : null}
+                {modeCadangan && !contoh ? (
+                  <p className="t-kecil text-teks-redup">Layanan AI tidak menjawab di langkah terakhir, jadi agen memakai aturan tetap. Hitungan uangnya tetap sama.</p>
+                ) : null}
+                {acaraLive.length ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="t-h3 flex items-center gap-2">
+                      <Sparkles className={`size-4 text-merek ${sedangKerja ? "denyut" : ""}`} aria-hidden />
+                      Aliran proses langsung
+                    </h3>
+                    <AliranLiveAgen acara={acaraLive} />
+                  </div>
+                ) : null}
+                {dewanAgen ? (
+                  <div className="flex flex-col gap-2">
+                    <h3 className="t-h3">Dewan 3 Sub-Agen</h3>
+                    <KartuDewanAgen dewan={dewanAgen} kolom={1} />
+                  </div>
+                ) : null}
+                {aksiDisarankan.length ? <DaftarAksiDisarankan aksi={aksiDisarankan} /> : null}
+                <div className="flex flex-col gap-3">
+                  <h3 className="t-h3">Riwayat alat tercatat ({riwayat.length})</h3>
+                  {riwayat.length ? <DaftarLangkah riwayat={riwayat} /> : <p className="text-teks-redup">Agen belum bekerja. Susun skenario untuk memulai.</p>}
+                </div>
+              </>
+            ) : contoh ? (
+              <p className="rounded-kontrol bg-merek-pucat p-4 text-teks">
+                Ko-Pilot interaktif membutuhkan koneksi backend aktif. Sambungkan backend untuk mencoba simulasi what-if, katalog rumah, dan draf negosiasi langsung.
+              </p>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <p className="t-kecil text-teks-redup">
+                  Tanyakan skenario what-if, cari rumah di katalog Jabodetabek, bandingkan KPR vs cash bertahap, atau minta draf balasan WA vendor. Semua hitungan tetap dari rumus pasti.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {CONTOH_TANYA.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      disabled={sedangKerja}
+                      onClick={() => void kirimTanya(c)}
+                      className="t-mini rounded-full border border-garis-kuat bg-permukaan-2 px-3 py-1.5 text-left transition-colors hover:border-merek disabled:opacity-50"
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <IsianTeks
+                  label="Pertanyaan untuk Ko-Pilot"
+                  baris={3}
+                  maks={1500}
+                  nilai={pertanyaan}
+                  onUbah={setPertanyaan}
+                  disabled={sedangKerja}
+                  contoh="Contoh: Kalau tamu diturunkan jadi 220 dan rumah pakai cash bertahap, siap dalam berapa bulan?"
+                />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <IsianPilihan label="Nada negosiasi (jika minta draf WA)" pilihan={PILIHAN_NADA} nilai={nada} onUbah={setNada} disabled={sedangKerja} />
+                  <Tombol disabled={sedangKerja || pertanyaan.trim().length < 3} onClick={() => void kirimTanya()}>
+                    <Send className="size-4" aria-hidden />
+                    {sibuk === "kopilot" ? "Menganalisis..." : "Tanyakan"}
+                  </Tombol>
+                </div>
+
+                {sibuk === "kopilot" && acaraLive.length ? <AliranLiveAgen acara={acaraLive} ringkas /> : null}
+
+                {jawaban ? (
+                  <div className="flex flex-col gap-3 rounded-kartu border border-garis bg-permukaan-2 p-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="t-mini font-semibold text-merek">Jawaban Ko-Pilot</span>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Pil nada="merek">{jawaban.penyedia_ai === "cadangan_deterministik" ? "Aturan tetap" : `AI · ${jawaban.penyedia_ai}`}</Pil>
+                        {jawaban.alat_dipanggil.length ? <Pil nada="aman">{jawaban.alat_dipanggil.length} alat dipanggil</Pil> : null}
+                      </div>
+                    </div>
+                    <p className="whitespace-pre-line">{jawaban.jawaban}</p>
+                    {jawaban.alat_dipanggil.length ? (
+                      <p className="t-mini text-teks-redup">
+                        Alat: {jawaban.alat_dipanggil.map((a) => `${a.alat} (${lama(a.durasi_ms)})`).join(", ")}
+                      </p>
+                    ) : null}
+                    {jawaban.sumber_referensi?.filter((s) => s.url.startsWith("https://")).length ? (
+                      <div className="flex flex-col gap-1.5 border-t border-garis pt-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="t-mini font-semibold text-teks">Sumber referensi</span>
+                          <Pil
+                            nada={
+                              jawaban.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live") &&
+                              !jawaban.mode_cadangan
+                                ? "aman"
+                                : "merek"
+                            }
+                          >
+                            {jawaban.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live") &&
+                            !jawaban.mode_cadangan
+                              ? "Live Web Search"
+                              : "Katalog Terkurasi"}
+                          </Pil>
+                        </div>
+                        <ul className="flex flex-col gap-1">
+                          {jawaban.sumber_referensi
+                            .filter((s) => s.url.startsWith("https://"))
+                            .map((s) => (
+                              <li key={s.url}>
+                                <a
+                                  href={s.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="t-mini inline-flex items-center gap-1 font-semibold text-aksen-teks underline underline-offset-2"
+                                >
+                                  <span>{s.judul}</span>
+                                  <span className="font-normal text-teks-redup">({s.domain})</span>
+                                  <ExternalLink className="size-3 shrink-0" aria-hidden />
+                                </a>
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
+                    ) : null}
+                    {jawaban.aksi_disarankan.length ? <DaftarAksiDisarankan aksi={jawaban.aksi_disarankan} /> : null}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-            {modeCadangan && !contoh ? <p className="t-kecil text-teks-redup">Layanan AI tidak menjawab di langkah terakhir, jadi agen memakai aturan tetap. Hitungan uangnya tetap sama.</p> : null}
-            {riwayat.length ? <DaftarLangkah riwayat={riwayat} /> : <p className="text-teks-redup">Agen belum bekerja. Susun skenario untuk memulai.</p>}
+            )}
           </div>
         </div>
       </dialog>

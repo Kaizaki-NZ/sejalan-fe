@@ -1,13 +1,14 @@
 "use client";
 
-import { Check, CircleHelp, Clock, TriangleAlert, Users } from "lucide-react";
+import { Building2, Check, CircleHelp, Clock, Sparkles, TriangleAlert, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
-import type { CekSubsidi, Komparasi, RencanaKpr } from "@/data/tipe";
-import { benturanUnik, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
+import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { AliranLiveAgen, DaftarAksiDisarankan, KartuDewanAgen } from "@/komponen/kerangka/LiveAgenPanel";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
@@ -49,9 +50,9 @@ function Muatan() {
 }
 
 function Isi() {
-  const { data, peran } = useDataRencana();
+  const { data, peran, dewanAgen, aksiDisarankan } = useDataRencana();
   const router = useRouter();
-  const { rencana: r, komparasi, subsidi } = data;
+  const { rencana: r, komparasi, komparasiSkema, subsidi } = data;
   const target = skenarioTarget(r);
   const benturan = benturanUnik(target ? [target] : []);
   const setuju = setujuBerdua(r, "batas_pesta");
@@ -100,7 +101,7 @@ function Isi() {
                 <Garis />
                 <BarisNilai label="Sisa dana" nilai={rupiahSingkat(s.sisa_dana)} />
                 <BarisNilai
-                  label="Dana awal KPR siap"
+                  label="Dana awal rumah siap"
                   nilai={s.bulan_menunggu !== null ? `${s.bulan_menunggu} bulan` : s.detail_hitung.sanggup_dibayar ? "Belum bisa dihitung" : "Dana tidak cukup"}
                   nada={s.bulan_menunggu === null || s.detail_hitung.lewat_batas_tunggu ? "buruk" : "biasa"}
                 />
@@ -109,6 +110,23 @@ function Isi() {
           );
         })}
       </ul>
+
+      {dewanAgen || aksiDisarankan.length ? (
+        <section className="flex flex-col gap-4">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-5 text-merek" aria-hidden />
+            <h2 className="t-h2">Ringkasan Dewan 3 Sub-Agen</h2>
+          </div>
+          {dewanAgen ? <KartuDewanAgen dewan={dewanAgen} /> : null}
+          {aksiDisarankan.length ? (
+            <Kartu>
+              <DaftarAksiDisarankan aksi={aksiDisarankan} />
+            </Kartu>
+          ) : null}
+        </section>
+      ) : null}
+
+      {komparasiSkema ? <KartuKomparasiSkema skema={komparasiSkema} aktif={r.rencana_kpr?.jenis} /> : null}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
         {komparasi && r.rencana_kpr ? <GrafikCicilan komparasi={komparasi} kpr={r.rencana_kpr} /> : null}
@@ -131,6 +149,53 @@ function Isi() {
         {setuju ? <Tombol onClick={() => router.push("/pesan")}>Lanjut ke pesan vendor</Tombol> : danaKurang ? <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol> : <TombolSetuju objek="batas_pesta" kata="Setujui" />}
       </section>
     </>
+  );
+}
+
+function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; aktif?: RencanaKpr["jenis"] }) {
+  return (
+    <Kartu>
+      <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
+        <div>
+          <h2 className="t-h2 flex items-center gap-2">
+            <Building2 className="size-5 text-merek" aria-hidden />
+            Perbandingan 4 cara beli rumah
+          </h2>
+          <p className="t-kecil text-teks-redup">
+            Tipe {skema.tipe_rumah} ({LABEL_KONDISI_RUMAH[skema.kondisi_rumah]}) · Harga {rupiahSingkat(skema.harga_rumah)}
+            {skema.biaya_renovasi > 0 ? ` · Renovasi ${rupiahSingkat(skema.biaya_renovasi)}` : ""}
+          </p>
+        </div>
+        <Pil nada="aman">Rekomendasi: {LABEL_SKEMA_HUNIAN[skema.rekomendasi_terbaik]}</Pil>
+      </div>
+      <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+        {skema.perbandingan.map((item) => {
+          const dipilih = item.jenis === aktif;
+          const terbaik = item.jenis === skema.rekomendasi_terbaik;
+          return (
+            <li
+              key={item.jenis}
+              className={`flex flex-col gap-2.5 rounded-kartu border bg-permukaan-2 p-4 ${dipilih ? "border-2 border-merek" : "border-garis"}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <h3 className="font-bold">{item.label}</h3>
+                {terbaik ? <Pil nada="aman">Terbaik</Pil> : item.layak_keseluruhan ? <Pil nada="aman">Layak</Pil> : <Pil nada="perhatian">Ketat</Pil>}
+              </div>
+              <p className="t-mini text-teks-redup">{item.ringkasan_skema}</p>
+              <Garis />
+              <div className="t-kecil flex flex-col gap-1.5">
+                <BarisNilai label="Dana awal" nilai={rupiahSingkat(item.dana_awal_total)} />
+                <BarisNilai label="Siap dana awal" nilai={item.bulan_menunggu === null ? "Dana kurang" : `${item.bulan_menunggu} bln`} nada={item.lewat_batas_tunggu || item.bulan_menunggu === null ? "buruk" : "biasa"} />
+                <BarisNilai label="Cicilan / bln" nilai={item.cicilan_lanjut > 0 ? rupiahSingkat(item.cicilan_lanjut) : "Rp0 (lunas)"} nada={item.lewat_batas_rasio ? "buruk" : "biasa"} />
+                <BarisNilai label="Total bunga" nilai={item.total_bunga_estimasi > 0 ? rupiahSingkat(item.total_bunga_estimasi) : "Rp0 (bebas bunga)"} />
+              </div>
+              {item.kelebihan[0] ? <p className="t-mini mt-auto rounded-kontrol bg-permukaan px-2.5 py-2 text-aman">+ {item.kelebihan[0]}</p> : null}
+              {item.risiko[0] ? <p className="t-mini rounded-kontrol bg-permukaan px-2.5 py-2 text-teks-redup">! {item.risiko[0]}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </Kartu>
   );
 }
 
@@ -218,6 +283,7 @@ function KartuSubsidi({ subsidi }: { subsidi: CekSubsidi }) {
 }
 
 function SedangMenghitung() {
+  const { acaraLive } = useDataRencana();
   return (
     <div role="status" className="flex flex-col gap-4 md:gap-7">
       <Kartu>
@@ -225,8 +291,9 @@ function SedangMenghitung() {
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-aksen text-di-atas-aksen">
             <Clock className="denyut size-5" aria-hidden />
           </span>
-          Agen menghitung pesta, KPR, dan syarat yang berbenturan
+          Dewan agen sedang menghitung pesta, 4 skema rumah, dan benturan syarat secara langsung...
         </p>
+        {acaraLive.length ? <AliranLiveAgen acara={acaraLive} /> : null}
       </Kartu>
       <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {[0, 1, 2].map((i) => (

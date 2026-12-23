@@ -1,6 +1,6 @@
 "use client";
 
-import { MessageSquare, TriangleAlert } from "lucide-react";
+import { Check, Copy, MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import { biayaTambahan, namaBiaya, pecahBalasan, skenarioTarget, skenarioUsulan,
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
+import { AliranLiveAgen, TimelineKoreksiMandiri } from "@/komponen/kerangka/LiveAgenPanel";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
@@ -19,6 +20,13 @@ import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
 
 type Tab = "vendor" | "sendiri";
+
+const LABEL_SUMBER: Record<Penawaran["sumber"], string> = {
+  portal_vendor: "Portal Vendor Live",
+  email_resend: "Email Asli",
+  simulasi: "Vendor simulasi",
+  manual: "Tempel sendiri",
+};
 
 export function IsiPenawaran() {
   return (
@@ -37,7 +45,8 @@ function Muatan() {
 
   const target = skenarioTarget(r);
   const tambahan = target?.detail_hitung.biaya_tambahan ?? 0;
-  const penawaran = data.penawaran.find((p) => p.sumber === "simulasi");
+  // Ambil penawaran terbaru dari vendor (Portal Vendor Live, Email Asli, atau Simulasi).
+  const penawaran = data.penawaran.find((p) => p.sumber !== "manual") ?? data.penawaran[0];
   const siap = sudahSampai(r, "MENUNGGU_KUNCI") && penawaran !== undefined;
 
   let judul = "Belum ada penawaran";
@@ -58,7 +67,7 @@ function Muatan() {
         kembali="/pesan"
         pil={
           <>
-            <Pil nada="merek">Vendor simulasi</Pil>
+            <Pil nada="merek">{penawaran ? LABEL_SUMBER[penawaran.sumber] : "Vendor"}</Pil>
             <AktivitasAgen />
           </>
         }
@@ -114,25 +123,79 @@ function KalimatBalasan({ isi, biaya }: { isi: string; biaya: Biaya[] }) {
 }
 
 function Balasan({ penawaran }: { penawaran: Penawaran }) {
-  const { data } = useDataRencana();
+  const { data, contoh, sibuk, jejakKoreksi, skorTransparansi, drafBalasanWa, buatDrafNego } = useDataRencana();
   const router = useRouter();
+  const [tersalin, setTersalin] = useState(false);
+
   const target = skenarioTarget(data.rencana);
   const usulan = skenarioUsulan(data.rencana);
   if (!target) return <Kosong />;
   const h = target.detail_hitung;
   const lewat = h.lewat_batas_tunggu || !h.sanggup_dibayar;
   const adaUsulan = usulan !== undefined && usulan.id !== target.id;
+  const nadaSkor =
+    !skorTransparansi ? "aman" : skorTransparansi.skor >= 75 ? "aman" : skorTransparansi.skor >= 45 ? "perhatian" : "buruk";
+
+  async function negoLanjutan() {
+    const saluran =
+      penawaran.sumber === "portal_vendor"
+        ? "portal_vendor"
+        : penawaran.sumber === "email_resend"
+          ? "email_resend"
+          : "portal_vendor";
+    const ok = await buatDrafNego({ penawaran_id: penawaran.id, nada: "sopan_tegas", saluran });
+    if (ok) router.push("/pesan");
+  }
+
   return (
     <>
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
         <Kartu className="lg:w-[56%] lg:shrink-0">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
-              <MessageSquare className="size-5" aria-hidden />
-            </span>
-            <h2 className="t-h2">{penawaran.vendor_nama}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
+                <MessageSquare className="size-5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="t-h2">{penawaran.vendor_nama}</h2>
+                <span className="t-mini text-teks-redup">Sumber: {LABEL_SUMBER[penawaran.sumber]}</span>
+              </div>
+            </div>
+            {skorTransparansi ? (
+              <Pil nada={nadaSkor}>Transparansi {skorTransparansi.skor}/100</Pil>
+            ) : (
+              <Pil nada="aman">Perisai anti-injeksi aktif</Pil>
+            )}
           </div>
+          {skorTransparansi?.tingkat_risiko === "bahaya_injeksi" ? (
+            <p className="t-kecil flex items-start gap-2.5 rounded-kontrol bg-buruk-pucat p-3.5 text-buruk">
+              <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
+              Perisai keamanan mendeteksi perintah tersembunyi di pesan vendor. Perintah diabaikan dan seluruh biaya tetap diaudit.
+            </p>
+          ) : null}
           <KalimatBalasan isi={penawaran.isi_asli} biaya={penawaran.biaya} />
+          <div className="flex flex-wrap gap-2.5 border-t border-garis pt-3">
+            {!contoh && data.rencana.status !== "TERKUNCI" ? (
+              <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="h-11 px-4 text-sm">
+                <Repeat2 className="size-4" aria-hidden />
+                {sibuk === "nego" ? "Menyusun draf..." : "Susun balasan nego putaran berikutnya"}
+              </Tombol>
+            ) : null}
+            {drafBalasanWa ? (
+              <Tombol
+                jenis="garis"
+                className="h-11 px-4 text-sm"
+                onClick={async () => {
+                  await navigator.clipboard?.writeText(drafBalasanWa);
+                  setTersalin(true);
+                  setTimeout(() => setTersalin(false), 2500);
+                }}
+              >
+                {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                {tersalin ? "Balasan WA tersalin!" : "Salin balasan WA negosiasi"}
+              </Tombol>
+            ) : null}
+          </div>
         </Kartu>
         <Kartu className="flex-1">
           <div>
@@ -147,8 +210,23 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
             ))}
           </div>
           <p className={`t-kecil rounded-kontrol p-3.5 ${lewat ? "bg-buruk-pucat" : "bg-aman-pucat"}`}>{h.dampak_kausal.ringkasan}</p>
+          {skorTransparansi?.pertanyaan_wajib.length ? (
+            <div className="flex flex-col gap-1.5 rounded-kontrol bg-permukaan-2 p-3.5">
+              <p className="t-kecil flex items-center gap-1.5 font-semibold">
+                <ShieldCheck className="size-4 text-merek" aria-hidden />
+                Wajib ditanyakan tertulis ke vendor:
+              </p>
+              <ul className="t-mini flex flex-col gap-1 text-teks-redup">
+                {skorTransparansi.pertanyaan_wajib.slice(0, 3).map((q) => (
+                  <li key={q}>• {q}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </Kartu>
       </div>
+
+      {jejakKoreksi.length ? <TimelineKoreksiMandiri jejak={jejakKoreksi} /> : null}
 
       <section className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-8 md:p-9">
         <div className="flex-1">
@@ -184,6 +262,7 @@ function BedahSendiri() {
   const [kategori, setKategori] = useState<Kategori>("katering");
   const [teks, setTeks] = useState("");
   const [hasil, setHasil] = useState<HasilManual | null>(null);
+  const [tersalin, setTersalin] = useState(false);
   const jalan = sibuk === "manual";
   const kurang = nama.trim().length < 2 || teks.trim().length < 10;
 
@@ -226,6 +305,13 @@ function BedahSendiri() {
             [0, 1, 2].map((i) => <Tulang key={i} className="h-12 w-full" />)
           ) : hasil ? (
             <>
+              <div className="flex flex-wrap gap-2">
+                {hasil.skor_transparansi ? (
+                  <Pil nada={hasil.skor_transparansi.skor >= 75 ? "aman" : hasil.skor_transparansi.skor >= 45 ? "perhatian" : "buruk"}>
+                    Skor transparansi {hasil.skor_transparansi.skor}/100 ({hasil.skor_transparansi.label_risiko})
+                  </Pil>
+                ) : null}
+              </div>
               {hasil.terdeteksi_injeksi ? (
                 <p className="flex gap-3 rounded-kontrol bg-buruk-pucat p-3.5">
                   <TriangleAlert className="mt-0.5 size-5 shrink-0 text-buruk" aria-hidden />
@@ -234,6 +320,26 @@ function BedahSendiri() {
               ) : null}
               {hasil.vendor_penuh ? <p className="rounded-kontrol bg-aksen-pucat p-3.5">Vendor menyatakan jadwalnya penuh.</p> : null}
               <KalimatBalasan isi={hasil.penawaran.isi_asli} biaya={hasil.penawaran.biaya} />
+              {hasil.draf_balasan_wa ? (
+                <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="t-kecil font-semibold">Draf balasan WA negosiasi</span>
+                    <Tombol
+                      jenis="garis"
+                      className="h-9 px-3 text-xs"
+                      onClick={async () => {
+                        await navigator.clipboard?.writeText(hasil.draf_balasan_wa ?? "");
+                        setTersalin(true);
+                        setTimeout(() => setTersalin(false), 2500);
+                      }}
+                    >
+                      {tersalin ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+                      {tersalin ? "Tersalin!" : "Salin WA"}
+                    </Tombol>
+                  </div>
+                  <p className="t-mini whitespace-pre-line text-teks-redup">{hasil.draf_balasan_wa}</p>
+                </div>
+              ) : null}
               <p className="t-kecil text-teks-redup">
                 {hasil.mode_cadangan ? "Dibaca dengan aturan tetap karena layanan AI tidak menjawab. " : ""}Kalimat tanpa tanda mungkin tetap berisi biaya, jadi baca lagi sebelum sepakat.
               </p>
@@ -267,21 +373,29 @@ function Kosong() {
 }
 
 function Memuat() {
+  const { acaraLive } = useDataRencana();
   return (
-    <div role="status" className="flex flex-col gap-4 lg:flex-row lg:gap-5">
-      <Kartu className="lg:w-[56%] lg:shrink-0">
-        <Tulang className="h-8 w-52" />
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Tulang key={i} className="h-12 w-full" />
-        ))}
-      </Kartu>
-      <Kartu className="flex-1">
-        <Tulang className="h-5 w-32" />
-        <Tulang className="h-12 w-48" />
-        {[0, 1, 2, 3].map((i) => (
-          <Tulang key={i} className="h-5 w-full" />
-        ))}
-      </Kartu>
+    <div role="status" className="flex flex-col gap-4">
+      {acaraLive.length ? (
+        <Kartu judul="Audit penawaran & penyusunan ulang sedang berjalan...">
+          <AliranLiveAgen acara={acaraLive} />
+        </Kartu>
+      ) : null}
+      <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
+        <Kartu className="lg:w-[56%] lg:shrink-0">
+          <Tulang className="h-8 w-52" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Tulang key={i} className="h-12 w-full" />
+          ))}
+        </Kartu>
+        <Kartu className="flex-1">
+          <Tulang className="h-5 w-32" />
+          <Tulang className="h-12 w-48" />
+          {[0, 1, 2, 3].map((i) => (
+            <Tulang key={i} className="h-5 w-full" />
+          ))}
+        </Kartu>
+      </div>
       <span className="sr-only">Agen sedang membaca balasan vendor</span>
     </div>
   );

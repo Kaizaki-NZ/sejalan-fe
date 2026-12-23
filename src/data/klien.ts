@@ -1,16 +1,31 @@
 import type {
+  AcaraStreamAgen,
   CekSubsidi,
+  HasilAgen,
+  HasilKatalogRumah,
+  HasilKopilot,
   HasilManual,
+  InfoPortalVendor,
+  JenisHunian,
   Kategori,
   Keputusan,
   Komparasi,
+  KomparasiSkemaRumah,
+  KondisiRumah,
   LangkahAgen,
+  NadaNegosiasi,
   Objek,
   Penawaran,
   PengaturanPesta,
   ProfilDana,
   Rencana,
   RencanaKpr,
+  RingkasanDaftarRencana,
+  RingkasanKeluarga,
+  RuangPortalVendor,
+  SaluranPesan,
+  TautanKeluarga,
+  UndanganPasangan,
   Vendor,
 } from "./tipe";
 
@@ -28,11 +43,38 @@ export class GalatApi extends Error {
 
 export type Masukan = { pihak_id: string; wajib: string[]; bisa_ditawar: string[]; batas_rahasia?: number | null };
 export type Setuju = { pihak_id: string; versi: number; objek: Objek; objek_id?: string | null; keputusan: Keputusan };
+export type BuatRencanaBaru = {
+  contoh?: boolean;
+  kota_kab?: string;
+  batas_tunggu_bulan?: number;
+  target_tamu?: number;
+  harga_per_tamu?: number;
+  kebutuhan_lain?: number;
+  nama_calon_a?: string;
+  nama_calon_b?: string;
+};
+export type OpsiKirimPesan = {
+  saluran?: SaluranPesan;
+  email_tujuan?: string;
+  vendor_nama_bebas?: string;
+};
+export type FilterKatalog = {
+  kota_kab?: string;
+  kondisi?: KondisiRumah;
+  skema?: JenisHunian;
+  harga_maks?: number;
+};
 
 /** Semua yang dibutuhkan website dari backend. Dipenuhi oleh backend asli dan oleh data contoh. */
 export interface Klien {
   /** Rencana terakhir milik sesi ini, atau rencana contoh yang baru. */
   bukaRencana(): Promise<string>;
+  daftarRencana(): Promise<RingkasanDaftarRencana[]>;
+  buatRencanaBaru(isi: BuatRencanaBaru): Promise<{ id: string }>;
+  undanganPasangan(id: string): Promise<UndanganPasangan>;
+  gabungPasangan(kode: string, namaBaru?: string): Promise<{ rencana_id: string; pihak_id: string; peran: "calon_b"; nama: string }>;
+  tautanKeluarga(id: string, nama?: string): Promise<TautanKeluarga>;
+  kirimMasukanKeluarga(kode: string, wajib: string[], bisaDitawar: string[]): Promise<{ rencana_id: string; nama: string }>;
   rencana(id: string, sebagai: string | null): Promise<Rencana>;
   simpanPesta(id: string, isi: PengaturanPesta): Promise<unknown>;
   simpanProfil(id: string, isi: ProfilDana): Promise<unknown>;
@@ -40,34 +82,129 @@ export interface Klien {
   simpanMasukan(id: string, isi: Masukan): Promise<unknown>;
   hitungSkenario(id: string): Promise<unknown>;
   komparasi(id: string): Promise<Komparasi>;
+  komparasiSkemaRumah(id: string): Promise<KomparasiSkemaRumah>;
+  katalogRumah(filter?: FilterKatalog): Promise<HasilKatalogRumah>;
+  ringkasanKeluarga(id: string): Promise<RingkasanKeluarga>;
   subsidi(r: Rencana): Promise<CekSubsidi>;
   vendor(kota: string): Promise<Vendor[]>;
-  buatPesan(id: string, isi: { vendor_id: string; isi: string; jumlah_tamu: number }): Promise<unknown>;
-  kirimPesan(pesanId: string): Promise<unknown>;
+  buatPesan(
+    id: string,
+    isi: { vendor_id?: string | null; vendor_nama_bebas?: string; email_tujuan?: string; saluran?: SaluranPesan; isi: string; jumlah_tamu: number },
+  ): Promise<unknown>;
+  buatDrafNego(
+    id: string,
+    isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string },
+  ): Promise<{ putaran: number }>;
+  kirimPesan(pesanId: string, opsi?: OpsiKirimPesan): Promise<unknown>;
+  buatKodePortalVendor(id: string): Promise<InfoPortalVendor>;
+  ambilRuangPortalVendor(kode: string): Promise<RuangPortalVendor>;
+  balasPortalVendor(isi: { kode: string; vendor_nama: string; kategori: Kategori; isi_balasan: string }): Promise<unknown>;
   penawaran(id: string): Promise<Penawaran[]>;
   penawaranManual(id: string, isi: { vendor_nama: string; kategori: Kategori; isi_chat_penawaran: string }): Promise<HasilManual>;
   setujui(id: string, isi: Setuju): Promise<unknown>;
   kunci(id: string, versi: number): Promise<unknown>;
   bukaVersiBaru(id: string): Promise<unknown>;
   aturUlang(id: string): Promise<unknown>;
-  jalankanAgen(id: string): Promise<{ mode_cadangan: boolean }>;
+  jalankanAgen(id: string): Promise<HasilAgen>;
+  jalankanAgenStream(id: string, onAcara?: (a: AcaraStreamAgen) => void): Promise<HasilAgen>;
+  tanyaKopilot(id: string, pertanyaan: string, opsi?: { sebagai_pihak_id?: string | null; nada_negosiasi?: NadaNegosiasi }): Promise<HasilKopilot>;
+  tanyaKopilotStream(
+    id: string,
+    pertanyaan: string,
+    opsi?: { sebagai_pihak_id?: string | null; nada_negosiasi?: NadaNegosiasi },
+    onAcara?: (a: AcaraStreamAgen) => void,
+  ): Promise<HasilKopilot>;
+  jalankanMutasiMentah(method: "PUT" | "POST", endpointApi: string, payload?: Record<string, unknown>): Promise<unknown>;
   riwayat(id: string): Promise<LangkahAgen[]>;
 }
 
 /** next.config.ts meneruskan alamat ini ke backend, jadi browser tidak terkena batasan CORS. */
 const PANGKAL = "/api-sejalan";
-const BATAS_WAKTU_MS = 60_000;
+const BATAS_WAKTU_MS = 90_000;
 
 export type Sesi = { token: () => Promise<string>; segarkan: () => Promise<string> };
 
+/** Pembaca SSE generik dari Response.body (menangani potongan chunk dan CRLF/LF). */
+async function bacaStreamSse<T>(res: Response, onAcara?: (a: AcaraStreamAgen) => void): Promise<T | null> {
+  if (!res.body) return null;
+  const pembaca = res.body.getReader();
+  const dekoder = new TextDecoder();
+  let sisa = "";
+  let hasilAkhir: T | null = null;
+  let nomor = 0;
+
+  const prosesBlok = (blok: string) => {
+    const baris = blok.split(/\r?\n/);
+    let event = "pesan";
+    let id = "";
+    const dataBaris: string[] = [];
+    for (const b of baris) {
+      if (b.startsWith("event:")) event = b.slice(6).trim();
+      else if (b.startsWith("id:")) id = b.slice(3).trim();
+      else if (b.startsWith("data:")) dataBaris.push(b.slice(5).trim());
+    }
+    if (!dataBaris.length) return;
+    let data: Record<string, unknown>;
+    try {
+      data = JSON.parse(dataBaris.join("\n")) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    nomor += 1;
+    const acara: AcaraStreamAgen = {
+      id: id || `${Date.now()}-${nomor}`,
+      tipe: event as AcaraStreamAgen["tipe"],
+      data,
+      waktu: Date.now(),
+    };
+    onAcara?.(acara);
+    if (event === "galat") {
+      throw new GalatApi(
+        String(data.kode ?? "KESALAHAN_SERVER"),
+        String(data.pesan ?? "Agen mengalami kendala saat memproses."),
+        500,
+      );
+    }
+    if (event === "selesai") {
+      hasilAkhir = data as unknown as T;
+    }
+  };
+
+  while (true) {
+    const { done, value } = await pembaca.read();
+    if (value) sisa += dekoder.decode(value, { stream: !done });
+    const potongan = sisa.split(/\r?\n\r?\n/);
+    sisa = done ? "" : (potongan.pop() ?? "");
+    for (const p of potongan) {
+      if (p.trim()) prosesBlok(p);
+    }
+    if (done) {
+      if (sisa.trim()) prosesBlok(sisa);
+      break;
+    }
+  }
+  return hasilAkhir;
+}
+
 export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fetch(...a)): Klien {
-  async function panggil<T>(metode: string, jalur: string, isi?: unknown, kepala: Record<string, string> = {}, ulang = true): Promise<T> {
-    const token = ulang ? await sesi.token() : await sesi.segarkan();
+  async function panggil<T>(
+    metode: string,
+    jalur: string,
+    isi?: unknown,
+    kepala: Record<string, string> = {},
+    ulang = true,
+    publik = false,
+  ): Promise<T> {
+    const token = publik ? null : ulang ? await sesi.token() : await sesi.segarkan();
     let res: Response;
     try {
       res = await ambil(`${PANGKAL}${jalur}`, {
         method: metode,
-        headers: { Authorization: `Bearer ${token}`, ...(isi === undefined ? {} : { "Content-Type": "application/json" }), ...kepala },
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(isi === undefined ? {} : { "Content-Type": "application/json" }),
+          ...kepala,
+        },
         body: isi === undefined ? undefined : JSON.stringify(isi),
         signal: AbortSignal.timeout(BATAS_WAKTU_MS),
       });
@@ -76,10 +213,47 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
       throw new GalatApi("TIDAK_TERSAMBUNG", lama ? "Server terlalu lama menjawab. Coba lagi." : "Server tidak bisa dihubungi. Periksa internet, lalu coba lagi.");
     }
     // sesi kedaluwarsa: masuk ulang sekali, lalu ulangi permintaan yang sama
-    if (res.status === 401 && ulang) return panggil(metode, jalur, isi, kepala, false);
+    if (!publik && res.status === 401 && ulang) return panggil(metode, jalur, isi, kepala, false, false);
     const j = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; kode?: string; pesan?: string } | null;
     if (!j?.ok) throw new GalatApi(j?.kode ?? "KESALAHAN_SERVER", j?.pesan ?? "Server sedang bermasalah. Coba lagi beberapa saat.", res.status);
     return j.data as T;
+  }
+
+  async function panggilStream<T>(
+    jalur: string,
+    isi: unknown,
+    fallbackJalur: string,
+    onAcara?: (a: AcaraStreamAgen) => void,
+    ulang = true,
+  ): Promise<T> {
+    const token = ulang ? await sesi.token() : await sesi.segarkan();
+    let res: Response;
+    try {
+      res = await ambil(`${PANGKAL}${jalur}`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify(isi),
+        signal: AbortSignal.timeout(BATAS_WAKTU_MS),
+      });
+    } catch {
+      return panggil<T>("POST", fallbackJalur, isi);
+    }
+    if (res.status === 401 && ulang) return panggilStream<T>(jalur, isi, fallbackJalur, onAcara, false);
+    const tipe = res.headers.get("content-type") ?? "";
+    if (!res.ok || !tipe.includes("text/event-stream")) {
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; kode?: string; pesan?: string } | null;
+      if (j && j.ok === false) {
+        throw new GalatApi(j.kode ?? "KESALAHAN_SERVER", j.pesan ?? "Agen sedang bermasalah.", res.status);
+      }
+      return panggil<T>("POST", fallbackJalur, isi);
+    }
+    const selesai = await bacaStreamSse<T>(res, onAcara);
+    if (selesai !== null) return selesai;
+    return panggil<T>("POST", fallbackJalur, isi);
   }
 
   const r = (id: string, akhir = "") => `/rencana/${id}${akhir}`;
@@ -89,6 +263,14 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
       if (daftar[0]) return daftar[0].id;
       return (await panggil<{ id: string }>("POST", "/rencana", { contoh: true })).id;
     },
+    daftarRencana: async () => (await panggil<{ daftar: RingkasanDaftarRencana[] }>("GET", "/rencana")).daftar,
+    buatRencanaBaru: (isi) => panggil("POST", "/rencana", isi),
+    undanganPasangan: (id) => panggil("POST", r(id, "/undangan-pasangan"), {}),
+    gabungPasangan: (kode, namaBaru) =>
+      panggil("POST", "/rencana/gabung", namaBaru ? { kode, nama_baru: namaBaru } : { kode }),
+    tautanKeluarga: (id, nama = "Keluarga") => panggil("POST", r(id, "/tautan-keluarga"), { nama, masa_berlaku_jam: 72 }),
+    kirimMasukanKeluarga: (kode, wajib, bisaDitawar) =>
+      panggil("POST", "/keluarga/masukan", { kode, wajib, bisa_ditawar: bisaDitawar }, {}, true, true),
     rencana: (id, sebagai) => panggil("GET", r(id, sebagai ? `?sebagai=${sebagai}` : "")),
     simpanPesta: (id, isi) => panggil("PUT", r(id, "/pesta"), isi),
     simpanProfil: (id, isi) => panggil("PUT", r(id, "/profil"), isi),
@@ -96,6 +278,17 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     simpanMasukan: (id, isi) => panggil("PUT", r(id, "/masukan"), isi),
     hitungSkenario: (id) => panggil("POST", r(id, "/skenario"), {}),
     komparasi: (id) => panggil("GET", r(id, "/komparasi-dp")),
+    komparasiSkemaRumah: (id) => panggil("GET", r(id, "/komparasi-skema-rumah")),
+    katalogRumah: (filter) => {
+      const q = new URLSearchParams();
+      if (filter?.kota_kab) q.set("kota_kab", filter.kota_kab);
+      if (filter?.kondisi) q.set("kondisi", filter.kondisi);
+      if (filter?.skema) q.set("skema", filter.skema);
+      if (filter?.harga_maks) q.set("harga_maks", String(filter.harga_maks));
+      const qs = q.toString();
+      return panggil("GET", `/rumah/katalog${qs ? `?${qs}` : ""}`, undefined, {}, true, true);
+    },
+    ringkasanKeluarga: (id) => panggil("GET", r(id, "/ringkasan-keluarga")),
     subsidi: (x) => {
       const q = new URLSearchParams({
         wilayah: x.kota_kab,
@@ -106,8 +299,14 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     },
     vendor: async (kota) => (await panggil<{ daftar: Vendor[] }>("GET", `/vendor?${new URLSearchParams({ kota_kab: kota })}`)).daftar,
     buatPesan: (id, isi) => panggil("POST", r(id, "/pesan"), isi),
+    buatDrafNego: (id, isi = {}) => panggil("POST", r(id, "/pesan/nego"), isi),
     // satu kunci per pesan: menekan dua kali atau memuat ulang halaman tidak mengirim dua kali
-    kirimPesan: (pesanId) => panggil("POST", `/pesan/${pesanId}/kirim`, undefined, { "Idempotency-Key": `kirim-${pesanId}` }),
+    kirimPesan: (pesanId, opsi) =>
+      panggil("POST", `/pesan/${pesanId}/kirim`, opsi, { "Idempotency-Key": `kirim-${pesanId}` }),
+    buatKodePortalVendor: (id) => panggil("POST", r(id, "/portal-vendor/kode"), {}),
+    ambilRuangPortalVendor: (kode) =>
+      panggil("GET", `/portal-vendor/ruang?${new URLSearchParams({ kode })}`, undefined, {}, true, true),
+    balasPortalVendor: (isi) => panggil("POST", "/portal-vendor/balas", isi, {}, true, true),
     penawaran: async (id) => (await panggil<{ daftar: Penawaran[] }>("GET", r(id, "/penawaran"))).daftar,
     penawaranManual: (id, isi) => panggil("POST", r(id, "/penawaran-manual"), isi),
     setujui: (id, isi) => panggil("POST", r(id, "/persetujuan"), isi),
@@ -115,6 +314,14 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     bukaVersiBaru: (id) => panggil("POST", r(id, "/buka-versi-baru"), {}),
     aturUlang: (id) => panggil("POST", r(id, "/atur-ulang"), {}),
     jalankanAgen: (id) => panggil("POST", r(id, "/agen/jalankan"), {}),
+    jalankanAgenStream: (id, onAcara) => panggilStream(r(id, "/agen/stream"), {}, r(id, "/agen/jalankan"), onAcara),
+    tanyaKopilot: (id, pertanyaan, opsi) => panggil("POST", r(id, "/agen/tanya"), { pertanyaan, ...opsi }),
+    tanyaKopilotStream: (id, pertanyaan, opsi, onAcara) =>
+      panggilStream(r(id, "/agen/tanya/stream"), { pertanyaan, ...opsi }, r(id, "/agen/tanya"), onAcara),
+    jalankanMutasiMentah: (method, endpointApi, payload) => {
+      const bersih = endpointApi.startsWith("/api/") ? endpointApi.slice(4) : endpointApi;
+      return panggil(method, bersih, payload ?? {});
+    },
     riwayat: async (id) => (await panggil<{ daftar: LangkahAgen[] }>("GET", r(id, "/riwayat-agen"))).daftar,
   };
 }

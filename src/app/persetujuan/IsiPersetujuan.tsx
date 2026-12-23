@@ -1,11 +1,12 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Lock, Printer, X } from "lucide-react";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useDataRencana } from "@/data/rencana";
-import { setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import type { RingkasanKeluarga } from "@/data/tipe";
+import { namaBiaya, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -61,6 +62,109 @@ function Kepala({ judul, pemandangan }: { judul: string; pemandangan?: boolean }
   );
 }
 
+function TombolRingkasanKeluarga() {
+  const { ambilRingkasanKeluarga } = useDataRencana();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [ringkasan, setRingkasan] = useState<RingkasanKeluarga | null>(null);
+  const [memuat, setMemuat] = useState(false);
+
+  async function buka() {
+    setMemuat(true);
+    const h = await ambilRingkasanKeluarga();
+    setMemuat(false);
+    if (h) {
+      setRingkasan(h);
+      dialog.current?.showModal();
+    }
+  }
+
+  return (
+    <>
+      <Tombol jenis="garis" penuh disabled={memuat} onClick={() => void buka()}>
+        <Printer className="size-4" aria-hidden />
+        {memuat ? "Menyiapkan..." : "Cetak ringkasan keluarga (0% rahasia)"}
+      </Tombol>
+      <dialog
+        ref={dialog}
+        aria-label="Ringkasan untuk keluarga"
+        onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
+        className="panel-samping fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[600px] bg-permukaan text-teks shadow-kertas"
+      >
+        {ringkasan ? (
+          <div className="flex h-full flex-col">
+            <div className="flex items-center justify-between gap-3 border-b border-garis py-4 pr-3 pl-5 md:pl-7">
+              <div>
+                <h2 className="t-h2">{ringkasan.judul}</h2>
+                <p className="t-mini text-teks-redup">
+                  Versi {ringkasan.versi} · {ringkasan.kota_kab} · Target {ringkasan.target_tamu} tamu
+                </p>
+              </div>
+              <button type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-permukaan-2">
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
+            <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5 md:p-7">
+              <p className="t-kecil flex items-center gap-2.5 rounded-kontrol bg-aman-pucat p-3.5 text-aman">
+                <Lock className="size-4 shrink-0" aria-hidden />
+                {ringkasan.catatan_privasi}
+              </p>
+
+              <div className="flex flex-col gap-2">
+                <h3 className="t-h3">Perbandingan skenario</h3>
+                <ul className="flex flex-col gap-2">
+                  {ringkasan.skenario.map((s) => (
+                    <li key={s.id} className="rounded-kontrol bg-permukaan-2 p-3.5">
+                      <BarisNilai label={`${s.label} (${s.jumlah_tamu} tamu)`} nilai={rupiahSingkat(s.biaya_pesta)} />
+                      <p className="t-mini mt-1 text-teks-redup">
+                        Sisa dana {rupiahSingkat(s.sisa_dana)} · Siap dana rumah {s.bulan_menunggu === null ? "belum cukup" : `${s.bulan_menunggu} bulan`}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {ringkasan.temuan_penawaran_vendor.length ? (
+                <div className="flex flex-col gap-2">
+                  <h3 className="t-h3">Rincian penawaran vendor</h3>
+                  {ringkasan.temuan_penawaran_vendor.map((v, idx) => (
+                    <div key={`${v.vendor_nama}-${idx}`} className="flex flex-col gap-1.5 rounded-kontrol border border-garis p-3.5">
+                      <p className="font-semibold">{v.vendor_nama}</p>
+                      {v.biaya.map((b) => (
+                        <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={b.nilai === null ? "Tanyakan" : rupiahSingkat(b.nilai)} />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+
+              <div className="flex flex-col gap-2">
+                <h3 className="t-h3">Hal yang dijaga tiap pihak</h3>
+                {ringkasan.pihak.map((p) => (
+                  <div key={p.id} className="rounded-kontrol bg-permukaan-2 p-3.5">
+                    <p className="font-semibold">{p.nama}</p>
+                    <p className="t-mini text-teks-redup">
+                      Wajib: {p.masukan?.wajib.length ? p.masukan.wajib.join(", ") : "-"}
+                    </p>
+                    <p className="t-mini text-teks-redup">
+                      Bisa ditawar: {p.masukan?.bisa_ditawar.length ? p.masukan.bisa_ditawar.join(", ") : "-"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="border-t border-garis p-4 md:px-7">
+              <Tombol penuh onClick={() => window.print()}>
+                <Printer className="size-4" aria-hidden />
+                Cetak / Simpan sebagai PDF
+              </Tombol>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+    </>
+  );
+}
+
 function Memilih() {
   const { data, sibuk, kunci } = useDataRencana();
   const router = useRouter();
@@ -105,7 +209,7 @@ function Memilih() {
                   </span>
                   <span className="text-right">
                     <span className={`block t-h3 md:t-h2 whitespace-nowrap ${x.detail_hitung.sanggup_dibayar ? (ya ? "text-merek" : "") : "text-buruk"}`}>{rupiahSingkat(x.biaya_pesta)}</span>
-                    <span className={`t-kecil block ${x.bulan_menunggu === null || x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : "text-teks-redup"}`}>{x.bulan_menunggu === null ? "Dana kurang" : `Dana KPR ${x.bulan_menunggu} bulan`}</span>
+                    <span className={`t-kecil block ${x.bulan_menunggu === null || x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : "text-teks-redup"}`}>{x.bulan_menunggu === null ? "Dana kurang" : `Dana rumah ${x.bulan_menunggu} bulan`}</span>
                   </span>
                 </label>
               );
@@ -129,6 +233,7 @@ function Memilih() {
               ) : (
                 <TombolSetuju objek="rencana_akhir" objekId={s.id} kata="Setujui" penuh mati={danaKurang} />
               )}
+              <TombolRingkasanKeluarga />
               <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => router.push("/profil")}>
                 Ubah syarat
               </Tombol>
@@ -172,7 +277,7 @@ function Terkunci() {
               <>
                 <BarisNilai label="Pilihan" nilai={s.label} />
                 <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
-                {s.bulan_menunggu === null ? null : <BarisNilai label="Dana awal KPR siap" nilai={`${s.bulan_menunggu} bulan`} />}
+                {s.bulan_menunggu === null ? null : <BarisNilai label="Dana awal rumah siap" nilai={`${s.bulan_menunggu} bulan`} />}
                 <BarisNilai label="Cicilan setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
               </>
             ) : null}
@@ -180,6 +285,7 @@ function Terkunci() {
           </Kartu>
           <Kartu judul="Persetujuan" className="flex-1">
             <DaftarSetuju objek="rencana_akhir" objekId={s?.id ?? null} />
+            <TombolRingkasanKeluarga />
             <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void versiBaru()}>
               Buat versi baru
             </Tombol>
