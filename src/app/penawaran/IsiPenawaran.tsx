@@ -8,13 +8,13 @@ import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { Biaya, HasilManual, Kategori, Penawaran } from "@/data/tipe";
 import { biayaTambahan, namaBiaya, pecahBalasan, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
+import { AgenBekerja, AgenKecil } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
-import { AliranLiveAgen, TimelineKoreksiMandiri } from "@/komponen/kerangka/LiveAgenPanel";
+import { TimelineKoreksiMandiri } from "@/komponen/kerangka/LiveAgenPanel";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
-import { Tulang } from "@/komponen/ui/Kosong";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
@@ -56,12 +56,12 @@ function Muatan() {
 
   let judul = "Belum ada penawaran";
   if (tab === "sendiri") judul = "Bedah penawaran sendiri";
-  else if (giliranAgen) judul = galatAgen ? "Balasan belum terbaca" : "Agen membaca balasan vendor";
+  else if (giliranAgen) judul = galatAgen ? "Balasan belum terbaca" : "Memeriksa biaya vendor";
   else if (siap) judul = tambahan > 0 ? `Ada ${rupiahSingkat(tambahan)} di luar brosur` : "Tidak ada biaya di luar brosur";
 
   let isi;
   if (tab === "sendiri") isi = <BedahSendiri />;
-  else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <Memuat />;
+  else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <AgenBekerja kerja="periksa" tema="penawaran" />;
   else if (siap) isi = <Balasan penawaran={penawaran} />;
   else isi = <Kosong />;
 
@@ -285,7 +285,10 @@ function BedahSendiri() {
       <Kartu judul="Temuan agen" tunda={0.08} className="flex-1">
         <div aria-live="polite" className="flex flex-col gap-4">
           {jalan ? (
-            [0, 1, 2].map((i) => <Tulang key={i} className="h-12 w-full" />)
+            <div className="flex flex-col items-center gap-3 rounded-kontrol bg-permukaan-2 px-5 py-9 text-center">
+              <AgenKecil className="w-20" />
+              <p className="font-semibold">Agen membaca chat dan mencari biaya tambahan</p>
+            </div>
           ) : hasil ? (
             <>
               <div className="flex flex-wrap gap-2">
@@ -352,34 +355,5 @@ function Kosong() {
         </div>
       </div>
     </Muncul>
-  );
-}
-
-function Memuat() {
-  const { acaraLive } = useDataRencana();
-  return (
-    <div role="status" className="flex flex-col gap-4">
-      {acaraLive.length ? (
-        <Kartu judul="Audit penawaran & penyusunan ulang sedang berjalan...">
-          <AliranLiveAgen acara={acaraLive} />
-        </Kartu>
-      ) : null}
-      <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
-        <Kartu className="lg:w-[56%] lg:shrink-0">
-          <Tulang className="h-8 w-52" />
-          {[0, 1, 2, 3, 4].map((i) => (
-            <Tulang key={i} className="h-12 w-full" />
-          ))}
-        </Kartu>
-        <Kartu className="flex-1">
-          <Tulang className="h-5 w-32" />
-          <Tulang className="h-12 w-48" />
-          {[0, 1, 2, 3].map((i) => (
-            <Tulang key={i} className="h-5 w-full" />
-          ))}
-        </Kartu>
-      </div>
-      <span className="sr-only">Agen sedang membaca balasan vendor</span>
-    </div>
   );
 }

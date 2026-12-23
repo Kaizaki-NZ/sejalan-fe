@@ -644,6 +644,95 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
   animation: denyut 1.4s ease-in-out infinite;
 }
 
+/* Agen yang ditampilkan saat menunggu. Selama ada data-jalan ia melangkah, selain itu ia berdiri membaca kertas. */
+.arah-agen {
+  transform: scaleX(var(--arah, 1));
+  transition: transform 180ms ease-in-out;
+}
+.tokoh-agen .kaki {
+  transform-origin: 46px 92px;
+}
+.tokoh-agen .kaki-depan {
+  transform-origin: 66px 92px;
+}
+.tokoh-agen .lengan {
+  transform-origin: 30px 80px;
+  transform: rotate(-78deg);
+  transition: transform 320ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.tokoh-agen .kertas {
+  transform-origin: 30px 103px;
+  transform: rotate(66deg);
+  transition: transform 320ms cubic-bezier(0.3, 1.45, 0.5, 1);
+}
+.tokoh-agen .mata {
+  transform-origin: 68px 67px;
+  animation: agen-kedip 3.4s linear infinite;
+}
+.tokoh-agen .sinyal {
+  animation: denyut 1s ease-in-out infinite;
+}
+[data-jalan] .tokoh-agen .kaki {
+  animation: agen-langkah 0.56s ease-in-out infinite alternate;
+}
+[data-jalan] .tokoh-agen .kaki-depan {
+  animation-direction: alternate-reverse;
+}
+[data-jalan] .tokoh-agen .badan {
+  animation: agen-naik 0.28s ease-in-out infinite alternate;
+}
+[data-jalan] .tokoh-agen .lengan {
+  transform: none;
+  animation: agen-ayun 0.56s ease-in-out infinite alternate;
+}
+[data-jalan] .tokoh-agen .kertas {
+  transform: none;
+}
+@keyframes agen-langkah {
+  from {
+    transform: rotate(-30deg);
+  }
+  to {
+    transform: rotate(30deg);
+  }
+}
+@keyframes agen-naik {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes agen-ayun {
+  from {
+    transform: rotate(20deg);
+  }
+  to {
+    transform: rotate(-24deg);
+  }
+}
+@keyframes agen-kedip {
+  0%,
+  92%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+.jalan-bergerak {
+  background: repeating-linear-gradient(90deg, var(--garis-kuat) 0 10px, transparent 10px 18px);
+  animation: jalan-bergerak 0.4s linear infinite;
+}
+@keyframes jalan-bergerak {
+  to {
+    background-position-x: -18px;
+  }
+}
+/* Pemuatan yang sangat cepat tidak sempat menampilkan layar tunggu. */
+.layar-tunggu {
+  animation: muncul 420ms cubic-bezier(0.22, 1, 0.36, 1) 220ms backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

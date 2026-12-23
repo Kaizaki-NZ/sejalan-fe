@@ -4,6 +4,7 @@ import { Bot, Check, Mail, Store } from "lucide-react";
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 import type { Penawaran, PesanVendor, SaluranPesan, SkorTransparansi } from "@/data/tipe";
 import { biayaTambahan, namaBiaya, type BarisThread } from "@/data/turunan";
+import { AgenKecil, useKabarAgen } from "@/komponen/kerangka/AgenBerjalan";
 import { jamWib, rupiahSingkat } from "@/lib/format";
 
 export const NAMA_SALURAN: Record<SaluranPesan, string> = {
@@ -73,16 +74,19 @@ function PesanMasuk({ baris, cek }: { baris: Extract<BarisThread, { jenis: "masu
 
 const gayaTanda = "t-kecil inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-semibold";
 
+function SedangDiperiksa() {
+  const { kalimat } = useKabarAgen("periksa");
+  return (
+    <div role="status" className="flex items-center gap-3 border-t border-garis pt-3 font-semibold">
+      <AgenKecil />
+      {kalimat}
+    </div>
+  );
+}
+
 /** Temuan biaya dari agen, ditempel tepat di bawah balasan yang diperiksa. */
 function HasilPeriksa({ penawaran, cek }: { penawaran?: Penawaran; cek: Cek }) {
-  if (cek.memeriksa) {
-    return (
-      <p role="status" className="t-kecil flex items-center gap-2 border-t border-garis pt-3 font-semibold text-merek">
-        <Bot className="denyut size-4 shrink-0" aria-hidden />
-        Agen memeriksa biaya di balasan ini
-      </p>
-    );
-  }
+  if (cek.memeriksa) return <SedangDiperiksa />;
   if (!penawaran?.biaya.length) return null;
   const tambahan = biayaTambahan(penawaran.biaya).filter((b) => b.nilai !== 0);
   return (
@@ -127,16 +131,20 @@ export function BatasPutaran({ putaran }: { putaran: number }) {
   );
 }
 
-/** Tiga titik bergerak dengan kalimat status. Dipakai selama belum ada balasan. */
+/** Kalimat status selama belum ada pesan. Agen terlihat melangkah, sedangkan vendor memakai tiga titik mengetik. */
 export function Menunggu({ dari = "vendor", nama, children }: { dari?: "kami" | "vendor"; nama: string; children: ReactNode }) {
   return (
     <Giliran dari={dari} nama={nama}>
       <div role="status" className={`flex w-fit max-w-full items-center gap-3 rounded-kartu p-4 ${dari === "kami" ? "self-end bg-merek-pucat" : "border border-garis bg-permukaan-2"}`}>
-        <span aria-hidden className="flex shrink-0 gap-1">
-          {[0, 200, 400].map((jeda) => (
-            <span key={jeda} className="titik-ketik size-2 rounded-full bg-merek" style={{ animationDelay: `${jeda}ms` }} />
-          ))}
-        </span>
+        {dari === "kami" ? (
+          <AgenKecil />
+        ) : (
+          <span aria-hidden className="flex shrink-0 gap-1">
+            {[0, 200, 400].map((jeda) => (
+              <span key={jeda} className="titik-ketik size-2 rounded-full bg-merek" style={{ animationDelay: `${jeda}ms` }} />
+            ))}
+          </span>
+        )}
         <div className="min-w-0">{children}</div>
       </div>
     </Giliran>

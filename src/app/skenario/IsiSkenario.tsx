@@ -1,19 +1,19 @@
 "use client";
 
-import { Building2, Check, CircleHelp, Clock, Sparkles, TriangleAlert, Users } from "lucide-react";
+import { Building2, Check, CircleHelp, Sparkles, TriangleAlert, Users } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
 import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
+import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
-import { AliranLiveAgen, DaftarAksiDisarankan, KartuDewanAgen } from "@/komponen/kerangka/LiveAgenPanel";
+import { DaftarAksiDisarankan, KartuDewanAgen } from "@/komponen/kerangka/LiveAgenPanel";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
-import { Tulang } from "@/komponen/ui/Kosong";
 import { TombolSetuju } from "@/komponen/ui/Persetujuan";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
@@ -47,7 +47,7 @@ function Muatan() {
           </>
         }
       />
-      <IsiHalaman>{giliranAgen ? galatAgen ? <AgenGagal /> : <SedangMenghitung /> : <Isi />}</IsiHalaman>
+      <IsiHalaman>{giliranAgen ? galatAgen ? <AgenGagal /> : <AgenBekerja kerja="hitung" tema="skenario" /> : <Isi />}</IsiHalaman>
     </>
   );
 }
@@ -287,33 +287,5 @@ function KartuSubsidi({ subsidi }: { subsidi: CekSubsidi }) {
         ) : null}
       </p>
     </Kartu>
-  );
-}
-
-function SedangMenghitung() {
-  const { acaraLive } = useDataRencana();
-  return (
-    <div role="status" className="flex flex-col gap-4 md:gap-7">
-      <Kartu>
-        <p className="flex items-center gap-3.5 font-semibold">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-aksen text-di-atas-aksen">
-            <Clock className="denyut size-5" aria-hidden />
-          </span>
-          Dewan agen sedang menghitung pesta, 4 skema rumah, dan benturan syarat secara langsung...
-        </p>
-        {acaraLive.length ? <AliranLiveAgen acara={acaraLive} /> : null}
-      </Kartu>
-      <div className="grid gap-3 md:grid-cols-3 md:gap-5">
-        {[0, 1, 2].map((i) => (
-          <Kartu key={i} tunda={i * 0.08}>
-            <Tulang className="h-7 w-28" />
-            <Tulang className="h-12 w-44" />
-            <Garis />
-            <Tulang className="h-5 w-full" />
-            <Tulang className="h-5 w-full" />
-          </Kartu>
-        ))}
-      </div>
-    </div>
   );
 }

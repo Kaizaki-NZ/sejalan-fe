@@ -124,7 +124,7 @@ export function pecahBalasan(isi: string, daftar: Biaya[]): PotonganBalasan[] {
   return hasil;
 }
 
-const NAMA_ALAT: Record<string, string> = {
+export const NAMA_ALAT: Record<string, string> = {
   hitung_skenario: "Menghitung skenario pesta",
   hitung_kpr: "Menghitung cicilan hunian",
   cek_kpr_subsidi: "Memeriksa syarat KPR subsidi",

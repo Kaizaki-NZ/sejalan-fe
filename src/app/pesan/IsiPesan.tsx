@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { useAgenOtomatis, useDataRencana, usePantau } from "@/data/rencana";
 import { pesanAktif, setujuBerdua, sudahSampai, susunThread } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
+import { useKabarAgen } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -26,6 +27,7 @@ export function IsiPesan() {
 
 function Muatan() {
   const { data, galatAgen, modeNyata, sibuk, infoPortal, emailGagal, skorTransparansi, segarkanDiam } = useDataRencana();
+  const { kalimat } = useKabarAgen("tulis");
   const r = data.rencana;
   const pesan = pesanAktif(r);
   const draf = pesan?.status === "draf" ? pesan : undefined;
@@ -48,7 +50,7 @@ function Muatan() {
   // gulir ke giliran terbaru hanya bila percakapan bertambah, bukan saat halaman dibuka
   const daftar = useRef<HTMLOListElement>(null);
   const adaPercakapan = thread.length > 0 || sibuk === "kirim";
-  const tanda = `${thread.length}-${tahap}-${sibuk === "kirim"}`;
+  const tanda = `${thread.length}-${tahap}-${sibuk === "kirim" || sibuk === "nego"}`;
   const tandaLama = useRef(tanda);
   useEffect(() => {
     if (tandaLama.current === tanda) return;
@@ -85,9 +87,9 @@ function Muatan() {
             <Kartu className="min-w-0 lg:flex-1">
               <DaftarPercakapan acuan={daftar} baris={thread} cek={{ memeriksa: memeriksa && !galatAgen, skor: selesai ? skorTransparansi : null }}>
                 {(menulis || siapDraf) && putaran !== thread.at(-1)?.putaran ? <BatasPutaran putaran={putaran} /> : null}
-                {menulis && !galatAgen ? (
+                {(menulis && !galatAgen) || sibuk === "nego" ? (
                   <Menunggu dari="kami" nama="Agen Sejalan">
-                    Agen memilih vendor dan menulis pesan
+                    {sibuk === "nego" ? "Agen menulis tawaran berikutnya" : kalimat}
                   </Menunggu>
                 ) : null}
                 {siapDraf ? <KartuDraf key={draf.id} pesan={draf} /> : null}

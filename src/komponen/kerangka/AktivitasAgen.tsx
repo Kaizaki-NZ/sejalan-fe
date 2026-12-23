@@ -9,6 +9,7 @@ import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { AgenKecil } from "./AgenBerjalan";
 import { AliranLiveAgen, DaftarAksiDisarankan, KartuDewanAgen } from "./LiveAgenPanel";
 
 const GERBANG: Partial<Record<StatusRencana, string>> = {
@@ -164,6 +165,12 @@ export function AktivitasAgen() {
                   </Tombol>
                 </div>
 
+                {sibuk === "kopilot" ? (
+                  <div role="status" className="flex items-center gap-4 rounded-kontrol bg-merek-pucat px-4 py-3 font-semibold">
+                    <AgenKecil className="w-14" />
+                    Agen mencari jawaban untuk kalian
+                  </div>
+                ) : null}
                 {sibuk === "kopilot" && acaraLive.length ? <AliranLiveAgen acara={acaraLive} ringkas /> : null}
 
                 {jawaban ? (
