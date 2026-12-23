@@ -517,7 +517,7 @@ html[data-ganti-tema] :is(header, nav) {
 
 /*
  * Intro beranda. Hanya jalan selama <html data-intro>, lalu semua elemen sudah di tempat aslinya.
- * 1. dua goresan logo bertemu di puncak atap   2. nama muncul   3. logo terbang ke tempatnya di navbar
+ * 1. dua sisi logo bertemu di puncak atap   2. nama muncul   3. logo terbang ke tempatnya di navbar
  * 4. lapisan adegan naik                       5. menu, teks, dan tombol menyusul
  */
 html[data-intro] .intro-logo {
@@ -532,23 +532,23 @@ html[data-intro] .intro-logo {
     animation-timing-function: cubic-bezier(0.6, 0, 0.12, 1);
   }
 }
-html[data-intro] .intro-logo .goresan {
-  stroke-dasharray: 1 2;
-  animation: intro-gores 0.62s cubic-bezier(0.6, 0, 0.25, 1) 0.08s both;
+/* satuannya mengikuti kotak logo yang lebarnya 96 */
+html[data-intro] .intro-logo .sisi-kiri {
+  --dari: -34px;
 }
-html[data-intro] .intro-logo .goresan + .goresan {
-  animation-delay: 0.2s;
+html[data-intro] .intro-logo .sisi-kanan {
+  --dari: 34px;
 }
-@keyframes intro-gores {
+html[data-intro] .intro-logo :is(.sisi-kiri, .sisi-kanan) {
+  animation: intro-sisi 0.66s cubic-bezier(0.5, 0, 0.12, 1) 0.06s both;
+}
+@keyframes intro-sisi {
   from {
     opacity: 0;
-    stroke-dashoffset: 1;
+    transform: translateX(var(--dari));
   }
-  8% {
+  45% {
     opacity: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
   }
 }
 /* tanda logo mulai tepat di tengah layar, lalu memberi ruang untuk namanya */
