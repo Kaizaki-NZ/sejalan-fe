@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { useCallback, useRef, type CSSProperties, type ReactNode } from "react";
 import { Ilustrasi, LabelKertas, TepiKertas, TitikLabel } from "@/komponen/beranda/bagian";
 import { LEBAR_GAMBAR, TINGGI_GAMBAR, kemajuanBab, langkahFitur, posisiFitur, tampakBab, tampakKartu, titikBab } from "@/komponen/beranda/gerak";
+import { gulirKe } from "@/komponen/beranda/GulirHalus";
 import { useGulirTambat } from "@/komponen/beranda/useGulirTambat";
 import { KONDISI, PILIHAN_PESTA, RINCIAN_BIAYA, SIMULASI_KPR } from "@/data/contoh";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
@@ -97,7 +98,7 @@ export function AdeganFitur() {
     const b = bingkai.current;
     if (!j || !b) return;
     const puncak = j.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: puncak + titikBab(i) * (j.offsetHeight - b.offsetHeight), behavior: "smooth" });
+    gulirKe(puncak + titikBab(i) * (j.offsetHeight - b.offsetHeight));
   }
 
   return (

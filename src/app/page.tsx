@@ -1,6 +1,7 @@
 import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
 import { AdeganPulang } from "@/komponen/beranda/AdeganPulang";
+import { GulirHalus } from "@/komponen/beranda/GulirHalus";
 import { Ilustrasi, Papan, TepiKertas } from "@/komponen/beranda/bagian";
 import { Transisi } from "@/komponen/kerangka/Transisi";
 import { Muncul } from "@/komponen/ui/Muncul";
@@ -12,6 +13,7 @@ const LANGKAH = ["Batas pesta", "Pesan ke vendor", "Rencana akhir"];
 export default function Beranda() {
   return (
     <Transisi>
+      <GulirHalus />
       <main className="overflow-x-clip">
         <AdeganPulang />
         <AdeganFitur />
