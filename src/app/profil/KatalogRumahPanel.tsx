@@ -1,6 +1,6 @@
 "use client";
 
-import { Building2, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { Building2, ChevronDown, ChevronUp, ExternalLink, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { ItemKatalogRumah, JenisHunian, KondisiRumah } from "@/data/tipe";
@@ -132,6 +132,9 @@ export function KatalogRumahPanel({
                       {item.kecamatan_contoh} · {item.kamar_tidur} KT / {item.kamar_mandi} KM · {LABEL_KONDISI_RUMAH[item.kondisi]}
                     </p>
                   </div>
+                  <Pil nada={item.status === "terverifikasi" ? "aman" : "merek"}>
+                    {item.status === "terverifikasi" ? "Terverifikasi" : "Perkiraan pasar"}
+                  </Pil>
                 </div>
                 <p className="t-kecil font-bold text-merek">
                   {rupiahSingkat(item.harga_min)} – {rupiahSingkat(item.harga_maks)}
@@ -147,6 +150,22 @@ export function KatalogRumahPanel({
                   ))}
                 </div>
                 <p className="t-mini text-teks-redup">{item.catatan}</p>
+                {item.sumber_url?.startsWith("https://") || item.diambil_pada ? (
+                  <div className="t-mini flex flex-wrap items-center justify-between gap-2 text-teks-redup">
+                    {item.diambil_pada ? <span>Diperbarui {item.diambil_pada}</span> : <span />}
+                    {item.sumber_url?.startsWith("https://") ? (
+                      <a
+                        href={item.sumber_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-aksen-teks underline underline-offset-2"
+                      >
+                        Sumber
+                        <ExternalLink className="size-3" aria-hidden />
+                      </a>
+                    ) : null}
+                  </div>
+                ) : null}
                 <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
                   <Tombol
                     jenis="merek"

@@ -108,6 +108,7 @@ const NAMA_ALAT: Record<string, string> = {
   cari_benturan: "Mencari syarat yang berbenturan",
   cari_solusi_kompromi: "Mencari titik kompromi terbaik",
   cari_katalog_rumah: "Mencari katalog rumah Jabodetabek",
+  cari_referensi_pasar_live: "Mencari referensi harga pasar terbaru (live web)",
   bandingkan_skema_beli_rumah: "Membandingkan 4 skema beli rumah",
   bandingkan_vendor_kota: "Membandingkan estimasi vendor kota",
   susun_vendor: "Menyusun pilihan vendor",

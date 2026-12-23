@@ -210,7 +210,15 @@ export type ItemKatalogRumah = {
   estimasi_renovasi_min: number;
   cocok_skema: JenisHunian[];
   status: string;
+  sumber_url?: string;
+  diambil_pada?: string;
   catatan: string;
+};
+
+export type SumberReferensiPasar = {
+  judul: string;
+  url: string;
+  domain: string;
 };
 
 export type HasilKatalogRumah = {
@@ -329,6 +337,7 @@ export type HasilKopilot = {
     durasi_ms: number;
     sumber_pemicu: "tool_call_llm" | "orkestrator_deterministik";
   }[];
+  sumber_referensi?: SumberReferensiPasar[];
   aksi_disarankan: AksiDisarankan[];
   data_simulasi: Record<string, unknown>;
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Send, Sparkles, TriangleAlert, Workflow, X } from "lucide-react";
+import { Check, ExternalLink, Send, Sparkles, TriangleAlert, Workflow, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useRencana } from "@/data/rencana";
 import type { HasilKopilot, LangkahAgen, NadaNegosiasi, StatusRencana } from "@/data/tipe";
@@ -20,6 +20,7 @@ const CONTOH_TANYA = [
   "Cari rumah second Depok yang cocok cash bertahap",
   "Kalau bunga naik 2%, batas tamu aman kami berapa?",
   "Susun balasan WA nego vendor yang sopan tapi tegas",
+  "Cek promo bunga KPR BCA, Mandiri, dan BTN terbaru",
 ];
 
 const PILIHAN_NADA: { nilai: NadaNegosiasi; label: string }[] = [
@@ -191,6 +192,44 @@ export function AktivitasAgen() {
                       <p className="t-mini text-teks-redup">
                         Alat: {jawaban.alat_dipanggil.map((a) => `${a.alat} (${lama(a.durasi_ms)})`).join(", ")}
                       </p>
+                    ) : null}
+                    {jawaban.sumber_referensi?.filter((s) => s.url.startsWith("https://")).length ? (
+                      <div className="flex flex-col gap-1.5 border-t border-garis pt-2.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="t-mini font-semibold text-teks">Sumber referensi</span>
+                          <Pil
+                            nada={
+                              jawaban.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live") &&
+                              !jawaban.mode_cadangan
+                                ? "aman"
+                                : "merek"
+                            }
+                          >
+                            {jawaban.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live") &&
+                            !jawaban.mode_cadangan
+                              ? "Live Web Search"
+                              : "Katalog Terkurasi"}
+                          </Pil>
+                        </div>
+                        <ul className="flex flex-col gap-1">
+                          {jawaban.sumber_referensi
+                            .filter((s) => s.url.startsWith("https://"))
+                            .map((s) => (
+                              <li key={s.url}>
+                                <a
+                                  href={s.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="t-mini inline-flex items-center gap-1 font-semibold text-aksen-teks underline underline-offset-2"
+                                >
+                                  <span>{s.judul}</span>
+                                  <span className="font-normal text-teks-redup">({s.domain})</span>
+                                  <ExternalLink className="size-3 shrink-0" aria-hidden />
+                                </a>
+                              </li>
+                            ))}
+                        </ul>
+                      </div>
                     ) : null}
                     {jawaban.aksi_disarankan.length ? <DaftarAksiDisarankan aksi={jawaban.aksi_disarankan} /> : null}
                   </div>
