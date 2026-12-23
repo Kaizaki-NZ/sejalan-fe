@@ -1,6 +1,7 @@
 "use client";
 
 import { Building2, Check, CircleHelp, Clock, Sparkles, TriangleAlert, Users } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
@@ -14,6 +15,7 @@ import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Tulang } from "@/komponen/ui/Kosong";
 import { TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
@@ -22,7 +24,7 @@ const JUDUL = "Pilih besar pesta";
 
 export function IsiSkenario() {
   return (
-    <PerluRencana judul={JUDUL} kembali="/profil">
+    <PerluRencana judul={JUDUL} kembali="/profil" tema="skenario">
       <Muatan />
     </PerluRencana>
   );
@@ -37,6 +39,7 @@ function Muatan() {
       <KepalaHalaman
         judul={JUDUL}
         kembali="/profil"
+        tema="skenario"
         pil={
           <>
             {giliranAgen ? null : <PilSetuju objek="batas_pesta" />}
@@ -85,11 +88,11 @@ function Isi() {
       )}
 
       <ul className="grid gap-3 md:grid-cols-3 md:gap-5">
-        {r.skenario.map((s) => {
+        {r.skenario.map((s, i) => {
           const dipilih = s.id === target?.id;
           return (
             <li key={s.id}>
-              <Kartu className={`h-full ${dipilih ? "border-[2.5px] border-merek" : ""}`}>
+              <Kartu tunda={i * 0.08} className={`h-full ${dipilih ? "border-[2.5px] border-merek" : ""}`}>
                 <div className="flex h-[34px] items-center justify-between">
                   <h2 className="t-h2">{s.jumlah_tamu} tamu</h2>
                   {dipilih ? <Pil nada="merek">Target</Pil> : null}
@@ -133,7 +136,7 @@ function Isi() {
         {subsidi ? <KartuSubsidi subsidi={subsidi} /> : null}
       </div>
 
-      <section className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-5 md:px-7 md:py-6">
+      <Muncul sebagai="section" className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-5 md:px-7 md:py-6">
         <div className="flex-1">
           <h2 className="t-h2">Batas pesta {rupiahSingkat(target?.biaya_pesta ?? 0)}</h2>
           <p className="text-band-redup">
@@ -147,7 +150,7 @@ function Isi() {
           </p>
         </div>
         {setuju ? <Tombol onClick={() => router.push("/pesan")}>Lanjut ke pesan vendor</Tombol> : danaKurang ? <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol> : <TombolSetuju objek="batas_pesta" kata="Setujui" />}
-      </section>
+      </Muncul>
     </>
   );
 }
@@ -200,6 +203,7 @@ function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; akt
 }
 
 function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaKpr }) {
+  const diam = useReducedMotion();
   const batas = komparasi.batas_rasio_bp;
   const terbesar = Math.max(batas, ...komparasi.perbandingan.map((k) => k.rasio_setelah_promo_bp ?? 0));
   // skala grafik diberi ruang supaya batang terpanjang tidak menempel di tepi
@@ -208,20 +212,24 @@ function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaK
   return (
     <Kartu judul="Cicilan setelah promo" className="lg:w-[65%] lg:shrink-0">
       <ul className="flex flex-col gap-4">
-        {komparasi.perbandingan.map((k) => (
+        {komparasi.perbandingan.map((k, i) => (
           <li key={k.uang_muka_bp} className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
             <div className="flex items-center justify-between md:w-[170px] md:flex-col md:items-start">
               <span className="font-semibold">Uang muka {persenDariBp(k.uang_muka_bp)}</span>
               <span className="t-kecil text-teks-redup">{k.bulan_menunggu === null ? "Dana tidak cukup" : `Siap ${k.bulan_menunggu} bulan`}</span>
             </div>
-            <div className="relative h-11 flex-1 rounded-xl bg-permukaan-2">
-              <div
+            <div className="relative h-11 rounded-xl bg-permukaan-2 md:flex-1">
+              <motion.div
+                initial={diam ? false : { clipPath: "inset(0 100% 0 0 round 12px)" }}
+                whileInView={{ clipPath: "inset(0 0% 0 0 round 12px)" }}
+                viewport={{ once: true, margin: "0px 0px -10% 0px" }}
+                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 + i * 0.12 }}
                 className={`flex h-full min-w-[168px] items-center gap-2.5 rounded-xl px-3.5 t-kecil font-semibold whitespace-nowrap ${k.lewat_batas_rasio ? "bg-buruk text-permukaan" : "bg-merek text-di-atas-merek"}`}
                 style={{ width: lebar(k.rasio_setelah_promo_bp ?? 0) }}
               >
                 <span>{rupiahSingkat(k.cicilan_setelah_promo)}</span>
                 {k.rasio_setelah_promo_bp === null ? null : <span>{persenDariBp(k.rasio_setelah_promo_bp)}</span>}
-              </div>
+              </motion.div>
               <span aria-hidden className="absolute -top-1 h-[52px] w-[3px] rounded-full bg-teks" style={{ left: lebar(batas) }} />
             </div>
           </li>
@@ -297,7 +305,7 @@ function SedangMenghitung() {
       </Kartu>
       <div className="grid gap-3 md:grid-cols-3 md:gap-5">
         {[0, 1, 2].map((i) => (
-          <Kartu key={i}>
+          <Kartu key={i} tunda={i * 0.08}>
             <Tulang className="h-7 w-28" />
             <Tulang className="h-12 w-44" />
             <Garis />

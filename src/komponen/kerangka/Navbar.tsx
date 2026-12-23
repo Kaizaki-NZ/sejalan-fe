@@ -1,13 +1,15 @@
 "use client";
 
-import { MotionConfig, motion } from "motion/react";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Logo, LogoTanda } from "@/komponen/ui/Logo";
-import { GantiPeran } from "./GantiPeran";
 import { SakelarTema } from "./SakelarTema";
 import { MENU, aktif } from "./menu";
+
+/** Letak logo di layar, supaya intro beranda bisa menaruhnya di tengah lebih dulu. */
+const LETAK_LOGO = { "--y": "58px" } as CSSProperties;
 
 /** Ruang kosong setinggi navbar di puncak halaman, karena navbar melayang di atas isi. */
 export function RuangNavbar() {
@@ -49,25 +51,28 @@ export function Navbar() {
   }, [pathname]);
 
   return (
-    <header data-kapsul={kapsul} className="pointer-events-none fixed inset-x-7 top-6 z-50 hidden justify-center md:flex lg:inset-x-8">
-      <div className="pointer-events-auto relative grid h-[68px] w-full max-w-[1248px] grid-cols-[auto_1fr_196px] items-center gap-2 lg:grid-cols-[1fr_auto_1fr]">
-        <MotionConfig reducedMotion="user" transition={{ type: "spring", visualDuration: 0.4, bounce: 0.14 }}>
-          <motion.span
-            aria-hidden
-            initial={false}
-            animate={kapsul ? { opacity: 1, scaleX: 1, scaleY: 1 } : { opacity: 0, scaleX: 0.96, scaleY: 0.8 }}
-            className="absolute -inset-x-4 inset-y-0 rounded-full border border-garis bg-permukaan shadow-kertas lg:-inset-x-5"
-          />
-        </MotionConfig>
+    <header data-kapsul={kapsul} style={{ viewTransitionName: "kepala-situs" }} className="pointer-events-none fixed inset-x-7 top-6 z-50 hidden justify-center md:flex lg:inset-x-8">
+      <div className="pointer-events-auto relative grid h-[68px] w-full max-w-[1248px] grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <motion.span
+          aria-hidden
+          initial={false}
+          animate={kapsul ? { opacity: 1, scaleX: 1, scaleY: 1 } : { opacity: 0, scaleX: 0.96, scaleY: 0.8 }}
+          className="absolute -inset-x-4 inset-y-0 rounded-full border border-garis bg-permukaan shadow-kertas lg:-inset-x-5"
+        />
         <div className="relative justify-self-start">
-          <Link href="/" className="inline-flex rounded-md" aria-label="Beranda">
+          <Link
+            href="/"
+            aria-label="Beranda"
+            style={LETAK_LOGO}
+            className="intro-logo inline-flex rounded-md [--besar:3.2] [--x:28px] lg:[--geser-tanda:45px] lg:[--x:max(32px,calc((100vw-1248px)/2))]"
+          >
             <span className="hidden lg:inline-flex">
               <Logo />
             </span>
             <LogoTanda className="size-9 lg:hidden" />
           </Link>
         </div>
-        <nav aria-label="Menu utama" className="relative justify-self-center">
+        <nav aria-label="Menu utama" className="intro-susul relative justify-self-center [--naik:-14px] [--tunda:1.75s]">
           <ul className="flex items-center gap-1">
             {MENU.map((m) => {
               const ya = aktif(pathname, m.cocok);
@@ -81,19 +86,15 @@ export function Navbar() {
                     }`}
                   >
                     {m.label}
-                    <span
-                      aria-hidden
-                      className={`absolute inset-x-2 bottom-0 h-[3px] rounded-full bg-aksen transition-opacity ${ya ? "opacity-100" : "opacity-0"}`}
-                    />
+                    {ya ? <motion.span layoutId="menu-aktif" aria-hidden className="absolute inset-x-2 bottom-0 h-[3px] bg-aksen" style={{ borderRadius: 9999 }} /> : null}
                   </Link>
                 </li>
               );
             })}
           </ul>
         </nav>
-        <div className="relative flex items-center gap-3 justify-self-end">
+        <div className="intro-susul relative justify-self-end [--naik:-14px] [--tunda:1.85s]">
           <SakelarTema />
-          <GantiPeran />
         </div>
       </div>
     </header>

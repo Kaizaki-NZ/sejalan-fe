@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { Transisi } from "@/komponen/kerangka/Transisi";
 import { IsiPersetujuan } from "./IsiPersetujuan";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
 export default function HalamanPersetujuan() {
-  return <IsiPersetujuan />;
+  return (
+    <Transisi>
+      <IsiPersetujuan />
+    </Transisi>
+  );
 }

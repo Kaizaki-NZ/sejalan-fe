@@ -7,6 +7,7 @@ import type { Calon, Peran } from "@/data/tipe";
 import { pihakDenganPeran } from "@/data/turunan";
 import { IsianAngka, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
+import { Tab } from "@/komponen/ui/Tab";
 import { Tombol } from "@/komponen/ui/Tombol";
 
 export type DrafMasukan = { pihakId: string; wajib: string; bisaDitawar: string; batas: number | null };
@@ -29,24 +30,16 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
 
   return (
     <Kartu judul="Masukan">
-      <div role="tablist" aria-label="Pilih pengisi" className="flex rounded-full bg-permukaan-2 p-1">
-        {PERAN.map((x) => (
-          <button
-            key={x}
-            type="button"
-            role="tab"
-            aria-selected={aktif === x}
-            onClick={() => setDibuka(x)}
-            className={`t-kecil h-11 flex-auto rounded-full font-semibold whitespace-nowrap transition-colors ${aktif === x ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
-          >
-            {pihakDenganPeran(data.rencana, x).nama}
-            {x === peran ? " (kamu)" : ""}
-          </button>
-        ))}
-      </div>
+      <Tab
+        kecil
+        label="Pilih pengisi"
+        pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama + (x === peran ? " (kamu)" : "") }))}
+        nilai={aktif}
+        onUbah={setDibuka}
+      />
 
       {milikSendiri ? (
-        <>
+        <div key={aktif} className="muncul flex flex-col gap-4 md:gap-5">
           <IsianTeks label="Wajib ada, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.wajib} onUbah={(n) => onUbah({ ...isi, wajib: n })} />
           <IsianTeks label="Bisa ditawar, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.bisaDitawar} onUbah={(n) => onUbah({ ...isi, bisaDitawar: n })} />
           <div className="flex flex-col gap-3 rounded-kontrol bg-merek-pucat p-3.5">
@@ -56,9 +49,9 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
               Hanya kamu yang melihat angka ini.
             </p>
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div key={aktif} className="muncul flex flex-col gap-4 md:gap-5">
           <dl className="flex flex-col gap-4">
             {[
               ["Wajib ada", m.wajib],
@@ -85,7 +78,7 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
               )}
             </div>
           )}
-        </>
+        </div>
       )}
     </Kartu>
   );

@@ -15,11 +15,16 @@ import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Tulang } from "@/komponen/ui/Kosong";
+import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
+import { Tab } from "@/komponen/ui/Tab";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
 
-type Tab = "vendor" | "sendiri";
+const TAB = [
+  { nilai: "vendor", label: "Balasan vendor" },
+  { nilai: "sendiri", label: "Tempel sendiri" },
+] as const;
 
 const LABEL_SUMBER: Record<Penawaran["sumber"], string> = {
   portal_vendor: "Portal Vendor Live",
@@ -30,7 +35,7 @@ const LABEL_SUMBER: Record<Penawaran["sumber"], string> = {
 
 export function IsiPenawaran() {
   return (
-    <PerluRencana judul="Penawaran" kembali="/pesan">
+    <PerluRencana judul="Penawaran" kembali="/pesan" tema="penawaran">
       <Muatan />
     </PerluRencana>
   );
@@ -38,7 +43,7 @@ export function IsiPenawaran() {
 
 function Muatan() {
   const { data, galatAgen } = useDataRencana();
-  const [tab, setTab] = useState<Tab>("vendor");
+  const [tab, setTab] = useState<(typeof TAB)[number]["nilai"]>("vendor");
   const r = data.rencana;
   const giliranAgen = r.status === "MEMERIKSA_BIAYA";
   useAgenOtomatis(giliranAgen);
@@ -65,6 +70,7 @@ function Muatan() {
       <KepalaHalaman
         judul={judul}
         kembali="/pesan"
+        tema="penawaran"
         pil={
           <>
             <Pil nada="merek">{penawaran ? LABEL_SUMBER[penawaran.sumber] : "Vendor"}</Pil>
@@ -73,25 +79,7 @@ function Muatan() {
         }
       />
       <IsiHalaman>
-        <div role="tablist" aria-label="Sumber penawaran" className="flex max-w-[440px] rounded-full bg-permukaan-2 p-1">
-          {(
-            [
-              ["vendor", "Balasan vendor"],
-              ["sendiri", "Tempel sendiri"],
-            ] as const
-          ).map(([k, label]) => (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              className={`h-11 flex-1 rounded-full font-semibold transition-colors ${tab === k ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tab label="Sumber penawaran" pilihan={TAB} nilai={tab} onUbah={setTab} className="max-w-[440px]" />
         {isi}
       </IsiHalaman>
     </>
@@ -137,12 +125,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
     !skorTransparansi ? "aman" : skorTransparansi.skor >= 75 ? "aman" : skorTransparansi.skor >= 45 ? "perhatian" : "buruk";
 
   async function negoLanjutan() {
-    const saluran =
-      penawaran.sumber === "portal_vendor"
-        ? "portal_vendor"
-        : penawaran.sumber === "email_resend"
-          ? "email_resend"
-          : "portal_vendor";
+    const saluran = penawaran.sumber === "manual" ? "portal_vendor" : penawaran.sumber;
     const ok = await buatDrafNego({ penawaran_id: penawaran.id, nada: "sopan_tegas", saluran });
     if (ok) router.push("/pesan");
   }
@@ -197,7 +180,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
             ) : null}
           </div>
         </Kartu>
-        <Kartu className="flex-1">
+        <Kartu tunda={0.08} className="flex-1">
           <div>
             <p className="text-teks-redup">Biaya sebenarnya untuk {target.jumlah_tamu} tamu</p>
             <p className="t-angka">{rupiahSingkat(target.biaya_pesta)}</p>
@@ -228,7 +211,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
 
       {jejakKoreksi.length ? <TimelineKoreksiMandiri jejak={jejakKoreksi} /> : null}
 
-      <section className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-8 md:p-9">
+      <Muncul sebagai="section" className="flex flex-col gap-4 rounded-kartu bg-band p-5 text-di-atas-band md:flex-row md:items-center md:gap-8 md:p-9">
         <div className="flex-1">
           <h2 className="t-h2">{!usulan ? "Belum ada pilihan yang memenuhi semua batas" : adaUsulan ? usulan.label : `${target.label} tetap aman`}</h2>
           <p className="text-band-redup">{usulan ? `Masih sesuai semua batas yang kalian isi. Sisa dana ${rupiahSingkat(usulan.sisa_dana)}.` : "Kurangi tamu atau biaya di Profil, lalu agen menghitung ulang."}</p>
@@ -240,7 +223,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
           </p>
         )}
         {usulan ? <Tombol onClick={() => router.push("/persetujuan")}>Lihat usulan</Tombol> : <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol>}
-      </section>
+      </Muncul>
     </>
   );
 }
@@ -299,7 +282,7 @@ function BedahSendiri() {
         </Tombol>
         <p className="t-kecil text-teks-redup">Hapus nomor telepon dan data pribadi sebelum menempel. Teks dibaca layanan AI.</p>
       </Kartu>
-      <Kartu judul="Temuan agen" className="flex-1">
+      <Kartu judul="Temuan agen" tunda={0.08} className="flex-1">
         <div aria-live="polite" className="flex flex-col gap-4">
           {jalan ? (
             [0, 1, 2].map((i) => <Tulang key={i} className="h-12 w-full" />)
@@ -355,7 +338,7 @@ function BedahSendiri() {
 
 function Kosong() {
   return (
-    <section className="relative flex min-h-[560px] flex-col overflow-hidden rounded-kartu bg-adegan-amplop md:min-h-[520px] md:justify-center">
+    <Muncul sebagai="section" className="relative flex min-h-[560px] flex-col overflow-hidden rounded-kartu bg-adegan-amplop md:min-h-[520px] md:justify-center">
       <div className="absolute bottom-5 left-1/2 aspect-[860/655] w-[min(430px,112%)] -translate-x-1/2 md:right-5 md:bottom-auto md:left-auto md:w-[min(619px,52%)] md:translate-x-0">
         <Ilustrasi nama="amplop" alt="" sizes="(min-width: 768px) 619px, 430px" />
       </div>
@@ -368,7 +351,7 @@ function Kosong() {
           </TautanTombol>
         </div>
       </div>
-    </section>
+    </Muncul>
   );
 }
 

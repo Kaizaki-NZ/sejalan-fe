@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import { Transisi } from "@/komponen/kerangka/Transisi";
 import { IsiProfil } from "./IsiProfil";
 
 export const metadata: Metadata = { title: "Kondisi kalian" };
 
 export default function HalamanProfil() {
-  return <IsiProfil />;
+  return (
+    <Transisi>
+      <IsiProfil />
+    </Transisi>
+  );
 }

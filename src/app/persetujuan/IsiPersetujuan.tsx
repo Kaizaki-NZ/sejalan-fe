@@ -13,12 +13,13 @@ import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilVersi } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { DaftarSetuju, TombolSetuju } from "@/komponen/ui/Persetujuan";
+import { Muncul } from "@/komponen/ui/Muncul";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
 
 export function IsiPersetujuan() {
   return (
-    <PerluRencana judul="Persetujuan" kembali="/penawaran">
+    <PerluRencana judul="Persetujuan" kembali="/penawaran" tema="persetujuan">
       <Muatan />
     </PerluRencana>
   );
@@ -46,12 +47,12 @@ function Muatan() {
   );
 }
 
-function Kepala({ judul, pemandangan }: { judul: string; pemandangan?: boolean }) {
+function Kepala({ judul }: { judul: string }) {
   return (
     <KepalaHalaman
       judul={judul}
       kembali="/penawaran"
-      pemandangan={pemandangan}
+      tema="persetujuan"
       pil={
         <>
           <PilVersi />
@@ -99,7 +100,12 @@ function TombolRingkasanKeluarga() {
                   Versi {ringkasan.versi} · {ringkasan.kota_kab} · Target {ringkasan.target_tamu} tamu
                 </p>
               </div>
-              <button type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-permukaan-2">
+              <button
+                type="button"
+                onClick={() => dialog.current?.close()}
+                aria-label="Tutup"
+                className="inline-flex size-11 items-center justify-center rounded-full hover:bg-permukaan-2"
+              >
                 <X className="size-5" aria-hidden />
               </button>
             </div>
@@ -142,12 +148,8 @@ function TombolRingkasanKeluarga() {
                 {ringkasan.pihak.map((p) => (
                   <div key={p.id} className="rounded-kontrol bg-permukaan-2 p-3.5">
                     <p className="font-semibold">{p.nama}</p>
-                    <p className="t-mini text-teks-redup">
-                      Wajib: {p.masukan?.wajib.length ? p.masukan.wajib.join(", ") : "-"}
-                    </p>
-                    <p className="t-mini text-teks-redup">
-                      Bisa ditawar: {p.masukan?.bisa_ditawar.length ? p.masukan.bisa_ditawar.join(", ") : "-"}
-                    </p>
+                    <p className="t-mini text-teks-redup">Wajib: {p.masukan?.wajib.length ? p.masukan.wajib.join(", ") : "-"}</p>
+                    <p className="t-mini text-teks-redup">Bisa ditawar: {p.masukan?.bisa_ditawar.length ? p.masukan.bisa_ditawar.join(", ") : "-"}</p>
                   </div>
                 ))}
               </div>
@@ -183,41 +185,46 @@ function Memilih() {
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
           <fieldset className="flex flex-col gap-3 lg:w-[59%] lg:shrink-0 md:gap-4">
             <legend className="sr-only">Pilih besar pesta</legend>
-            {r.skenario.map((x) => {
+            {r.skenario.map((x, i) => {
               const ya = x.id === s.id;
               return (
-                <label
-                  key={x.id}
-                  className={`flex flex-1 cursor-pointer items-center gap-3 rounded-kartu border bg-permukaan p-4 shadow-kertas transition-colors md:gap-[18px] md:px-7 md:py-6 ${
-                    ya ? "border-[2.5px] border-merek" : "border-garis hover:border-garis-kuat"
-                  }`}
-                >
-                  <input type="radio" name="pilihan" value={x.id} checked={ya} disabled={sibuk !== null} onChange={() => setPilihan(x.id)} className="peer sr-only" />
-                  <span
-                    className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-full peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-merek ${
-                      ya ? "bg-merek text-di-atas-merek" : "border-2 border-garis-kuat"
+                <Muncul key={x.id} tunda={i * 0.07} className="flex flex-1">
+                  <label
+                    className={`flex flex-1 cursor-pointer items-center gap-3 rounded-kartu border bg-permukaan p-4 shadow-kertas transition-colors md:gap-[18px] md:px-7 md:py-6 ${
+                      ya ? "border-[2.5px] border-merek" : "border-garis hover:border-garis-kuat"
                     }`}
                   >
-                    {ya ? <Check className="size-4" strokeWidth={3} aria-hidden /> : null}
-                  </span>
-                  <span className="flex-1">
-                    <span className="block font-semibold md:t-h3">{x.label}</span>
-                    <span className="text-teks-redup">
-                      Sisa dana {rupiahSingkat(x.sisa_dana)}
-                      {x.id === usulan?.id ? ", usulan agen" : ""}
+                    <input type="radio" name="pilihan" value={x.id} checked={ya} disabled={sibuk !== null} onChange={() => setPilihan(x.id)} className="peer sr-only" />
+                    <span
+                      className={`inline-flex size-[26px] shrink-0 items-center justify-center rounded-full transition-colors duration-200 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-merek ${
+                        ya ? "bg-merek text-di-atas-merek" : "border-2 border-garis-kuat"
+                      }`}
+                    >
+                      {ya ? <Check className="letup size-4" strokeWidth={3} aria-hidden /> : null}
                     </span>
-                  </span>
-                  <span className="text-right">
-                    <span className={`block t-h3 md:t-h2 whitespace-nowrap ${x.detail_hitung.sanggup_dibayar ? (ya ? "text-merek" : "") : "text-buruk"}`}>{rupiahSingkat(x.biaya_pesta)}</span>
-                    <span className={`t-kecil block ${x.bulan_menunggu === null || x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : "text-teks-redup"}`}>{x.bulan_menunggu === null ? "Dana kurang" : `Dana rumah ${x.bulan_menunggu} bulan`}</span>
-                  </span>
-                </label>
+                    <span className="flex-1">
+                      <span className="block font-semibold md:t-h3">{x.label}</span>
+                      <span className="text-teks-redup">
+                        Sisa dana {rupiahSingkat(x.sisa_dana)}
+                        {x.id === usulan?.id ? ", usulan agen" : ""}
+                      </span>
+                    </span>
+                    <span className="text-right">
+                      <span className={`block t-h3 md:t-h2 whitespace-nowrap ${x.detail_hitung.sanggup_dibayar ? (ya ? "text-merek" : "") : "text-buruk"}`}>
+                        {rupiahSingkat(x.biaya_pesta)}
+                      </span>
+                      <span className={`t-kecil block ${x.bulan_menunggu === null || x.detail_hitung.lewat_batas_tunggu ? "text-buruk" : "text-teks-redup"}`}>
+                        {x.bulan_menunggu === null ? "Dana kurang" : `Dana rumah ${x.bulan_menunggu} bulan`}
+                      </span>
+                    </span>
+                  </label>
+                </Muncul>
               );
             })}
           </fieldset>
 
-          <Kartu className="flex-1">
-            <h2 className="t-h2">
+          <Kartu tunda={0.12} className="flex-1">
+            <h2 key={s.id} className="muncul t-h2">
               {rupiahSingkat(s.biaya_pesta)}, {s.jumlah_tamu} tamu
             </h2>
             <DaftarSetuju objek="rencana_akhir" objekId={s.id} />
@@ -239,7 +246,9 @@ function Memilih() {
               </Tombol>
             </div>
             <p className={`t-kecil ${danaKurang ? "rounded-kontrol bg-buruk-pucat p-3.5" : "text-teks-redup"}`}>
-              {danaKurang ? "Pilihan ini memakai dana darurat, jadi belum bisa disetujui. Ubah syarat dulu." : "Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama."}
+              {danaKurang
+                ? "Pilihan ini memakai dana darurat, jadi belum bisa disetujui. Ubah syarat dulu."
+                : "Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama."}
             </p>
           </Kartu>
         </div>
@@ -260,17 +269,21 @@ function Terkunci() {
 
   return (
     <>
-      <Kepala judul="Rencana terkunci" pemandangan={false} />
+      <Kepala judul="Rencana terkunci" />
       <IsiHalaman>
-        <section className="relative h-[420px] overflow-hidden rounded-kartu bg-adegan-malam md:h-[540px]">
+        <Muncul sebagai="section" className="relative h-[420px] overflow-hidden rounded-kartu bg-adegan-malam md:h-[540px]">
           <div className="absolute bottom-0 left-1/2 aspect-[1536/864] w-[768px] -translate-x-[70%] md:w-full md:-translate-x-1/2">
             <Ilustrasi nama="rumah" malam alt="Rumah dengan jendela menyala di malam hari" sizes="(min-width: 768px) 1248px, 768px" />
           </div>
           <div className="relative z-10 flex max-w-[560px] flex-col gap-2 p-5 md:p-12">
             <h2 className="t-h1 text-di-atas-band">Kalian sudah sepakat</h2>
-            {!s ? null : <p className="t-lead text-band-redup">Biaya pesta {rupiahSingkat(s.biaya_pesta)}, sisa dana {rupiahSingkat(s.sisa_dana)}.</p>}
+            {!s ? null : (
+              <p className="t-lead text-band-redup">
+                Biaya pesta {rupiahSingkat(s.biaya_pesta)}, sisa dana {rupiahSingkat(s.sisa_dana)}.
+              </p>
+            )}
           </div>
-        </section>
+        </Muncul>
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
           <Kartu judul="Isi rencana" className="lg:w-[61%] lg:shrink-0">
             {s ? (
@@ -283,7 +296,7 @@ function Terkunci() {
             ) : null}
             {r.rencana_kpr ? <BarisNilai label="Uang muka rumah" nilai={persenDariBp(r.rencana_kpr.uang_muka_bp)} /> : null}
           </Kartu>
-          <Kartu judul="Persetujuan" className="flex-1">
+          <Kartu judul="Persetujuan" tunda={0.08} className="flex-1">
             <DaftarSetuju objek="rencana_akhir" objekId={s?.id ?? null} />
             <TombolRingkasanKeluarga />
             <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void versiBaru()}>

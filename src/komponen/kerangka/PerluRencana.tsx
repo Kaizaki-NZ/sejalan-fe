@@ -7,15 +7,16 @@ import { Kartu } from "@/komponen/ui/Kartu";
 import { Tulang } from "@/komponen/ui/Kosong";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { IsiHalaman, KepalaHalaman } from "./KepalaHalaman";
+import type { Tema } from "./Pemandangan";
 
 /** Membuka rencana dari backend, dan menampilkan keadaan memuat atau gagal sampai datanya ada. */
-export function PerluRencana({ judul, kembali, children }: { judul: string; kembali: string; children: ReactNode }) {
+export function PerluRencana({ judul, kembali, tema, children }: { judul: string; kembali: string; tema: Tema; children: ReactNode }) {
   const { data, galatMuat, mulai } = useRencana();
   useEffect(() => mulai(), [mulai]);
   if (data) return children;
   return (
     <>
-      <KepalaHalaman judul={judul} kembali={kembali} />
+      <KepalaHalaman judul={judul} kembali={kembali} tema={tema} />
       <IsiHalaman>
         {galatMuat ? (
           <Kartu className="items-start">
@@ -31,7 +32,7 @@ export function PerluRencana({ judul, kembali, children }: { judul: string; kemb
         ) : (
           <div role="status" className="grid gap-4 lg:grid-cols-2 lg:gap-5">
             {[0, 1].map((i) => (
-              <Kartu key={i}>
+              <Kartu key={i} tunda={i * 0.08}>
                 <Tulang className="h-8 w-44" />
                 {[0, 1, 2, 3].map((j) => (
                   <Tulang key={j} className="h-12 w-full" />

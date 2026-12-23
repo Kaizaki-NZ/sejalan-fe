@@ -152,7 +152,7 @@ export function IsiPortalVendor() {
       <KepalaHalaman
         judul="Portal Vendor (Live)"
         kembali="/"
-        pemandangan={false}
+        tema="portal"
         pil={
           <>
             <Pil nada="merek">Cosplay Vendor</Pil>

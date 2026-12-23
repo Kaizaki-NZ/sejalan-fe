@@ -5,12 +5,12 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | Folder | Isi |
 | --- | --- |
 | `src/app/` | Halaman dan tata letak |
-| `src/komponen/kerangka/` | Navbar, tab bar ponsel, sakelar tema, dan kepala halaman |
-| `src/komponen/ui/` | Tombol, pil status, kartu, isian, dan label kertas |
-| `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang, fitur, dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts` |
+| `src/komponen/kerangka/` | Navbar, tab bar ponsel, sakelar tema, kepala halaman, transisi antarhalaman (`Transisi.tsx`), dan skrip awal di `<head>`. Pemandangan tiap halaman ditulis sebagai data di `Pemandangan.tsx` |
+| `src/komponen/ui/` | Tombol, pil status, kartu, isian, tab bergeser (`Tab.tsx`), dan gerak saat masuk layar (`Muncul.tsx`) |
+| `src/komponen/beranda/` | Lima adegan beranda. Adegan pulang, fitur, dan amplop ditambat saat digulir; hitungan geraknya di `gerak.ts`. Intro diatur `Intro.tsx` dan `globals.css`, judul yang hurufnya berpindah di `JudulBerubah.tsx` dan `huruf.ts` |
 | `src/data/` | Penghubung ke backend: `klien.ts` memanggil API, `sesi.ts` login tamu, `rencana.tsx` menyimpan status untuk halaman, `nama-peran.ts` mengganti nama calon dengan Laki-Laki dan Perempuan, `tipe.ts` bentuk data kontrak 1.1.0, `klien-contoh.ts` dan `rekaman.json` pengganti saat backend tidak dipasang |
 | `src/lib/` | Format rupiah dan bantuan kecil lain. Tidak ada rumus uang di sini |
-| `public/gambar/` | Ilustrasi kertas dalam format WebP |
+| `public/gambar/` | Ilustrasi kertas dalam format WebP. `pulang-1` sampai `pulang-4` adalah lapisan satu adegan, dan `elemen/` berisi benda satuan untuk pemandangan halaman |
 | `tests/` | Pengujian frontend |
 | `docs/` | Dokumen tim |
 

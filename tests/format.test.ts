@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { persenDariBp, rupiahPenuh, rupiahSingkat } from "@/lib/format";
+import { jamWib, persenDariBp, rupiahPenuh, rupiahSingkat } from "@/lib/format";
+
+describe("jamWib", () => {
+  it("selalu memakai waktu Jakarta, juga saat melewati tengah malam", () => {
+    expect(jamWib("2026-12-23T07:32:00Z")).toBe("14.32");
+    expect(jamWib("2026-12-23T17:05:00Z")).toBe("00.05");
+  });
+});
 
 describe("rupiahPenuh", () => {
   it("memberi titik ribuan", () => {

@@ -2,6 +2,7 @@
 
 import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
+import type { OpsiKirimPesan } from "@/data/klien";
 import { useDataRencana } from "@/data/rencana";
 import type { Calon, Objek } from "@/data/tipe";
 import { pihakDenganPeran, setujuBerdua, sudahSetuju } from "@/data/turunan";
@@ -30,7 +31,9 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
                 </span>
               ) : null}
             </div>
-            <Pil nada={ok ? "aman" : "perhatian"}>{ok ? "Setuju" : "Menunggu"}</Pil>
+            <span key={String(ok)} className="letup inline-flex">
+              <Pil nada={ok ? "aman" : "perhatian"}>{ok ? "Setuju" : "Menunggu"}</Pil>
+            </span>
           </li>
         );
       })}
@@ -43,7 +46,7 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
  * - Mode contoh: setelah satu calon setuju, tombol berubah menjadi ajakan berpindah peran.
  * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan menyegarkan status otomatis tiap 4 detik.
  */
-export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean }) {
+export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false, opsiKirim }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean; opsiKirim?: OpsiKirimPesan }) {
   const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkanDiam } = useDataRencana();
   const r = data.rencana;
   const sudahSemua = setujuBerdua(r, objek, objekId);
@@ -62,7 +65,7 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false 
 
   if (!sayaSudah) {
     return (
-      <Tombol penuh={penuh} disabled={mati || sibuk !== null} onClick={() => void setujui(objek, objekId)}>
+      <Tombol penuh={penuh} disabled={mati || sibuk !== null} onClick={() => void setujui(objek, objekId, opsiKirim)}>
         {sibuk === "setujui" ? "Menyimpan..." : `${kata} sebagai ${pihakDenganPeran(r, peran).nama}`}
       </Tombol>
     );

@@ -41,6 +41,12 @@ export function rupiahSingkat(rupiah: number): string {
   return `${tanda}Rp${titik(n)}`;
 }
 
+/** 2026-12-23T07:32:00Z menjadi "14.32", selalu waktu Jakarta. */
+export function jamWib(iso: string): string {
+  const d = new Date(new Date(iso).getTime() + 7 * 3_600_000);
+  return `${String(d.getUTCHours()).padStart(2, "0")}.${String(d.getUTCMinutes()).padStart(2, "0")}`;
+}
+
 /** Basis poin ke persen: 2970 menjadi "29,7%" */
 export function persenDariBp(bp: number): string {
   pastikanBulat(bp);

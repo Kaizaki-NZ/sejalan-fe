@@ -2,6 +2,8 @@ import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
 import { AdeganPulang } from "@/komponen/beranda/AdeganPulang";
 import { Ilustrasi, Papan, TepiKertas } from "@/komponen/beranda/bagian";
+import { Transisi } from "@/komponen/kerangka/Transisi";
+import { Muncul } from "@/komponen/ui/Muncul";
 import { TautanTombol } from "@/komponen/ui/Tombol";
 import { NAMA_PRODUK } from "@/konfigurasi";
 
@@ -9,13 +11,15 @@ const LANGKAH = ["Batas pesta", "Pesan ke vendor", "Rencana akhir"];
 
 export default function Beranda() {
   return (
-    <main className="overflow-x-clip">
-      <AdeganPulang />
-      <AdeganFitur />
-      <AdeganAmplop />
-      <AdeganSetuju />
-      <AdeganMalam />
-    </main>
+    <Transisi>
+      <main className="overflow-x-clip">
+        <AdeganPulang />
+        <AdeganFitur />
+        <AdeganAmplop />
+        <AdeganSetuju />
+        <AdeganMalam />
+      </main>
+    </Transisi>
   );
 }
 
@@ -26,17 +30,17 @@ function AdeganSetuju() {
       <div className="relative hidden aspect-[1440/980] md:block">
         <Ilustrasi nama="setuju" alt="Pasangan pengantin berdiri berdampingan di jalan setapak" />
         <h2 id="judul-setuju" className="t-display absolute top-[8.6%] left-[6.7%] z-10 text-teks">
-          Setiap langkah,
-          <br />
-          kalian berdua
-          <br />
-          yang setuju
+          {["Setiap langkah,", "kalian berdua", "yang setuju"].map((baris, i) => (
+            <Muncul key={baris} tunda={i * 0.12}>
+              {baris}
+            </Muncul>
+          ))}
         </h2>
         <ul className="absolute right-[6.7%] bottom-[5%] left-[6.7%] z-10 grid grid-cols-3 gap-6">
-          {LANGKAH.map((l) => (
-            <li key={l}>
+          {LANGKAH.map((l, i) => (
+            <Muncul key={l} sebagai="li" tunda={0.1 + i * 0.12}>
               <Papan judul={l} besar />
-            </li>
+            </Muncul>
           ))}
         </ul>
       </div>
@@ -44,15 +48,17 @@ function AdeganSetuju() {
       <div className="md:hidden">
         <div className="relative aspect-[390/690]">
           <Ilustrasi nama="setuju-ponsel" alt="Pasangan pengantin berdiri berdampingan di jalan setapak" />
-          <h2 className="t-display relative z-10 px-5 pt-10 text-teks">Setiap langkah, kalian berdua yang setuju</h2>
+          <h2 className="t-display relative z-10 px-5 pt-10 text-teks">
+            <Muncul>Setiap langkah, kalian berdua yang setuju</Muncul>
+          </h2>
         </div>
         <div className="relative bg-adegan-langit">
           <TepiKertas warna="var(--adegan-langit)" />
           <ul className="relative z-10 flex flex-col gap-3 px-5 pt-3 pb-12">
-            {LANGKAH.map((l) => (
-              <li key={l}>
+            {LANGKAH.map((l, i) => (
+              <Muncul key={l} sebagai="li" tunda={i * 0.08}>
                 <Papan judul={l} />
-              </li>
+              </Muncul>
             ))}
           </ul>
         </div>
@@ -69,19 +75,23 @@ function AdeganMalam() {
         <Ilustrasi nama="rumah" malam alt="Rumah dengan jendela menyala di malam hari" />
         <div className="relative z-10 flex flex-col items-center gap-6 px-8 pt-[9%] text-center">
           <h2 id="judul-malam" className="t-display text-di-atas-band">
-            Keputusannya di tangan kalian
+            <Muncul>Keputusannya di tangan kalian</Muncul>
           </h2>
-          <TautanTombol href="/profil">Coba contoh</TautanTombol>
+          <Muncul tunda={0.14}>
+            <TautanTombol href="/profil">Coba contoh</TautanTombol>
+          </Muncul>
         </div>
         <Kaki />
       </div>
 
       <div className="md:hidden">
         <div className="flex flex-col gap-5 px-5 pt-12">
-          <h2 className="t-display text-di-atas-band">Keputusannya di tangan kalian</h2>
-          <div>
+          <h2 className="t-display text-di-atas-band">
+            <Muncul>Keputusannya di tangan kalian</Muncul>
+          </h2>
+          <Muncul tunda={0.1}>
             <TautanTombol href="/profil">Coba contoh</TautanTombol>
-          </div>
+          </Muncul>
         </div>
         <div aria-hidden className="relative aspect-[390/520] sm:hidden">
           <Ilustrasi nama="rumah-ponsel" malam alt="" />

@@ -1,4 +1,4 @@
-import type { Benturan, Biaya, Calon, JenisHunian, KondisiRumah, Objek, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, JenisHunian, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -35,6 +35,29 @@ export function pesanAktif(r: Rencana): PesanVendor | undefined {
   const keluar = r.pesan_vendor.filter((p) => p.arah !== "masuk");
   const cocok = keluar.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
   return cocok.at(-1) ?? keluar.filter((p) => p.status === "terkirim").at(-1);
+}
+
+export type BarisThread =
+  | { jenis: "keluar"; id: string; putaran: number; pesan: PesanVendor }
+  | { jenis: "masuk"; id: string; putaran: number; vendor: string; isi: string; waktu?: string; penawaran?: Penawaran };
+
+/**
+ * Percakapan dengan vendor, dari yang terlama. Draf tidak ikut karena belum terkirim.
+ * Vendor simulasi putaran pertama hanya tercatat sebagai penawaran, jadi balasannya diambil dari sana.
+ */
+export function susunThread(r: Rencana, penawaran: Penawaran[]): BarisThread[] {
+  const untuk = (id: string) => penawaran.find((p) => p.pesan_id === id && p.sumber !== "manual");
+  return r.pesan_vendor.flatMap((p): BarisThread[] => {
+    if (p.status !== "terkirim") return [];
+    const putaran = p.putaran ?? 1;
+    const jawaban = untuk(p.id);
+    if (p.arah === "masuk") {
+      return [{ jenis: "masuk", id: p.id, putaran, vendor: p.vendor_nama_bebas ?? jawaban?.vendor_nama ?? "Vendor", isi: p.isi, waktu: p.dikirim_pada ?? p.dibuat, penawaran: jawaban }];
+    }
+    const baris: BarisThread[] = [{ jenis: "keluar", id: p.id, putaran, pesan: p }];
+    if (jawaban) baris.push({ jenis: "masuk", id: jawaban.id, putaran, vendor: jawaban.vendor_nama, isi: jawaban.isi_asli, waktu: jawaban.diterima_pada, penawaran: jawaban });
+    return baris;
+  });
 }
 
 /** Skenario untuk jumlah tamu yang diinginkan pasangan. */

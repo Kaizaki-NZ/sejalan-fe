@@ -104,11 +104,14 @@ export function buatKlienContoh(jeda = 900): Klien {
     vendor: async () => d.vendor,
     buatPesan: tetap,
     buatDrafNego: tetap,
+    emailAktif: async () => false,
     async kirimPesan() {
       if (!setujuBerdua("pesan_vendor", d.pesan.id)) throw belum();
+      await tunggu();
       r.pesan_vendor = [{ ...d.pesan, status: "terkirim" }];
       penawaran = [{ ...d.penawaran, biaya: [] }];
       r.status = "MEMERIKSA_BIAYA";
+      return {};
     },
     buatKodePortalVendor: tetap,
     ambilRuangPortalVendor: tetap,

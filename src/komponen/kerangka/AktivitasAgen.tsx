@@ -7,6 +7,7 @@ import type { HasilKopilot, LangkahAgen, NadaNegosiasi, StatusRencana } from "@/
 import { kalimatLangkah } from "@/data/turunan";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Pil } from "@/komponen/ui/Pil";
+import { Tab } from "@/komponen/ui/Tab";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { AliranLiveAgen, DaftarAksiDisarankan, KartuDewanAgen } from "./LiveAgenPanel";
 
@@ -15,6 +16,11 @@ const GERBANG: Partial<Record<StatusRencana, string>> = {
   MENUNGGU_IZIN_KIRIM: "Menunggu izin kirim pesan",
   MENUNGGU_KUNCI: "Menunggu persetujuan rencana akhir",
 };
+
+const TAB = [
+  { nilai: "pantauan", label: "Pantauan & Dewan" },
+  { nilai: "kopilot", label: "Tanya Ko-Pilot" },
+] as const;
 
 const CONTOH_TANYA = [
   "Cari rumah second Depok yang cocok cash bertahap",
@@ -36,7 +42,7 @@ const lama = (ms: number) => (ms < 1000 ? `${ms} md` : `${(ms / 1000).toFixed(1)
 export function AktivitasAgen() {
   const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, tanyaKopilot } = useRencana();
   const dialog = useRef<HTMLDialogElement>(null);
-  const [tab, setTab] = useState<"pantauan" | "kopilot">("pantauan");
+  const [tab, setTab] = useState<(typeof TAB)[number]["nilai"]>("pantauan");
   const [pertanyaan, setPertanyaan] = useState("");
   const [nada, setNada] = useState<NadaNegosiasi>("sopan_tegas");
   const [jawaban, setJawaban] = useState<HasilKopilot | null>(null);
@@ -83,28 +89,10 @@ export function AktivitasAgen() {
           </div>
 
           <div className="border-b border-garis px-5 py-3 md:px-7">
-            <div role="tablist" aria-label="Bagian panel agen" className="flex rounded-full bg-permukaan-2 p-1">
-              {(
-                [
-                  ["pantauan", "Pantauan & Dewan"],
-                  ["kopilot", "Tanya Ko-Pilot"],
-                ] as const
-              ).map(([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === k}
-                  onClick={() => setTab(k)}
-                  className={`t-kecil h-10 flex-1 rounded-full font-semibold transition-colors ${tab === k ? "bg-merek text-di-atas-merek" : "text-teks-redup hover:text-teks"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <Tab label="Bagian panel agen" pilihan={TAB} nilai={tab} onUbah={setTab} />
           </div>
 
-          <div className="flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 md:p-7">
+          <div key={tab} className="muncul flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 md:p-7">
             {tab === "pantauan" ? (
               <>
                 {gerbang || modeCadangan || contoh ? (

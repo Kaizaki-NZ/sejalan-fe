@@ -109,6 +109,7 @@ export type PesanVendor = {
   email_tujuan?: string | null;
   vendor_nama_bebas?: string | null;
   dibuat?: string;
+  dikirim_pada?: string | null;
 };
 
 export type Rencana = PengaturanPesta & {
@@ -138,8 +139,17 @@ export type RingkasanDaftarRencana = {
 
 export type Biaya = { id: string; jenis: string; nilai: number | null; kutipan: string; perlu_ditanyakan: boolean };
 
+/** Jawaban POST /pesan/:id/kirim. `email` hanya terisi untuk saluran email. */
+export type HasilKirim = {
+  status?: string;
+  email?: { terkirim: boolean; alasan?: string } | null;
+};
+
 export type Penawaran = {
   id: string;
+  /** Pesan yang dijawab, atau pesan masuk yang memuat penawaran ini. */
+  pesan_id?: string | null;
+  diterima_pada?: string;
   vendor_nama: string;
   kategori: Kategori;
   sumber: "simulasi" | "manual" | "portal_vendor" | "email_resend";
@@ -316,10 +326,7 @@ export type HasilAgen = {
   aksi_disarankan?: AksiDisarankan[];
   data?: {
     jejak_koreksi?: JejakKoreksi[];
-    skor_transparansi?: SkorTransparansi;
-    draf_balasan_wa?: string | null;
-    terdeteksi_injeksi?: boolean;
-    vendor_penuh?: boolean;
+    audit_vendor?: { skor_transparansi?: SkorTransparansi | null; terdeteksi_injeksi?: boolean; draf_balasan_wa?: string | null };
     [k: string]: unknown;
   };
 };

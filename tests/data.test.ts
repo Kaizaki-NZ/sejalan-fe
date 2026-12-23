@@ -4,8 +4,8 @@ import { buatKlienContoh } from "@/data/klien-contoh";
 import { KONDISI, PILIHAN_PESTA, SIMULASI_KPR } from "@/data/contoh";
 import { klienTanpaNama } from "@/data/nama-peran";
 import rekaman from "@/data/rekaman.json";
-import type { Calon } from "@/data/tipe";
-import { benturanUnik, biayaTambahan, pecahBalasan, pesanAktif, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSetuju } from "@/data/turunan";
+import type { Calon, Penawaran, PesanVendor, Rencana } from "@/data/tipe";
+import { benturanUnik, biayaTambahan, pecahBalasan, pesanAktif, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSetuju, susunThread } from "@/data/turunan";
 
 const jawab = (isi: unknown, status = 200) => new Response(JSON.stringify(isi), { status });
 const sesi = () => ({ token: vi.fn(async () => "lama"), segarkan: vi.fn(async () => "baru") });
@@ -164,6 +164,27 @@ describe("balasan vendor", () => {
     const b = (id: string, kutipan: string) => ({ id, jenis: id, nilai: 1000, kutipan, perlu_ditanyakan: false });
     const p = pecahBalasan("Genset Rp1.000 dan parkir Rp1.000.", [b("genset", "Genset Rp1.000"), b("parkir", "parkir Rp1.000")]);
     expect(p.flatMap((x) => (x.biaya ? [x.biaya.id] : []))).toEqual(["genset", "parkir"]);
+  });
+});
+
+describe("percakapan dengan vendor", () => {
+  const pesan = (id: string, isi: Partial<PesanVendor>) => ({ id, arah: "keluar", status: "terkirim", putaran: 1, isi: id, ...isi }) as PesanVendor;
+  const tawaran = (id: string, isi: Partial<Penawaran>) => ({ id, vendor_nama: "Rasa Asri", isi_asli: `isi ${id}`, sumber: "simulasi", biaya: [], ...isi }) as unknown as Penawaran;
+  const susun = (pesan_vendor: PesanVendor[], penawaran: Penawaran[]) => susunThread({ pesan_vendor } as Rencana, penawaran);
+
+  it("balasan putaran pertama diambil dari penawaran, putaran berikutnya dari pesan masuk", () => {
+    const hasil = susun(
+      [pesan("k1", {}), pesan("k2", { putaran: 2 }), pesan("m2", { arah: "masuk", putaran: 2, vendor_nama_bebas: "Vendor B" })],
+      [tawaran("p2", { pesan_id: "m2" }), tawaran("p1", { pesan_id: "k1" })],
+    );
+    expect(hasil.map((b) => [b.jenis, b.id, b.putaran])).toEqual([["keluar", "k1", 1], ["masuk", "p1", 1], ["keluar", "k2", 2], ["masuk", "m2", 2]]);
+    expect(hasil[1]).toMatchObject({ vendor: "Rasa Asri", isi: "isi p1" });
+    expect(hasil[3]).toMatchObject({ vendor: "Vendor B", penawaran: { id: "p2" } });
+  });
+
+  it("draf dan penawaran yang ditempel manual tidak ikut", () => {
+    const hasil = susun([pesan("k1", {}), pesan("d2", { status: "draf", putaran: 2 })], [tawaran("p1", { pesan_id: "k1", sumber: "manual" })]);
+    expect(hasil.map((b) => b.id)).toEqual(["k1"]);
   });
 });
 

@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
 import type { Calon } from "@/data/tipe";
+import { Muncul } from "./Muncul";
 
-export function Kartu({ children, className = "", judul }: { children: ReactNode; className?: string; judul?: string }) {
+/** Kartu isi halaman. Naik dan muncul sekali saat masuk layar; `tunda` (detik) untuk kartu yang berjajar. */
+export function Kartu({ children, className = "", judul, tunda }: { children: ReactNode; className?: string; judul?: string; tunda?: number }) {
   return (
-    <section className={`flex flex-col gap-4 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:gap-5 md:p-7 ${className}`}>
+    <Muncul sebagai="section" tunda={tunda} className={`flex flex-col gap-4 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:gap-5 md:p-7 ${className}`}>
       {judul ? <h2 className="t-h2">{judul}</h2> : null}
       {children}
-    </section>
+    </Muncul>
   );
 }
 

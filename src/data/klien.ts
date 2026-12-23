@@ -3,6 +3,7 @@ import type {
   CekSubsidi,
   HasilAgen,
   HasilKatalogRumah,
+  HasilKirim,
   HasilKopilot,
   HasilManual,
   InfoPortalVendor,
@@ -95,7 +96,9 @@ export interface Klien {
     id: string,
     isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string },
   ): Promise<{ putaran: number }>;
-  kirimPesan(pesanId: string, opsi?: OpsiKirimPesan): Promise<unknown>;
+  kirimPesan(pesanId: string, opsi?: OpsiKirimPesan): Promise<HasilKirim | undefined>;
+  /** false bila server belum bisa mengirim email sungguhan. */
+  emailAktif(): Promise<boolean>;
   buatKodePortalVendor(id: string): Promise<InfoPortalVendor>;
   ambilRuangPortalVendor(kode: string): Promise<RuangPortalVendor>;
   balasPortalVendor(isi: { kode: string; vendor_nama: string; kategori: Kategori; isi_balasan: string }): Promise<unknown>;
@@ -303,6 +306,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     // satu kunci per pesan: menekan dua kali atau memuat ulang halaman tidak mengirim dua kali
     kirimPesan: (pesanId, opsi) =>
       panggil("POST", `/pesan/${pesanId}/kirim`, opsi, { "Idempotency-Key": `kirim-${pesanId}` }),
+    emailAktif: async () =>
+      Boolean((await panggil<{ email_resend?: { aktif?: boolean } }>("GET", "/kesehatan", undefined, {}, true, true)).email_resend?.aktif),
     buatKodePortalVendor: (id) => panggil("POST", r(id, "/portal-vendor/kode"), {}),
     ambilRuangPortalVendor: (kode) =>
       panggil("GET", `/portal-vendor/ruang?${new URLSearchParams({ kode })}`, undefined, {}, true, true),

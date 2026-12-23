@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, type CSSProperties } from "react";
 import { Ilustrasi, LabelKertas, TitikLabel } from "@/komponen/beranda/bagian";
+import { JudulBerubah } from "@/komponen/beranda/JudulBerubah";
 import { LEBAR_GAMBAR, RUTE_PULANG, TINGGI_GAMBAR, keCqw, posePasangan } from "@/komponen/beranda/gerak";
 import { useGulirTambat } from "@/komponen/beranda/useGulirTambat";
 import { RuangNavbar } from "@/komponen/kerangka/Navbar";
@@ -18,8 +19,13 @@ const persenY = (n: number) => `${(n * 100) / TINGGI_GAMBAR}%`;
 /** Kotak cahaya pintu rumah di gambar asli: x0, y0, x1, y1. */
 const PINTU = [1164, 500, 1263, 648] as const;
 
-const JUDUL = ["Sepakati biaya nikah", "sebelum membayar"];
+/** Judul dibuka dengan pertanyaan, lalu hurufnya berubah menjadi jawabannya. */
+const TANYA = ["Biaya nikah", "terus bertambah?"] as const;
+const JUDUL = ["Sepakati biaya nikah", "sebelum membayar"] as const;
 const PENGANTAR = "Hitung biaya pesta, temukan biaya vendor yang tersembunyi, dan putuskan berdua.";
+
+/** Adegan dipecah menjadi empat lapisan kertas dari belakang ke depan, supaya intro bisa menyusunnya. */
+const LAPISAN = [1, 2, 3, 4];
 
 const UKURAN_PASANGAN = "(min-width: 768px) 12vw, 100px";
 
@@ -47,24 +53,23 @@ export function AdeganPulang() {
   return (
     <section data-navbar-menyatu className="relative z-0 bg-adegan-langit">
       <div ref={jalur} className="relative h-[260svh] md:h-[280svh] motion-reduce:h-auto md:motion-reduce:h-auto">
-        <div
-          ref={bingkai}
-          className="sticky top-0 flex h-svh flex-col overflow-hidden pb-[84px] md:block md:pb-0 motion-reduce:static motion-reduce:h-auto motion-reduce:pb-0"
-        >
+        <div ref={bingkai} className="sticky top-0 flex h-svh flex-col overflow-hidden pb-[84px] md:block md:pb-0 motion-reduce:static motion-reduce:h-auto motion-reduce:pb-0">
           {/* ponsel: judul di atas, adegan di ruang yang tersisa */}
-          <div className="muncul flex flex-col gap-5 px-5 pt-6 pb-2 md:hidden">
+          <div className="flex flex-col gap-5 px-5 pt-6 pb-2 md:hidden">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-2.5">
-                <LogoTanda />
-                <span className="t-h3">{NAMA_PRODUK}</span>
+              <span className="intro-logo inline-flex items-center gap-2.5 [--besar:2.2] [--geser-tanda:45px] [--x:20px] [--y:46px]">
+                <LogoTanda className="intro-tanda size-9" />
+                <span className="intro-nama t-h3">{NAMA_PRODUK}</span>
               </span>
-              <SakelarTema />
+              <span className="intro-susul inline-flex">
+                <SakelarTema />
+              </span>
             </div>
             <div>
-              <h1 className="t-display text-teks">{JUDUL.join(" ")}</h1>
-              <p className="mt-3 text-teks-redup">{PENGANTAR}</p>
+              <JudulBerubah awal={TANYA} akhir={JUDUL} kelasBaris="hidden" className="t-display text-teks" />
+              <p className="intro-susul mt-3 text-teks-redup [--tunda:2s]">{PENGANTAR}</p>
             </div>
-            <div>
+            <div className="intro-susul [--tunda:2.1s]">
               <TautanTombol href="/profil" jenis="merek">
                 Coba contoh
               </TautanTombol>
@@ -80,15 +85,14 @@ export function AdeganPulang() {
             <div className="px-8 pt-6">
               <RuangNavbar />
             </div>
-            <div className="muncul mx-auto mt-[3vw] flex max-w-[1040px] flex-col items-center gap-6 px-8 text-center pendek:mt-2 pendek:max-w-none pendek:gap-3">
-              <h1 className="t-display text-teks pendek:text-[min(3.7vw,7.4svh)]">
-                {JUDUL[0]} <br className="pendek:hidden" />
-                {JUDUL[1]}
-              </h1>
-              <p className="t-lead max-w-[36rem] text-teks pendek:max-w-[34rem]">{PENGANTAR}</p>
-              <TautanTombol href="/profil" jenis="merek">
-                Coba contoh
-              </TautanTombol>
+            <div className="mx-auto mt-[3vw] flex max-w-[1040px] flex-col items-center gap-6 px-8 text-center pendek:mt-2 pendek:max-w-none pendek:gap-3">
+              <JudulBerubah awal={TANYA} akhir={JUDUL} kelasBaris="pendek:hidden" className="t-display w-full text-teks pendek:text-[min(3.7vw,7.4svh)]" />
+              <p className="intro-susul t-lead max-w-[36rem] text-teks [--tunda:2s] pendek:max-w-[34rem]">{PENGANTAR}</p>
+              <div className="intro-susul [--tunda:2.1s]">
+                <TautanTombol href="/profil" jenis="merek">
+                  Coba contoh
+                </TautanTombol>
+              </div>
             </div>
           </div>
         </div>
@@ -103,27 +107,33 @@ function Panggung() {
   return (
     // titik fokus dan batas tinggi panggung ponsel dipilih supaya jalur sampai pintu selalu terlihat
     <div className="panggung panggung-ponsel [--fokus:0.9] [--tinggi-maks:480px] md:panggung-tutup md:[--fokus:0.75]">
-      <Ilustrasi nama="pulang" alt="Pengantin berjalan pulang dari tenda pesta" sizes="(min-width: 768px) 112vw, 860px" preload className="object-cover" />
+      {LAPISAN.map((n, i) => (
+        <div key={n} className="intro-lapis absolute inset-0" style={{ "--i": i } as CSSProperties}>
+          <Ilustrasi nama={`pulang-${n}`} alt={i ? "" : "Pengantin berjalan pulang dari tenda pesta"} sizes="(min-width: 768px) 112vw, 860px" preload className="object-cover" />
+        </div>
+      ))}
       <div
         data-cahaya
         aria-hidden
         className="cahaya-pintu absolute opacity-0"
         style={{ left: persenX(px0), top: persenY(py0), width: persenX(px1 - px0), height: persenY(py1 - py0) }}
       />
-      <div
-        data-pasangan
-        data-kaki="langkah"
-        aria-hidden
-        className="group/kaki absolute origin-bottom will-change-transform"
-        style={{ left: persenX(x0), top: persenY(y0), width: persenX(x1 - x0), aspectRatio: `${x1 - x0} / ${y1 - y0}` }}
-      >
-        <span className="bayangan-kaki absolute -bottom-[3%] left-1/2 h-[8%] w-[92%] -translate-x-1/2" />
-        <span className="absolute inset-0 group-data-[kaki=rapat]/kaki:invisible">
-          <Ilustrasi nama="pasangan-1" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
-        </span>
-        <span className="invisible absolute inset-0 group-data-[kaki=rapat]/kaki:visible">
-          <Ilustrasi nama="pasangan-2" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
-        </span>
+      <div className="intro-susul pointer-events-none absolute inset-0 [--tunda:1.7s]">
+        <div
+          data-pasangan
+          data-kaki="langkah"
+          aria-hidden
+          className="group/kaki absolute origin-bottom will-change-transform"
+          style={{ left: persenX(x0), top: persenY(y0), width: persenX(x1 - x0), aspectRatio: `${x1 - x0} / ${y1 - y0}` }}
+        >
+          <span className="bayangan-kaki absolute -bottom-[3%] left-1/2 h-[8%] w-[92%] -translate-x-1/2" />
+          <span className="absolute inset-0 group-data-[kaki=rapat]/kaki:invisible">
+            <Ilustrasi nama="pasangan-1" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
+          </span>
+          <span className="invisible absolute inset-0 group-data-[kaki=rapat]/kaki:visible">
+            <Ilustrasi nama="pasangan-2" alt="" sizes={UKURAN_PASANGAN} className="object-contain" />
+          </span>
+        </div>
       </div>
 
       {/* di layar pendek label tenda turun ke atap supaya tidak menyentuh judul */}
@@ -132,11 +142,15 @@ function Panggung() {
         { y: 46, tampil: "xl:pendek:motion-safe:block" },
       ].map((l) => (
         <TitikLabel key={l.y} x={21.6} y={l.y} className={`hidden ${l.tampil}`}>
-          <LabelKertas label="Biaya sebenarnya" nilai={rupiahSingkat(RINCIAN_BIAYA.sebenarnya)} kecil />
+          <div className="intro-susul [--tunda:1.9s]">
+            <LabelKertas label="Biaya sebenarnya" nilai={rupiahSingkat(RINCIAN_BIAYA.sebenarnya)} kecil />
+          </div>
         </TitikLabel>
       ))}
       <TitikLabel x={79} y={45} className="hidden xl:block xl:motion-reduce:hidden">
-        <LabelKertas label="Sisa dana setelah pesta" nilai={rupiahSingkat(PILIHAN_PESTA[0].sisa)} kecil />
+        <div className="intro-susul [--tunda:2s]">
+          <LabelKertas label="Sisa dana setelah pesta" nilai={rupiahSingkat(PILIHAN_PESTA[0].sisa)} kecil />
+        </div>
       </TitikLabel>
     </div>
   );

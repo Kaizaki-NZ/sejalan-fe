@@ -10,6 +10,7 @@ import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { IsianAngka, IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
+import { Muncul } from "@/komponen/ui/Muncul";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
 import { KatalogRumahPanel } from "./KatalogRumahPanel";
@@ -55,7 +56,7 @@ const beda = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b);
 
 export function IsiProfil() {
   return (
-    <PerluRencana judul={JUDUL} kembali="/">
+    <PerluRencana judul={JUDUL} kembali="/" tema="profil">
       <Muatan />
     </PerluRencana>
   );
@@ -128,7 +129,7 @@ function Formulir() {
   const dana = (k: keyof ProfilDana) => ({ ...rupiah, nilai: profil[k], onUbah: (n: number) => setProfil((s) => ({ ...s, [k]: n })) });
   return (
     <>
-      <KepalaHalaman judul={JUDUL} kembali="/" pil={<AktivitasAgen />} />
+      <KepalaHalaman judul={JUDUL} kembali="/" tema="profil" pil={<AktivitasAgen />} />
       <IsiHalaman>
         {terkunci || contoh ? (
           <div className="flex flex-col gap-3 rounded-kartu bg-merek-pucat p-4 md:flex-row md:items-center md:px-5">
@@ -223,15 +224,15 @@ function Formulir() {
             </Kartu>
           </div>
           <div className="flex flex-1 flex-col gap-4 md:gap-7">
-            <section className="flex flex-col gap-3.5 rounded-kartu bg-band p-5 text-di-atas-band md:gap-[18px] md:p-7">
+            <Muncul sebagai="section" tunda={0.08} className="flex flex-col gap-3.5 rounded-kartu bg-band p-5 text-di-atas-band md:gap-[18px] md:p-7">
               <p className="text-band-redup">Dana darurat yang dijaga</p>
               <p className="t-angka">{rupiahSingkat(profil.dana_darurat)}</p>
               <div aria-hidden className="flex h-6 gap-1">
-                <span className="min-w-1 rounded-l-lg rounded-r-[3px] bg-band-redup" style={{ flexGrow: Math.max(0, profil.tabungan - profil.dana_darurat), flexBasis: 0 }} />
-                <span className="min-w-1 rounded-l-[3px] rounded-r-lg bg-aksen" style={{ flexGrow: profil.dana_darurat, flexBasis: 0 }} />
+                <span className="min-w-1 rounded-l-lg rounded-r-[3px] bg-band-redup transition-[flex-grow] duration-500 ease-out" style={{ flexGrow: Math.max(0, profil.tabungan - profil.dana_darurat), flexBasis: 0 }} />
+                <span className="min-w-1 rounded-l-[3px] rounded-r-lg bg-aksen transition-[flex-grow] duration-500 ease-out" style={{ flexGrow: profil.dana_darurat, flexBasis: 0 }} />
               </div>
               <p className="t-kecil text-band-redup">Dari tabungan {rupiahSingkat(profil.tabungan)}. Pesta tidak boleh memakainya.</p>
-            </section>
+            </Muncul>
             <MasukanPihak draf={draf} onUbah={setDraf} mati={mati} />
             <Tombol penuh disabled={sibuk !== null} onClick={() => void lanjut()}>
               {sibuk === "simpan" ? "Menyimpan..." : "Susun skenario"}

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALAMAT_API } from "@/konfigurasi";
 import { GalatApi, buatKlienLangsung, type BuatRencanaBaru, type FilterKatalog, type Klien, type Masukan, type OpsiKirimPesan } from "./klien";
 import { klienTanpaNama } from "./nama-peran";
@@ -78,6 +78,8 @@ type NilaiRencana = {
   skorTransparansi: SkorTransparansi | null;
   drafBalasanWa: string | null;
   infoPortal: InfoPortalVendor | null;
+  /** Alasan email tidak benar-benar terkirim, per pesan. Backend tetap mencatat pesannya sebagai terkirim. */
+  emailGagal: { pesanId: string; alasan: string } | null;
   mulai: () => void;
   segarkanDiam: () => Promise<void>;
   tutupGalat: () => void;
@@ -93,7 +95,7 @@ type NilaiRencana = {
   tanyaKopilot: (pertanyaan: string, nada?: NadaNegosiasi, onAcara?: (a: AcaraStreamAgen) => void) => Promise<HasilKopilot | null>;
   terapkanAksi: (aksi: AksiDisarankan) => Promise<boolean>;
   simpan: (p: Perubahan) => Promise<boolean>;
-  setujui: (objek: Objek, objekId?: string | null) => Promise<boolean>;
+  setujui: (objek: Objek, objekId?: string | null, opsi?: OpsiKirimPesan) => Promise<boolean>;
   kirimPesan: (pesanId: string, opsi?: OpsiKirimPesan) => Promise<boolean>;
   gantiPesan: (isi: string, opsi?: { saluran?: SaluranPesan; email_tujuan?: string; vendor_nama_bebas?: string }) => Promise<boolean>;
   buatDrafNego: (isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string }) => Promise<boolean>;
@@ -145,12 +147,15 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [skorTransparansi, setSkorTransparansi] = useState<SkorTransparansi | null>(null);
   const [drafBalasanWa, setDrafBalasanWa] = useState<string | null>(null);
   const [infoPortal, setInfoPortal] = useState<InfoPortalVendor | null>(null);
+  const [emailGagal, setEmailGagal] = useState<NilaiRencana["emailGagal"]>(null);
 
   const idRencana = useRef<string | null>(null);
   const terkini = useRef<{ data: DataRencana | null; peran: Calon }>({ data: null, peran: "calon_b" });
   const berjalan = useRef<Promise<unknown> | null>(null);
+  const nomorMuat = useRef(0);
 
   const muat = useCallback(async (klien: Klien, untuk: Calon, paksaId?: string): Promise<Rencana> => {
+    const nomor = ++nomorMuat.current;
     if (paksaId) {
       idRencana.current = paksaId;
       simpanRencanaAktifLokal(paksaId);
@@ -190,6 +195,8 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
           lengkap ? klien.subsidi(rencana) : null,
           klien.vendor(rencana.kota_kab),
         ]);
+    // pemuatan yang lebih baru sudah berjalan, jadi hasil lama ini tidak boleh menimpanya
+    if (nomor !== nomorMuat.current) return rencana;
     const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, subsidi, vendor };
     terkini.current = { data: baru, peran: peranEfektif };
     setData(baru);
@@ -255,13 +262,22 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     if (h.dewan_agen) setDewanAgen(h.dewan_agen);
     if (h.aksi_disarankan) setAksiDisarankan(h.aksi_disarankan);
     if (h.data?.jejak_koreksi) setJejakKoreksi(h.data.jejak_koreksi);
-    if (h.data?.skor_transparansi) setSkorTransparansi(h.data.skor_transparansi);
-    if (typeof h.data?.draf_balasan_wa === "string") setDrafBalasanWa(h.data.draf_balasan_wa);
+    const audit = h.data?.audit_vendor;
+    if (audit) {
+      const skor = audit.skor_transparansi ?? null;
+      // backend menandai perintah tersembunyi terpisah dari tingkat risikonya
+      setSkorTransparansi(skor && audit.terdeteksi_injeksi ? { ...skor, tingkat_risiko: "bahaya_injeksi" } : skor);
+      setDrafBalasanWa(audit.draf_balasan_wa ?? null);
+    }
   }, []);
 
   const modeNyata = data?.rencana.mode_demo === false;
 
   const nilai = useMemo<NilaiRencana>(() => {
+    const kirim = async (klien: Klien, pesanId: string, opsi?: OpsiKirimPesan) => {
+      const h = await klien.kirimPesan(pesanId, opsi);
+      setEmailGagal(h?.email && !h.email.terkirim ? { pesanId, alasan: h.email.alasan ?? "" } : null);
+    };
     const suara = (klien: Klien, r: Rencana, objek: Objek, objekId: string | null, keputusan: "setuju" | "ubah") =>
       klien.setujui(r.id, { pihak_id: pihakDenganPeran(r, terkini.current.peran).id, versi: r.versi, objek, objek_id: objekId, keputusan });
 
@@ -283,6 +299,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       skorTransparansi,
       drafBalasanWa,
       infoPortal,
+      emailGagal,
       mulai,
       segarkanDiam,
       tutupGalat: () => setGalat(null),
@@ -428,21 +445,22 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
           }
           if (["MENUNGGU_BATAS", "MENYUSUN_PESAN", "MENUNGGU_IZIN_KIRIM"].includes(r.status)) await klien.hitungSkenario(id);
         }),
-      setujui: (objek, objekId = null) =>
+      setujui: (objek, objekId = null, opsi) =>
         kerjakan("setujui", async (klien, d) => {
           await suara(klien, d.rencana, objek, objekId, "setuju");
           const r = await klien.rencana(d.rencana.id, null);
           if (!setujuBerdua(r, objek, objekId)) return;
-          // Di Mode Demo dengan saluran simulasi, otomatis kirim. Di Mode Nyata atau non-simulasi, biarkan pengguna memilih saluran/email dulu jika perlu!
+          // Hanya vendor simulasi di mode contoh yang langsung terkirim. Selain itu, pengguna menekan tombol kirim sendiri.
           if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") {
             const pesan = r.pesan_vendor.find((x) => x.id === objekId);
-            if (!pesan?.saluran || pesan.saluran === "simulasi") {
-              await klien.kirimPesan(objekId);
+            if (r.mode_demo !== false && (opsi?.saluran ?? pesan?.saluran ?? "simulasi") === "simulasi") {
+              setSibuk("kirim");
+              await kirim(klien, objekId, opsi);
             }
           }
           if (objek === "rencana_akhir" && r.status === "MENUNGGU_KUNCI") await klien.kunci(r.id, r.versi);
         }),
-      kirimPesan: (pesanId, opsi) => kerjakan("kirim", (klien) => klien.kirimPesan(pesanId, opsi)),
+      kirimPesan: (pesanId, opsi) => kerjakan("kirim", (klien) => kirim(klien, pesanId, opsi)),
       gantiPesan: (isi, opsi) =>
         kerjakan("pesan", async (klien, { rencana: r }) => {
           const p = pesanAktif(r);
@@ -505,6 +523,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     skorTransparansi,
     drafBalasanWa,
     infoPortal,
+    emailGagal,
     mulai,
     segarkanDiam,
     kerjakan,
@@ -528,10 +547,29 @@ export function useDataRencana() {
   return { ...n, data: n.data };
 }
 
+/** Di mode nyata, perangkat kedua hanya mengambil alih bila perangkat pertama tidak menjalankan agen. */
+const TUNDA_PERANGKAT_KEDUA_MS = 30_000;
+
 /** Jalankan agen sekali saat halaman dibuka dan rencana memang menunggu giliran agen. */
 export function useAgenOtomatis(giliran: boolean) {
-  const { jalankanAgen, galatAgen, sibuk } = useRencana();
+  const { jalankanAgen, galatAgen, sibuk, modeNyata, peran } = useRencana();
+  const jalan = useEffectEvent(() => void jalankanAgen());
+  const siap = giliran && !galatAgen && !sibuk;
+  const tunda = modeNyata && peran === "calon_b";
   useEffect(() => {
-    if (giliran && !galatAgen && !sibuk) void jalankanAgen();
-  }, [giliran, galatAgen, sibuk, jalankanAgen]);
+    if (!siap) return;
+    if (!tunda) return jalan();
+    const id = setTimeout(() => jalan(), TUNDA_PERANGKAT_KEDUA_MS);
+    return () => clearTimeout(id);
+  }, [siap, tunda]);
+}
+
+/** Muat ulang diam-diam selama masih ada yang ditunggu, misalnya balasan vendor atau pasangan di perangkat lain. */
+export function usePantau(menunggu: boolean) {
+  const { segarkanDiam } = useRencana();
+  useEffect(() => {
+    if (!menunggu) return;
+    const id = setInterval(() => void segarkanDiam(), 4000);
+    return () => clearInterval(id);
+  }, [menunggu, segarkanDiam]);
 }

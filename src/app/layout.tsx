@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { PenyediaRencana } from "@/data/rencana";
+import { Intro } from "@/komponen/beranda/Intro";
 import { Navbar } from "@/komponen/kerangka/Navbar";
 import { Pemberitahuan } from "@/komponen/kerangka/Pemberitahuan";
-import { SKRIP_TEMA } from "@/komponen/kerangka/SakelarTema";
+import { SKRIP_AWAL } from "@/komponen/kerangka/skrip-awal";
 import { TabBar } from "@/komponen/kerangka/TabBar";
+import { PenyediaGerak } from "@/komponen/ui/Muncul";
 import { DESKRIPSI_PRODUK, NAMA_PRODUK } from "@/konfigurasi";
 import "./globals.css";
 
@@ -26,14 +28,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" data-theme="light" className={jakarta.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SKRIP_TEMA }} />
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_AWAL }} />
       </head>
       <body className="min-h-dvh antialiased">
         <PenyediaRencana>
-          <Navbar />
-          {children}
-          <Pemberitahuan />
-          <TabBar />
+          <PenyediaGerak>
+            <Navbar />
+            {children}
+            <Pemberitahuan />
+            <TabBar />
+            <Intro />
+          </PenyediaGerak>
         </PenyediaRencana>
       </body>
     </html>

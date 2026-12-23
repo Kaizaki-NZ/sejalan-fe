@@ -4,7 +4,7 @@ import { TautanTombol } from "@/komponen/ui/Tombol";
 export default function TidakDitemukan() {
   return (
     <>
-      <KepalaHalaman judul="Halaman tidak ditemukan" kembali="/" />
+      <KepalaHalaman judul="Halaman tidak ditemukan" kembali="/" tema="tersesat" />
       <IsiHalaman>
         <div>
           <TautanTombol href="/">Ke beranda</TautanTombol>

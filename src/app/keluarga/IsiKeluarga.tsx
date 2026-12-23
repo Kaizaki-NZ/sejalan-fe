@@ -43,43 +43,43 @@ export function IsiKeluarga() {
 
   return (
     <>
-      <KepalaHalaman judul="Masukan keluarga" kembali="/" pil={<Pil nada="merek">Tanpa perlu login</Pil>} />
+      <KepalaHalaman judul="Masukan keluarga" kembali="/" tema="keluarga" pil={<Pil nada="merek">Tanpa perlu login</Pil>} />
       <IsiHalaman>
-        <div className="mx-auto flex w-full max-w-[600px] flex-col gap-4">
-          {terkirim ? (
-            <Kartu>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-aman-pucat text-aman">
-                  <Check className="size-6" strokeWidth={2.5} aria-hidden />
-                </span>
-                <div>
-                  <h2 className="t-h2">Terima kasih, {terkirim}!</h2>
-                  <p className="t-kecil text-teks-redup">Masukan dari keluarga sudah masuk ke rencana pasangan.</p>
-                </div>
+        {terkirim ? (
+          <Kartu>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-aman-pucat text-aman">
+                <Check className="size-6" strokeWidth={2.5} aria-hidden />
+              </span>
+              <div>
+                <h2 className="t-h2">Terima kasih, {terkirim}!</h2>
+                <p className="t-kecil text-teks-redup">Masukan dari keluarga sudah masuk ke rencana pasangan.</p>
               </div>
-              <p className="t-kecil rounded-kontrol bg-permukaan-2 p-3.5 text-teks-redup">
-                Agen Sejalan akan menjaga syarat wajib keluarga dalam menyusun pilihan pesta yang tetap ramah terhadap rencana rumah pasangan.
-              </p>
+            </div>
+            <p className="t-kecil rounded-kontrol bg-permukaan-2 p-3.5 text-teks-redup">
+              Agen Sejalan akan menjaga syarat wajib keluarga dalam menyusun pilihan pesta yang tetap ramah terhadap rencana rumah pasangan.
+            </p>
+            <div className="md:w-[280px]">
               <TautanTombol href="/" jenis="garis" penuh>
                 Kembali ke beranda
               </TautanTombol>
-            </Kartu>
-          ) : (
-            <Kartu>
-              <div className="flex items-center gap-3">
-                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
-                  <HeartHandshake className="size-5" aria-hidden />
-                </span>
-                <div>
-                  <h2 className="t-h2">Titip harapan keluarga</h2>
-                  <p className="t-kecil text-teks-redup">Tulis hal yang penting bagi keluarga agar pasangan bisa menyepakati pesta yang adil.</p>
-                </div>
+            </div>
+          </Kartu>
+        ) : (
+          <Kartu>
+            <div className="flex items-center gap-3">
+              <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
+                <HeartHandshake className="size-5" aria-hidden />
+              </span>
+              <div>
+                <h2 className="t-h2">Titip harapan keluarga</h2>
+                <p className="t-kecil text-teks-redup">Tulis hal yang penting bagi keluarga agar pasangan bisa menyepakati pesta yang adil.</p>
               </div>
+            </div>
 
-              {!params.get("kode") ? (
-                <IsianTeks label="Kode tautan keluarga" maks={128} nilai={kode} onUbah={setKode} disabled={memuat} />
-              ) : null}
+            {!params.get("kode") ? <IsianTeks label="Kode tautan keluarga" maks={128} nilai={kode} onUbah={setKode} disabled={memuat} /> : null}
 
+            <div className="grid gap-4 md:grid-cols-2 md:gap-5">
               <IsianTeks
                 label="Hal yang wajib ada (satu per baris)"
                 baris={4}
@@ -91,31 +91,35 @@ export function IsiKeluarga() {
               />
               <IsianTeks
                 label="Hal yang masih bisa ditawar (satu per baris)"
-                baris={3}
+                baris={4}
                 maks={1000}
                 nilai={bisaDitawar}
                 onUbah={setBisaDitawar}
                 disabled={memuat}
                 contoh={"Dekorasi pelaminan sederhana\nHiburan organ tunggal"}
               />
+            </div>
 
-              {galat ? (
-                <p role="alert" className="t-kecil rounded-kontrol bg-buruk-pucat p-3.5 text-buruk">
-                  {galat}
-                </p>
-              ) : null}
+            {galat ? (
+              <p role="alert" className="t-kecil rounded-kontrol bg-buruk-pucat p-3.5 text-buruk">
+                {galat}
+              </p>
+            ) : null}
 
-              <p className="t-kecil flex items-center gap-2.5 rounded-kontrol bg-aman-pucat p-3.5">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center">
+              <p className="t-kecil flex flex-1 items-center gap-2.5 rounded-kontrol bg-aman-pucat p-3.5">
                 <Lock className="size-4 shrink-0 text-aman" aria-hidden />
                 Keluarga memberi masukan prioritas, sementara batas dana pribadi dan persetujuan akhir tetap dipegang kedua calon pengantin.
               </p>
 
-              <Tombol penuh disabled={memuat || kode.trim().length < 16 || (!wajib.trim() && !bisaDitawar.trim())} onClick={() => void kirim()}>
-                {memuat ? "Mengirim masukan..." : "Kirim masukan ke pasangan"}
-              </Tombol>
-            </Kartu>
-          )}
-        </div>
+              <div className="md:w-[280px]">
+                <Tombol penuh disabled={memuat || kode.trim().length < 16 || (!wajib.trim() && !bisaDitawar.trim())} onClick={() => void kirim()}>
+                  {memuat ? "Mengirim masukan..." : "Kirim masukan ke pasangan"}
+                </Tombol>
+              </div>
+            </div>
+          </Kartu>
+        )}
       </IsiHalaman>
     </>
   );
