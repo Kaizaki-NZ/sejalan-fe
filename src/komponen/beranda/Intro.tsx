@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
 /*
@@ -15,8 +16,17 @@ const SELESAI = "intro-selesai";
 
 const sejakMulai = () => performance.now() - Number(document.documentElement.dataset.intro);
 
-/** Benar bila JavaScript baru siap setelah CSS cadangan menampilkan judul akhir. Judul itu dibiarkan saja. */
-export const judulSudahTampil = () => Boolean(document.documentElement.dataset.intro) && sejakMulai() > SAAT_CADANGAN;
+/**
+ * Benar bila judul akhir sudah terlihat, jadi dibiarkan saja: beranda dimuat ulang dalam keadaan tergulir,
+ * atau JavaScript baru siap setelah CSS cadangan menampilkannya.
+ */
+export function judulSudahTampil() {
+  const { intro, lanjut } = document.documentElement.dataset;
+  return lanjut !== undefined || (Boolean(intro) && sejakMulai() > SAAT_CADANGAN);
+}
+
+/** Intro hanya milik adegan pembuka. Lebih jauh dari ini, sisanya akan menimpa adegan lain. */
+const lewatPembuka = () => window.scrollY > window.innerHeight / 2;
 
 /** Selesai saat judul boleh muncul: langsung bila tidak ada intro, atau saat intro dilewati. */
 export function tungguIntro() {
@@ -29,6 +39,13 @@ export function tungguIntro() {
 
 /** Mengakhiri intro tepat waktu, atau mempercepatnya saat pengunjung menggulir, menekan tombol, atau mengetuk. */
 export function Intro() {
+  const pathname = usePathname();
+
+  // Tanda `data-lanjut` hanya berlaku sampai pengunjung pindah halaman.
+  useEffect(() => {
+    if (pathname !== "/") delete document.documentElement.dataset.lanjut;
+  }, [pathname]);
+
   useEffect(() => {
     const html = document.documentElement;
     if (!html.dataset.intro) return;
@@ -41,6 +58,7 @@ export function Intro() {
       lepas();
     };
     const percepat = () => {
+      if (lewatPembuka()) return akhiri();
       isyarat.forEach((i) => window.removeEventListener(i, percepat));
       clearTimeout(jam);
       for (const a of document.getAnimations()) {
@@ -53,6 +71,7 @@ export function Intro() {
       isyarat.forEach((i) => window.removeEventListener(i, percepat));
     };
 
+    if (lewatPembuka()) return akhiri();
     jam = window.setTimeout(akhiri, Math.max(0, LAMA - sejakMulai()));
     isyarat.forEach((i) => window.addEventListener(i, percepat, { passive: true }));
     return lepas;
