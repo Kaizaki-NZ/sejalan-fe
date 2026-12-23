@@ -2,6 +2,7 @@ import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
 import { AdeganPulang } from "@/komponen/beranda/AdeganPulang";
 import { GulirHalus } from "@/komponen/beranda/GulirHalus";
+import { Lanjut } from "@/komponen/beranda/Lanjut";
 import { Ilustrasi, Papan, TepiKertas } from "@/komponen/beranda/bagian";
 import { Transisi } from "@/komponen/kerangka/Transisi";
 import { Muncul } from "@/komponen/ui/Muncul";
@@ -21,6 +22,7 @@ export default function Beranda() {
         <AdeganSetuju />
         <AdeganMalam />
       </main>
+      <Lanjut />
     </Transisi>
   );
 }

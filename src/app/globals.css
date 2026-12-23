@@ -594,6 +594,14 @@ html[data-intro] .intro-susul {
     transform: translateY(var(--naik, 12px));
   }
 }
+/* Beranda yang dimuat ulang dalam keadaan tergulir tampil sekaligus, setelah semuanya di tempat (`Lanjut.tsx`). */
+html[data-lanjut]:not([data-siap]) body {
+  opacity: 0;
+}
+[data-muncul][data-langsung] {
+  opacity: 1 !important;
+  transform: none !important;
+}
 /* Judul digerakkan JudulBerubah. Bila skripnya gagal dimuat, judul tetap muncul sendiri. */
 html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
   animation: cadangan-judul 0.5s 4s both;

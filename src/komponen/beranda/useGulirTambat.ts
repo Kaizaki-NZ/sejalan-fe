@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useEffectEvent, type RefObject } from "react";
+import { SIAPKAN } from "@/komponen/kerangka/skrip-awal";
 
 /**
  * Hitung kemajuan gulir (0..1) sebuah jalur tinggi yang berisi satu bingkai sticky,
@@ -39,11 +40,13 @@ export function useGulirTambat(
     hitung();
     window.addEventListener("scroll", minta, { passive: true });
     window.addEventListener("resize", minta);
+    window.addEventListener(SIAPKAN, hitung);
     diam.addEventListener("change", minta);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", minta);
       window.removeEventListener("resize", minta);
+      window.removeEventListener(SIAPKAN, hitung);
       diam.removeEventListener("change", minta);
     };
   }, [jalur, bingkai, nilaiDiam]);

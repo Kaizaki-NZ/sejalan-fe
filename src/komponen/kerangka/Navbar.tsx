@@ -7,6 +7,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Logo, LogoTanda } from "@/komponen/ui/Logo";
 import { SakelarTema } from "./SakelarTema";
 import { MENU, aktif } from "./menu";
+import { SIAPKAN, sedangLanjut } from "./skrip-awal";
 
 /** Letak logo di layar, supaya intro beranda bisa menaruhnya di tengah lebih dulu. */
 const LETAK_LOGO = { "--y": "58px" } as CSSProperties;
@@ -36,17 +37,24 @@ function titikKapsul() {
  */
 export function Navbar() {
   const pathname = usePathname();
-  const [kapsul, setKapsul] = useState(false);
+  // `langsung`: kapsul sudah ada sebelum halaman dimuat ulang, jadi tidak perlu muncul lagi
+  const [{ kapsul, langsung }, setKapsul] = useState({ kapsul: false, langsung: false });
 
   useEffect(() => {
-    const periksa = () => setKapsul((lalu) => window.scrollY > titikKapsul() - (lalu ? JEDA : 0));
+    const periksa = () =>
+      setKapsul((lalu) => {
+        const kini = window.scrollY > titikKapsul() - (lalu.kapsul ? JEDA : 0);
+        return kini === lalu.kapsul ? lalu : { kapsul: kini, langsung: sedangLanjut() };
+      });
     const frame = requestAnimationFrame(periksa);
     window.addEventListener("scroll", periksa, { passive: true });
     window.addEventListener("resize", periksa);
+    window.addEventListener(SIAPKAN, periksa);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", periksa);
       window.removeEventListener("resize", periksa);
+      window.removeEventListener(SIAPKAN, periksa);
     };
   }, [pathname]);
 
@@ -57,6 +65,7 @@ export function Navbar() {
           aria-hidden
           initial={false}
           animate={kapsul ? { opacity: 1, scaleX: 1, scaleY: 1 } : { opacity: 0, scaleX: 0.96, scaleY: 0.8 }}
+          {...(langsung ? { transition: { duration: 0 } } : null)}
           className="absolute -inset-x-4 inset-y-0 rounded-full border border-garis bg-permukaan shadow-kertas lg:-inset-x-5"
         />
         <div className="relative justify-self-start">
