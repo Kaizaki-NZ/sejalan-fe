@@ -1,5 +1,5 @@
 /**
- * Bentuk data dari backend sejalan-be, kontrak versi 1.1.0
+ * Bentuk data dari backend sejalan-be, kontrak versi 2.1.0
  * (GET /api/kontrak). Hanya bagian yang dipakai website.
  * Uang = bilangan bulat rupiah. Persen dan bunga = basis poin (700 = 7%).
  */
@@ -19,11 +19,18 @@ export type Calon = Exclude<Peran, "keluarga">;
 export type Objek = "batas_pesta" | "pesan_vendor" | "rencana_akhir";
 export type Keputusan = "setuju" | "ubah" | "tolak";
 export type Kategori = "gedung" | "katering" | "wo" | "dekorasi" | "dokumentasi" | "rias" | "lain";
+export type JenisHunian = "biasa" | "subsidi" | "cash_bertahap" | "cash_keras";
+export type KondisiRumah = "baru_developer" | "rumah_jadi" | "rumah_second" | "indent";
+export type SaluranPesan = "simulasi" | "portal_vendor" | "email_resend";
+export type ArahPesan = "keluar" | "masuk";
+export type NamaSubAgen = "penjaga_hunian" | "mediator_pasangan" | "auditor_vendor";
+export type NadaNegosiasi = "sopan_tegas" | "hemat_maksimal" | "minta_rincian";
 
 export type Pihak = {
   id: string;
   peran: Peran;
   nama: string;
+  terhubung_perangkat?: boolean;
   /** batas_rahasia hanya ada pada pihak yang sedang dibuka; backend menghapus milik pihak lain. */
   masukan: { wajib: string[]; bisa_ditawar: string[]; batas_rahasia?: number | null } | null;
 };
@@ -37,11 +44,15 @@ export type ProfilDana = {
 };
 
 export type RencanaKpr = {
-  jenis: "biasa" | "subsidi";
+  jenis: JenisHunian;
+  kondisi_rumah?: KondisiRumah;
+  tipe_rumah?: string;
   harga_rumah: number;
   biaya_awal: number;
+  biaya_renovasi?: number;
   uang_muka_bp: number;
   tenor_tahun: number;
+  tenor_bulan?: number | null;
   bunga_promo_bp: number;
   lama_promo_tahun: number;
   bunga_lanjut_bp: number;
@@ -87,11 +98,17 @@ export type Persetujuan = { pihak_id: string; versi: number; objek: Objek; objek
 
 export type PesanVendor = {
   id: string;
-  vendor_id: string;
+  vendor_id: string | null;
   versi_rencana: number;
   jumlah_tamu: number;
   isi: string;
   status: "draf" | "terkirim" | "ditolak";
+  arah?: ArahPesan;
+  putaran?: number;
+  saluran?: SaluranPesan;
+  email_tujuan?: string | null;
+  vendor_nama_bebas?: string | null;
+  dibuat?: string;
 };
 
 export type Rencana = PengaturanPesta & {
@@ -99,6 +116,8 @@ export type Rencana = PengaturanPesta & {
   status: StatusRencana;
   versi: number;
   jumlah_susun_ulang: number;
+  mode_demo?: boolean;
+  peran_saya?: Calon | null;
   pihak: Pihak[];
   profil_dana: ProfilDana | null;
   rencana_kpr: RencanaKpr | null;
@@ -107,13 +126,23 @@ export type Rencana = PengaturanPesta & {
   pesan_vendor: PesanVendor[];
 };
 
+export type RingkasanDaftarRencana = {
+  id: string;
+  status: StatusRencana;
+  versi: number;
+  kota_kab: string;
+  target_tamu: number;
+  mode_demo?: boolean;
+  dibuat?: string;
+};
+
 export type Biaya = { id: string; jenis: string; nilai: number | null; kutipan: string; perlu_ditanyakan: boolean };
 
 export type Penawaran = {
   id: string;
   vendor_nama: string;
   kategori: Kategori;
-  sumber: "simulasi" | "manual";
+  sumber: "simulasi" | "manual" | "portal_vendor" | "email_resend";
   isi_asli: string;
   biaya: Biaya[];
 };
@@ -130,6 +159,64 @@ export type Komparasi = {
     lewat_batas_rasio: boolean;
     uji_kejut_bunga: UjiBunga[];
   }[];
+};
+
+export type ItemKomparasiSkemaRumah = {
+  jenis: JenisHunian;
+  label: string;
+  ringkasan_skema: string;
+  uang_muka_bp: number;
+  dana_awal_total: number;
+  pinjaman: number;
+  tenor_bulan: number;
+  bulan_menunggu: number | null;
+  cicilan_awal: number;
+  cicilan_lanjut: number;
+  rasio_lanjut_bp: number | null;
+  total_bayar_estimasi: number;
+  total_bunga_estimasi: number;
+  lewat_batas_tunggu: boolean;
+  lewat_batas_rasio: boolean;
+  layak_keseluruhan: boolean;
+  uji_kejut_bunga: UjiBunga[];
+  kelebihan: string[];
+  risiko: string[];
+};
+
+export type KomparasiSkemaRumah = {
+  rencana_id: string;
+  kota_kab: string;
+  harga_rumah: number;
+  kondisi_rumah: KondisiRumah;
+  tipe_rumah: string;
+  biaya_renovasi: number;
+  biaya_pesta_acuan: number;
+  rekomendasi_terbaik: JenisHunian;
+  perbandingan: ItemKomparasiSkemaRumah[];
+};
+
+export type ItemKatalogRumah = {
+  kota_kab: string;
+  kecamatan_contoh: string;
+  tipe_rumah: string;
+  luas_bangunan_m2: number;
+  luas_tanah_m2: number;
+  kamar_tidur: number;
+  kamar_mandi: number;
+  kondisi: KondisiRumah;
+  harga_min: number;
+  harga_maks: number;
+  estimasi_biaya_awal_bp: number;
+  estimasi_renovasi_min: number;
+  cocok_skema: JenisHunian[];
+  status: string;
+  catatan: string;
+};
+
+export type HasilKatalogRumah = {
+  jumlah: number;
+  status_ketersediaan: string;
+  daftar: ItemKatalogRumah[];
 };
 
 export type CekSubsidi = {
@@ -152,9 +239,186 @@ export type LangkahAgen = {
   dibuat: string;
 };
 
+export type SkorTransparansi = {
+  skor: number;
+  tingkat_risiko: "rendah" | "sedang" | "tinggi" | "bahaya_injeksi";
+  label_risiko: string;
+  total_biaya_tambahan: number;
+  jumlah_biaya_tersembunyi: number;
+  jumlah_perlu_ditanyakan: number;
+  pertanyaan_wajib: string[];
+};
+
+export type JejakKoreksi = {
+  iterasi: number;
+  strategi: string;
+  biaya_sebelum: number;
+  biaya_sesudah: number;
+  bulan_sebelum: number | null;
+  bulan_sesudah: number | null;
+  lolos_batas: boolean;
+};
+
+export type DewanAgen = {
+  penjaga_hunian: {
+    judul: string;
+    status: "aman" | "waspada" | "bahaya";
+    ringkasan: string;
+    temuan_angka: string[];
+    rekomendasi_utama: string;
+  };
+  mediator_pasangan: {
+    judul: string;
+    privasi_terjaga: true;
+    ringkasan: string;
+    dijaga_wajib: string[];
+    kompromi_ditawarkan: string[];
+    benturan_terdeteksi: number;
+  };
+  auditor_vendor: {
+    judul: string;
+    skor_transparansi?: number;
+    tingkat_risiko?: SkorTransparansi["tingkat_risiko"];
+    perisai_injeksi_aktif: boolean;
+    ringkasan: string;
+    pertanyaan_wajib: string[];
+  };
+};
+
+export type AksiDisarankan = {
+  id: string;
+  label: string;
+  deskripsi: string;
+  jenis: "api_mutasi" | "salin_teks";
+  method?: "PUT" | "POST";
+  endpoint?: string;
+  payload?: Record<string, unknown>;
+  teks_salin?: string;
+};
+
+export type HasilAgen = {
+  rencana_id?: string;
+  status_awal?: StatusRencana;
+  status_akhir?: StatusRencana;
+  versi?: number;
+  ringkasan?: string;
+  penyedia_ai?: "agnes" | "gemini" | "cadangan_deterministik";
+  mode_cadangan: boolean;
+  dewan_agen?: DewanAgen;
+  aksi_disarankan?: AksiDisarankan[];
+  data?: {
+    jejak_koreksi?: JejakKoreksi[];
+    skor_transparansi?: SkorTransparansi;
+    draf_balasan_wa?: string | null;
+    terdeteksi_injeksi?: boolean;
+    vendor_penuh?: boolean;
+    [k: string]: unknown;
+  };
+};
+
+export type HasilKopilot = {
+  rencana_id: string;
+  status_rencana: StatusRencana;
+  versi: number;
+  pertanyaan: string;
+  jawaban: string;
+  penyedia_ai: "agnes" | "gemini" | "cadangan_deterministik";
+  mode_cadangan: boolean;
+  alat_dipanggil: {
+    alat: string;
+    durasi_ms: number;
+    sumber_pemicu: "tool_call_llm" | "orkestrator_deterministik";
+  }[];
+  aksi_disarankan: AksiDisarankan[];
+  data_simulasi: Record<string, unknown>;
+};
+
+export type AcaraStreamAgen = {
+  id: string;
+  tipe:
+    | "langkah_mulai"
+    | "sub_agen"
+    | "pikiran_agen"
+    | "panggil_alat"
+    | "hasil_alat"
+    | "perisai_keamanan"
+    | "revisi_mandiri"
+    | "gerbang_manusia"
+    | "selesai"
+    | "galat";
+  data: Record<string, unknown>;
+  waktu: number;
+};
+
 export type HasilManual = {
   penawaran: Penawaran;
   mode_cadangan: boolean;
   vendor_penuh: boolean;
   terdeteksi_injeksi: boolean;
+  skor_transparansi?: SkorTransparansi;
+  draf_balasan_wa?: string | null;
+};
+
+export type UndanganPasangan = {
+  rencana_id: string;
+  pihak_id: string;
+  nama: string;
+  kode: string;
+  jalur_gabung: string;
+  catatan: string;
+};
+
+export type TautanKeluarga = {
+  pihak_id: string;
+  nama: string;
+  kode: string;
+  berlaku_sampai: string;
+  catatan: string;
+};
+
+export type InfoPortalVendor = {
+  rencana_id: string;
+  kode_portal: string;
+  jalur_portal: string;
+  email_resend?: { aktif: boolean; pengirim: string; domain_balas: string | null };
+};
+
+export type RuangPortalVendor = {
+  rencana_id: string;
+  kota_kab: string;
+  target_tamu: number;
+  nama_pasangan: string;
+  status: StatusRencana;
+  pesan: {
+    id: string;
+    arah: ArahPesan;
+    putaran: number;
+    saluran: SaluranPesan;
+    vendor_nama_bebas: string | null;
+    jumlah_tamu: number;
+    isi: string;
+    status: string;
+    dibuat: string;
+  }[];
+};
+
+export type RingkasanKeluarga = {
+  judul: string;
+  rencana_id: string;
+  status: StatusRencana;
+  versi: number;
+  kota_kab: string;
+  target_tamu: number;
+  batas_tunggu_bulan: number;
+  pihak: Pihak[];
+  skenario: Skenario[];
+  temuan_penawaran_vendor: {
+    vendor_nama: string;
+    kategori: Kategori;
+    sumber: string;
+    biaya: Biaya[];
+  }[];
+  persetujuan_versi_terkini: Persetujuan[];
+  catatan_privasi: string;
+  dibuat_pada: string;
 };

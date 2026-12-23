@@ -40,8 +40,38 @@ export function buatKlienContoh(jeda = 900): Klien {
   // banyak langkah agen yang sudah tercatat pada akhir tiap status
   const sampai = (alat: string) => d.riwayat.findIndex((x) => x.alat === alat);
 
+  const jalankanAgen = async () => {
+    await tunggu();
+    const lanjut: Partial<Record<StatusRencana, () => void>> = {
+      DRAF: () => {
+        r.skenario = d.skenarioAwal.map((s) => ({ ...s, versi: r.versi }));
+        r.status = "MENUNGGU_BATAS";
+        langkah = sampai("susun_vendor");
+      },
+      MENYUSUN_PESAN: () => {
+        r.pesan_vendor = [{ ...d.pesan, versi_rencana: r.versi }];
+        r.status = "MENUNGGU_IZIN_KIRIM";
+        langkah = sampai("kirim_permintaan");
+      },
+      MEMERIKSA_BIAYA: () => {
+        penawaran = [d.penawaran];
+        r.skenario = d.skenarioAkhir.map((s) => ({ ...s, versi: r.versi }));
+        r.status = "MENUNGGU_KUNCI";
+        langkah = d.riwayat.length;
+      },
+    };
+    lanjut[r.status]?.();
+    return { mode_cadangan: true };
+  };
+
   return {
     bukaRencana: async () => r.id,
+    daftarRencana: async () => [{ id: r.id, status: r.status, versi: r.versi, kota_kab: r.kota_kab, target_tamu: r.target_tamu, mode_demo: true }],
+    buatRencanaBaru: tetap,
+    undanganPasangan: tetap,
+    gabungPasangan: tetap,
+    tautanKeluarga: tetap,
+    kirimMasukanKeluarga: tetap,
     rencana: async (_, sebagai) => {
       const salin = structuredClone(r);
       for (const p of salin.pihak) if (p.masukan && p.id === sebagai && p.peran === "calon_b") p.masukan.batas_rahasia = 120_000_000;
@@ -53,15 +83,36 @@ export function buatKlienContoh(jeda = 900): Klien {
     simpanMasukan: tetap,
     hitungSkenario: tetap,
     komparasi: async () => d.komparasi,
+    komparasiSkemaRumah: tetap,
+    katalogRumah: async () => ({ jumlah: 0, status_ketersediaan: "belum_ada_data", daftar: [] }),
+    ringkasanKeluarga: async () => ({
+      judul: "Ringkasan Rencana Contoh",
+      rencana_id: r.id,
+      status: r.status,
+      versi: r.versi,
+      kota_kab: r.kota_kab,
+      target_tamu: r.target_tamu,
+      batas_tunggu_bulan: r.batas_tunggu_bulan,
+      pihak: structuredClone(r.pihak),
+      skenario: structuredClone(r.skenario),
+      temuan_penawaran_vendor: structuredClone(penawaran),
+      persetujuan_versi_terkini: r.persetujuan.filter((s) => s.versi === r.versi),
+      catatan_privasi: "Dokumen ini dibuat untuk transparansi keluarga. Batas dana pribadi tiap calon tidak disertakan.",
+      dibuat_pada: new Date().toISOString(),
+    }),
     subsidi: async () => d.subsidi,
     vendor: async () => d.vendor,
     buatPesan: tetap,
+    buatDrafNego: tetap,
     async kirimPesan() {
       if (!setujuBerdua("pesan_vendor", d.pesan.id)) throw belum();
       r.pesan_vendor = [{ ...d.pesan, status: "terkirim" }];
       penawaran = [{ ...d.penawaran, biaya: [] }];
       r.status = "MEMERIKSA_BIAYA";
     },
+    buatKodePortalVendor: tetap,
+    ambilRuangPortalVendor: tetap,
+    balasPortalVendor: tetap,
     penawaran: async () => structuredClone(penawaran),
     penawaranManual: tetap,
     async setujui(_, isi) {
@@ -79,29 +130,11 @@ export function buatKlienContoh(jeda = 900): Klien {
       r.versi = versi;
     },
     aturUlang: async () => mulai(),
-    async jalankanAgen() {
-      await tunggu();
-      const lanjut: Partial<Record<StatusRencana, () => void>> = {
-        DRAF: () => {
-          r.skenario = d.skenarioAwal.map((s) => ({ ...s, versi: r.versi }));
-          r.status = "MENUNGGU_BATAS";
-          langkah = sampai("susun_vendor");
-        },
-        MENYUSUN_PESAN: () => {
-          r.pesan_vendor = [{ ...d.pesan, versi_rencana: r.versi }];
-          r.status = "MENUNGGU_IZIN_KIRIM";
-          langkah = sampai("kirim_permintaan");
-        },
-        MEMERIKSA_BIAYA: () => {
-          penawaran = [d.penawaran];
-          r.skenario = d.skenarioAkhir.map((s) => ({ ...s, versi: r.versi }));
-          r.status = "MENUNGGU_KUNCI";
-          langkah = d.riwayat.length;
-        },
-      };
-      lanjut[r.status]?.();
-      return { mode_cadangan: true };
-    },
+    jalankanAgen,
+    jalankanAgenStream: async () => jalankanAgen(),
+    tanyaKopilot: tetap,
+    tanyaKopilotStream: tetap,
+    jalankanMutasiMentah: tetap,
     riwayat: async () => d.riwayat.slice(0, langkah),
   };
 }

@@ -18,7 +18,7 @@ const PERAN: Peran[] = ["calon_a", "calon_b", "keluarga"];
  * milik sendiri yang dikirim backend. Batas pihak lain tidak pernah sampai ke browser.
  */
 export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null; onUbah: (d: DrafMasukan) => void; mati: boolean }) {
-  const { data, peran, sibuk, gantiPeran } = useDataRencana();
+  const { data, peran, modeNyata, sibuk, gantiPeran } = useDataRencana();
   const [dibuka, setDibuka] = useState<Peran | null>(null);
   const aktif = dibuka ?? peran;
   const p = pihakDenganPeran(data.rencana, aktif);
@@ -74,11 +74,15 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
             <div className="flex flex-col gap-3">
               <p className="t-kecil flex items-center gap-2 rounded-kontrol bg-merek-pucat p-3.5">
                 <Lock className="size-4 shrink-0 text-merek" aria-hidden />
-                Batas dana {p.nama} dirahasiakan. Agen hanya memberi tahu jika rencana melewatinya.
+                {modeNyata
+                  ? `Di Mode Nyata, ${p.nama} mengisi dan merahasiakan batas dananya langsung dari perangkatnya sendiri.`
+                  : `Batas dana ${p.nama} dirahasiakan. Agen hanya memberi tahu jika rencana melewatinya.`}
               </p>
-              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void gantiPeran(aktif as Calon)}>
-                Ganti menjadi {p.nama}
-              </Tombol>
+              {modeNyata ? null : (
+                <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void gantiPeran(aktif as Calon)}>
+                  Ganti menjadi {p.nama}
+                </Tombol>
+              )}
             </div>
           )}
         </>

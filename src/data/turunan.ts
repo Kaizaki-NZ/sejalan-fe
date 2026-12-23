@@ -1,4 +1,4 @@
-import type { Benturan, Biaya, Calon, Objek, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, JenisHunian, KondisiRumah, Objek, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -30,10 +30,11 @@ export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: str
 export const setujuBerdua = (r: Rencana, objek: Objek, objekId: string | null = null) =>
   sudahSetuju(r, "calon_a", objek, objekId) && sudahSetuju(r, "calon_b", objek, objekId);
 
-/** Draf pesan yang masih berlaku, atau pesan terakhir yang sudah terkirim. */
+/** Draf pesan keluar yang masih berlaku, atau pesan keluar terakhir yang sudah terkirim. */
 export function pesanAktif(r: Rencana): PesanVendor | undefined {
-  const cocok = r.pesan_vendor.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
-  return cocok.at(-1) ?? r.pesan_vendor.filter((p) => p.status === "terkirim").at(-1);
+  const keluar = r.pesan_vendor.filter((p) => p.arah !== "masuk");
+  const cocok = keluar.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
+  return cocok.at(-1) ?? keluar.filter((p) => p.status === "terkirim").at(-1);
 }
 
 /** Skenario untuk jumlah tamu yang diinginkan pasangan. */
@@ -66,6 +67,20 @@ export function namaBiaya(jenis: string): string {
   return teks.charAt(0).toUpperCase() + teks.slice(1);
 }
 
+export const LABEL_SKEMA_HUNIAN: Record<JenisHunian, string> = {
+  biasa: "KPR komersial",
+  subsidi: "KPR subsidi (FLPP)",
+  cash_bertahap: "Cash bertahap (0% bunga bank)",
+  cash_keras: "Cash keras (tunai)",
+};
+
+export const LABEL_KONDISI_RUMAH: Record<KondisiRumah, string> = {
+  baru_developer: "Baru dari developer",
+  rumah_jadi: "Rumah jadi siap huni",
+  rumah_second: "Rumah second / bekas",
+  indent: "Indent (sedang dibangun)",
+};
+
 export type PotonganBalasan = { teks: string; biaya?: Biaya };
 
 /** Pecah balasan vendor per kalimat, lalu tempelkan biaya pada kalimat asalnya. */
@@ -88,13 +103,18 @@ export function pecahBalasan(isi: string, daftar: Biaya[]): PotonganBalasan[] {
 
 const NAMA_ALAT: Record<string, string> = {
   hitung_skenario: "Menghitung skenario pesta",
-  hitung_kpr: "Menghitung cicilan KPR",
+  hitung_kpr: "Menghitung cicilan hunian",
   cek_kpr_subsidi: "Memeriksa syarat KPR subsidi",
   cari_benturan: "Mencari syarat yang berbenturan",
+  cari_solusi_kompromi: "Mencari titik kompromi terbaik",
+  cari_katalog_rumah: "Mencari katalog rumah Jabodetabek",
+  bandingkan_skema_beli_rumah: "Membandingkan 4 skema beli rumah",
+  bandingkan_vendor_kota: "Membandingkan estimasi vendor kota",
   susun_vendor: "Menyusun pilihan vendor",
-  kirim_permintaan: "Mengirim pesan ke vendor simulasi",
+  kirim_permintaan: "Mengirim pesan ke vendor",
   baca_penawaran: "Membaca balasan vendor",
   simpan_biaya: "Mencatat biaya beserta kutipannya",
+  susun_balasan_negosiasi: "Menyusun balasan negosiasi vendor",
   kunci_rencana: "Mengunci rencana",
 };
 /** Kalimat dari backend dipakai, kecuali yang terlalu teknis untuk pengguna. */
