@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kunciRumah, saringKatalog } from "@/data/katalog";
+import { PILIHAN_PESTA, RUMAH_CONTOH } from "@/data/contoh";
+import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, saringKatalog } from "@/data/katalog";
+import { buatKlienContoh } from "@/data/klien-contoh";
 
 const semua = { wilayah: "", kondisi: "", mulaiDiBawah: 0 } as const;
 const cari = (tipe: string, wilayah: string) => {
@@ -40,5 +42,30 @@ describe("katalog rumah", () => {
     expect(kprDariKatalog(bertahap, cari("36/60", "Kota Depok"), 1)).toMatchObject({ jenis: "cash_bertahap", tenor_bulan: 24 });
     expect(kprDariKatalog(bertahap, cari("36/72", "Kab. Bogor"), 1)).toMatchObject({ jenis: "biasa", tenor_bulan: null });
     expect(kprDariKatalog(KPR_KOSONG, cari("30/60", "Kab. Bogor"), 1).jenis).toBe("subsidi");
+  });
+});
+
+describe("rumah yang masih terjangkau setelah pesta", () => {
+  it("rekaman beranda memakai ukuran dan biaya pesta yang sama dengan angka contoh lain", () => {
+    const pesta = RUMAH_CONTOH.pilihan.map((p) => ({ tamu: p.jumlah_tamu, biaya: p.biaya_pesta }));
+    expect(pesta).toEqual([...PILIHAN_PESTA].reverse().map(({ tamu, biaya }) => ({ tamu, biaya })));
+    expect(RUMAH_CONTOH.jumlah_katalog).toBe(KATALOG_REKAMAN.length);
+  });
+
+  it("semua rumah di rekaman memenuhi batas tunggu dan batas cicilan", () => {
+    for (const x of RUMAH_CONTOH.pilihan.flatMap((p) => p.rumah)) {
+      expect(x.bulan_menunggu).toBeLessThanOrEqual(RUMAH_CONTOH.batas_tunggu_bulan);
+      expect(x.rasio_lanjut_bp).toBeLessThanOrEqual(RUMAH_CONTOH.batas_rasio_bp);
+    }
+  });
+
+  it("menjadi target dengan harga, biaya awal, dan cara beli dari backend", () => {
+    const x = RUMAH_CONTOH.pilihan[0].rumah[0];
+    expect(kprDariRumahTerdekat({ ...KPR_KOSONG, biaya_awal: 30_000_000 }, x)).toMatchObject({ jenis: x.skema, tipe_rumah: x.tipe_rumah, harga_rumah: x.harga_acuan, biaya_awal: x.biaya_awal });
+  });
+
+  it("mode contoh memakai biaya perkiraan sebelum vendor membalas", async () => {
+    const h = await buatKlienContoh(0).rumahTerdekat("contoh");
+    expect(h.pilihan.map((p) => p.biaya_pesta)).toEqual([100_000_000, 110_000_000, 120_000_000]);
   });
 });

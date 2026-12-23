@@ -15,6 +15,7 @@ import type {
   HasilKatalogRumah,
   HasilKopilot,
   HasilManual,
+  HasilRumahTerdekat,
   InfoPortalVendor,
   JejakKoreksi,
   Kategori,
@@ -52,6 +53,8 @@ export type DataRencana = {
   vendor: Vendor[];
   komparasi: Komparasi | null;
   komparasiSkema: KomparasiSkemaRumah | null;
+  /** Rumah yang masih terjangkau setelah tiap skenario pesta. Null sebelum skenario ada. */
+  rumahTerdekat: HasilRumahTerdekat | null;
   subsidi: CekSubsidi | null;
 };
 
@@ -195,9 +198,17 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
           lengkap ? klien.subsidi(rencana) : null,
           klien.vendor(rencana.kota_kab),
         ]);
+    // skenario bisa baru muncul tanpa versi berubah, yaitu setelah agen selesai menghitung
+    const kunciSkenario = (r: Rencana) => r.skenario.map((s) => s.id).join();
+    const rumahTerdekat =
+      samaVersi && lama.rumahTerdekat && kunciSkenario(lama.rencana) === kunciSkenario(rencana)
+        ? lama.rumahTerdekat
+        : lengkap && rencana.skenario.length
+          ? await klien.rumahTerdekat(id).catch(() => null)
+          : null;
     // pemuatan yang lebih baru sudah berjalan, jadi hasil lama ini tidak boleh menimpanya
     if (nomor !== nomorMuat.current) return rencana;
-    const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, subsidi, vendor };
+    const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, rumahTerdekat, subsidi, vendor };
     terkini.current = { data: baru, peran: peranEfektif };
     setData(baru);
     setPeran(peranEfektif);

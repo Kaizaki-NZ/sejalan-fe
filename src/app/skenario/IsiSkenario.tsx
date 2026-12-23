@@ -19,6 +19,7 @@ import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
+import { RumahTerjangkau } from "./RumahTerjangkau";
 
 const JUDUL = "Pilih besar pesta";
 
@@ -55,7 +56,7 @@ function Muatan() {
 function Isi() {
   const { data, peran, dewanAgen, aksiDisarankan } = useDataRencana();
   const router = useRouter();
-  const { rencana: r, komparasi, komparasiSkema, subsidi } = data;
+  const { rencana: r, komparasi, komparasiSkema, rumahTerdekat, subsidi } = data;
   const target = skenarioTarget(r);
   const benturan = benturanUnik(target ? [target] : []);
   const setuju = setujuBerdua(r, "batas_pesta");
@@ -113,6 +114,8 @@ function Isi() {
           );
         })}
       </ul>
+
+      {rumahTerdekat ? <RumahTerjangkau key={r.versi} hasil={rumahTerdekat} tamuTarget={target?.jumlah_tamu ?? r.target_tamu} /> : null}
 
       {dewanAgen || aksiDisarankan.length ? (
         <section className="flex flex-col gap-4">

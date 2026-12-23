@@ -231,6 +231,39 @@ export type SumberReferensiPasar = {
   domain: string;
 };
 
+/** Rumah katalog yang sudah dihitung backend dengan dana pasangan. */
+export type RumahTerdekat = ItemKatalogRumah & {
+  skema: JenisHunian;
+  harga_acuan: number;
+  biaya_awal: number;
+  dana_awal: number;
+  bulan_menunggu: number | null;
+  cicilan_awal: number;
+  cicilan_lanjut: number;
+  rasio_lanjut_bp: number | null;
+  lewat_batas_tunggu: boolean;
+  lewat_batas_rasio: boolean;
+};
+
+export type HasilRumahTerdekat = {
+  rencana_id: string;
+  versi: number;
+  kota_kab: string;
+  batas_tunggu_bulan: number;
+  batas_rasio_bp: number;
+  uang_muka_bp: number;
+  jumlah_katalog: number;
+  pilihan: {
+    skenario_id: string | null;
+    jumlah_tamu: number;
+    biaya_pesta: number;
+    jumlah_terjangkau: number;
+    rumah: RumahTerdekat[];
+    /** Diisi hanya bila tidak ada yang terjangkau. */
+    paling_mendekati: RumahTerdekat | null;
+  }[];
+};
+
 export type HasilKatalogRumah = {
   jumlah: number;
   status_ketersediaan: string;

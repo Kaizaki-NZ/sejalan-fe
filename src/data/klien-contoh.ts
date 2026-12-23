@@ -1,7 +1,8 @@
 import { KATALOG_REKAMAN } from "./katalog";
 import { GalatApi, type Klien } from "./klien";
 import rekaman from "./rekaman.json";
-import type { CekSubsidi, Komparasi, LangkahAgen, Penawaran, Persetujuan, Rencana, Skenario, StatusRencana } from "./tipe";
+import rumahContoh from "./rumah-contoh.json";
+import type { CekSubsidi, HasilRumahTerdekat, Komparasi, LangkahAgen, Penawaran, Persetujuan, Rencana, Skenario, StatusRencana } from "./tipe";
 
 /**
  * Pengganti backend saat NEXT_PUBLIC_API_URL kosong. Semua angka adalah rekaman
@@ -86,6 +87,7 @@ export function buatKlienContoh(jeda = 900): Klien {
     komparasi: async () => d.komparasi,
     komparasiSkemaRumah: tetap,
     katalogRumah: async () => ({ jumlah: KATALOG_REKAMAN.length, status_ketersediaan: "tersedia", daftar: KATALOG_REKAMAN }),
+    rumahTerdekat: async () => structuredClone(penawaran.some((p) => p.biaya.length) ? rumahContoh.akhir : rumahContoh.awal) as unknown as HasilRumahTerdekat,
     ringkasanKeluarga: async () => ({
       judul: "Ringkasan Rencana Contoh",
       rencana_id: r.id,

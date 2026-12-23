@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Ilustrasi, TepiKertas } from "@/komponen/beranda/bagian";
 
-export type Tema = "rumah" | "profil" | "skenario" | "pesan" | "penawaran" | "persetujuan" | "portal" | "gabung" | "keluarga" | "tersesat";
+export type Tema = "profil" | "skenario" | "pesan" | "penawaran" | "persetujuan" | "portal" | "gabung" | "keluarga" | "tersesat";
 
 /** Lebar dan tinggi asli tiap elemen, supaya tinggi di layar mengikuti gambarnya. */
 const UKURAN = {
@@ -22,10 +22,6 @@ const UKURAN = {
   stan: [820, 615],
   meja: [520, 338],
   rumah: [640, 382],
-  "rumah-kecil": [520, 467],
-  "rumah-sedang": [640, 295],
-  "rumah-besar": [560, 545],
-  apartemen: [360, 878],
   pohon: [460, 471],
   pisang: [280, 271],
   semak: [260, 146],
@@ -88,51 +84,6 @@ const JALAN = "var(--jalan)";
 
 /** Satu pemandangan per halaman. Bendanya menceritakan fungsi halaman itu. */
 const ADEGAN: Record<Tema, Adegan> = {
-  // memilih rumah: dari yang kecil sampai apartemen, berjajar di satu jalan
-  rumah: {
-    bukit: [
-      {
-        warna: JAUH,
-        titik: [
-          [-900, 52],
-          [-260, 88],
-          [160, 108],
-          [460, 156],
-          [760, 138],
-          [1200, 104],
-        ],
-      },
-      {
-        warna: RUMPUT,
-        titik: [
-          [-900, 46],
-          [-200, 54],
-          [240, 84],
-          [600, 106],
-          [1000, 92],
-        ],
-      },
-      {
-        warna: JALAN,
-        titik: [
-          [-900, 26],
-          [-100, 38],
-          [260, 60],
-          [600, 70],
-          [1000, 58],
-        ],
-      },
-    ],
-    benda: [
-      { nama: "pohon", kiri: 190, dasar: 78, lebar: 92 },
-      { nama: "pohon", kiri: 622, dasar: 96, lebar: 104 },
-      { nama: "apartemen", kiri: 470, dasar: 84, lebar: 54 },
-      { nama: "rumah-kecil", kiri: 246, dasar: 58, lebar: 84 },
-      { nama: "rumah-sedang", kiri: 334, dasar: 62, lebar: 138 },
-      { nama: "rumah-besar", kiri: 532, dasar: 70, lebar: 112 },
-      { nama: "semak", kiri: 634, dasar: 66, lebar: 62 },
-    ],
-  },
   // menabung: koin masuk ke celengan ayam
   profil: {
     bukit: [

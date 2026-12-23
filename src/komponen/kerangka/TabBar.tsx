@@ -1,12 +1,12 @@
 "use client";
 
-import { Check, FileText, House, Layers, MapPinHouse, Wallet } from "lucide-react";
+import { Check, FileText, House, Layers, Wallet } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MENU, aktif } from "./menu";
 
-const IKON = [House, MapPinHouse, Wallet, Layers, FileText, Check];
+const IKON = [House, Wallet, Layers, FileText, Check];
 
 /** Tab bar ponsel. Di desktop, menu ada di navbar. */
 export function TabBar() {

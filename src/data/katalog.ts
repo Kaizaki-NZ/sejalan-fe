@@ -1,5 +1,5 @@
 import rekaman from "./katalog-rumah.json";
-import type { ItemKatalogRumah, KondisiRumah, RencanaKpr } from "./tipe";
+import type { ItemKatalogRumah, KondisiRumah, RencanaKpr, RumahTerdekat } from "./tipe";
 
 /** Rekaman jawaban `/rumah/katalog` dari backend. Tampil lebih dulu, lalu diganti jawaban terbaru. */
 export const KATALOG_REKAMAN = rekaman as unknown as ItemKatalogRumah[];
@@ -60,4 +60,9 @@ export function kprDariKatalog(lama: RencanaKpr, x: ItemKatalogRumah, harga: num
     biaya_renovasi: x.estimasi_renovasi_min,
     tenor_bulan: jenis === "cash_bertahap" ? (lama.tenor_bulan ?? 36) : null,
   };
+}
+
+/** Isian rencana rumah dari rumah yang ditemukan agen. Biaya awal dan caranya sudah dihitung backend. */
+export function kprDariRumahTerdekat(lama: RencanaKpr, x: RumahTerdekat): RencanaKpr {
+  return { ...kprDariKatalog(lama, x, x.harga_acuan), jenis: x.skema, biaya_awal: x.biaya_awal };
 }

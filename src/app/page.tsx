@@ -1,7 +1,7 @@
 import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
-import { AdeganKatalog } from "@/komponen/beranda/AdeganKatalog";
 import { AdeganPulang } from "@/komponen/beranda/AdeganPulang";
+import { AdeganRumah } from "@/komponen/beranda/AdeganRumah";
 import { GulirHalus } from "@/komponen/beranda/GulirHalus";
 import { Lanjut } from "@/komponen/beranda/Lanjut";
 import { Ilustrasi, Papan, TepiKertas } from "@/komponen/beranda/bagian";
@@ -18,7 +18,7 @@ export default function Beranda() {
       <GulirHalus />
       <main className="overflow-x-clip">
         <AdeganPulang />
-        <AdeganKatalog />
+        <AdeganRumah />
         <AdeganFitur />
         <AdeganAmplop />
         <AdeganSetuju />

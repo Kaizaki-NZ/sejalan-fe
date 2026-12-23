@@ -3,6 +3,7 @@ import type {
   CekSubsidi,
   HasilAgen,
   HasilKatalogRumah,
+  HasilRumahTerdekat,
   HasilKirim,
   HasilKopilot,
   HasilManual,
@@ -85,6 +86,7 @@ export interface Klien {
   komparasi(id: string): Promise<Komparasi>;
   komparasiSkemaRumah(id: string): Promise<KomparasiSkemaRumah>;
   katalogRumah(filter?: FilterKatalog): Promise<HasilKatalogRumah>;
+  rumahTerdekat(id: string): Promise<HasilRumahTerdekat>;
   ringkasanKeluarga(id: string): Promise<RingkasanKeluarga>;
   subsidi(r: Rencana): Promise<CekSubsidi>;
   vendor(kota: string): Promise<Vendor[]>;
@@ -291,6 +293,7 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
       const qs = q.toString();
       return panggil("GET", `/rumah/katalog${qs ? `?${qs}` : ""}`, undefined, {}, true, true);
     },
+    rumahTerdekat: (id) => panggil("GET", r(id, "/rumah-terdekat")),
     ringkasanKeluarga: (id) => panggil("GET", r(id, "/ringkasan-keluarga")),
     subsidi: (x) => {
       const q = new URLSearchParams({

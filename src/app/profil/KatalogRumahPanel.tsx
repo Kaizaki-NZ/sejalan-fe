@@ -43,7 +43,6 @@ export function KatalogRumahPanel({ wilayah, mati, harga, onPilih }: { wilayah: 
       {terbuka ? (
         <div className="border-t border-garis p-4 md:p-5">
           <DaftarKatalog
-            padat
             wilayahAwal={wilayah}
             mati={mati}
             terpilih={dipakai ? kunciRumah(dipakai) : null}
