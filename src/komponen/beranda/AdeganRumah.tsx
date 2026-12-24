@@ -68,7 +68,7 @@ export function AdeganRumah() {
 
   return (
     // di ponsel naik setinggi ruang tab bar, supaya tepi kertas menutup dasar tanah adegan pertama
-    <section aria-labelledby="judul-rumah" className="relative z-10 -mt-[84px] bg-langit-rumah md:mt-0 motion-reduce:mt-0">
+    <section aria-labelledby="judul-rumah" className="relative z-10 -mt-(--ruang-tab) bg-langit-rumah md:mt-0 diam:mt-0">
       <TepiKertas warna="var(--langit-rumah)" />
       <div className="mx-auto max-w-[1312px] px-5 pt-10 md:px-8 md:pt-20">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-12">

@@ -1,8 +1,33 @@
 @import "tailwindcss";
 
+/*
+ * Beranda tampil diam: pengguna memilih gerak dikurangi, atau layarnya terlalu pendek untuk adegan yang
+ * ditambat, misalnya ponsel mendatar. Batasnya sama dengan `KUERI_DIAM` di `skrip-awal.ts`.
+ */
+@custom-variant diam {
+  @media (prefers-reduced-motion: reduce), (max-height: 30rem) {
+    @slot;
+  }
+}
+@custom-variant gerak {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 30.01rem) {
+    @slot;
+  }
+}
 /* Layar lebar tetapi pendek, misalnya laptop 1366x768. Judul tidak boleh menabrak gambar. */
-@custom-variant pendek (@media (width >= 48rem) and (height <= 63rem) and (min-aspect-ratio: 33/20));
-@custom-variant gelap (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant pendek (@media (width >= 48rem) and (30rem < height <= 63rem) and (min-aspect-ratio: 33/20));
+/* Ponsel mendatar dengan tampilan desktop: langit adegan terlalu pendek, jadi judul diletakkan di atas gambar. */
+@custom-variant mendatar (@media (width >= 48rem) and (max-height: 30rem));
+/* Ponsel mendatar dengan tampilan ponsel: judul dirapatkan supaya tombolnya tidak tertutup tab bar. */
+@custom-variant rapat (@media (width < 48rem) and (max-height: 30rem));
+/* Mode gelap hanya untuk layar. Cetakan selalu memakai warna terang. */
+@custom-variant gelap {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
 
 /* Token warna dari Figma (koleksi "Warna"). Mode terang adalah bawaan. */
 :root,
@@ -61,58 +86,64 @@
   --rumput-depan: #74855a;
   --jalan: #ecd6b4;
   color-scheme: light;
+
+  /* Tab bar ponsel: jaraknya dari dasar layar, dan ruang yang dipakainya (tinggi 68px ditambah 8px di atasnya). */
+  --jarak-bawah: max(8px, env(safe-area-inset-bottom));
+  --ruang-tab: calc(76px + var(--jarak-bawah));
 }
 
 /* Mode gelap: arang hangat, krem, dan aprikot. Tidak memakai ungu. */
-[data-theme="dark"] {
-  --kertas: #191512;
-  --permukaan: #241e1a;
-  --permukaan-2: #302822;
-  --permukaan-atas: #372e27;
-  --merek: #ecd7bf;
-  --merek-pucat: #3d3229;
-  --di-atas-merek: #241a14;
-  --band: #4a2b27;
-  --band-2: #613a34;
-  --di-atas-band: #fbf5ee;
-  --band-redup: #dcc7b8;
-  --aksen: #ffb56b;
-  --di-atas-aksen: #2a1a10;
-  --aksen-pucat: #46321d;
-  --aksen-teks: #ffc68e;
-  --teks: #f6eee5;
-  --teks-redup: #bcad9f;
-  --garis: #41362e;
-  --garis-kuat: #94857a;
-  --aman: #7bcba8;
-  --aman-pucat: #1d3129;
-  --buruk: #f2988a;
-  --buruk-pucat: #42231f;
-  --bayangan: 0 0 0;
-  --adegan-langit: #191512;
-  --adegan-malam: #191512;
-  --adegan-amplop: #c67843;
-  --tinta-adegan: #241510;
-  --langit-rumah: #1d2b2c;
-  --langit-profil: #3d271a;
-  --langit-skenario: #3f241d;
-  --langit-pesan: #212b22;
-  --langit-penawaran: #1f2a31;
-  --langit-persetujuan: #3b2b17;
-  --langit-portal: #43241b;
-  --langit-gabung: #33281f;
-  --langit-keluarga: #38291a;
-  --langit-tersesat: #2b2622;
-  --bukit-jauh: #4d3a32;
-  --bukit-tengah: #4a4b3d;
-  --bukit-senja: #7a4631;
-  --bukit-anggur: #5b3431;
-  --bukit-kunyit: #6f5128;
-  --bukit-bata: #713a30;
-  --rumput: #424a38;
-  --rumput-depan: #343d2e;
-  --jalan: #75675a;
-  color-scheme: dark;
+@media screen {
+  [data-theme="dark"] {
+    --kertas: #191512;
+    --permukaan: #241e1a;
+    --permukaan-2: #302822;
+    --permukaan-atas: #372e27;
+    --merek: #ecd7bf;
+    --merek-pucat: #3d3229;
+    --di-atas-merek: #241a14;
+    --band: #4a2b27;
+    --band-2: #613a34;
+    --di-atas-band: #fbf5ee;
+    --band-redup: #dcc7b8;
+    --aksen: #ffb56b;
+    --di-atas-aksen: #2a1a10;
+    --aksen-pucat: #46321d;
+    --aksen-teks: #ffc68e;
+    --teks: #f6eee5;
+    --teks-redup: #bcad9f;
+    --garis: #41362e;
+    --garis-kuat: #94857a;
+    --aman: #7bcba8;
+    --aman-pucat: #1d3129;
+    --buruk: #f2988a;
+    --buruk-pucat: #42231f;
+    --bayangan: 0 0 0;
+    --adegan-langit: #191512;
+    --adegan-malam: #191512;
+    --adegan-amplop: #c67843;
+    --tinta-adegan: #241510;
+    --langit-rumah: #1d2b2c;
+    --langit-profil: #3d271a;
+    --langit-skenario: #3f241d;
+    --langit-pesan: #212b22;
+    --langit-penawaran: #1f2a31;
+    --langit-persetujuan: #3b2b17;
+    --langit-portal: #43241b;
+    --langit-gabung: #33281f;
+    --langit-keluarga: #38291a;
+    --langit-tersesat: #2b2622;
+    --bukit-jauh: #4d3a32;
+    --bukit-tengah: #4a4b3d;
+    --bukit-senja: #7a4631;
+    --bukit-anggur: #5b3431;
+    --bukit-kunyit: #6f5128;
+    --bukit-bata: #713a30;
+    --rumput: #424a38;
+    --rumput-depan: #343d2e;
+    --jalan: #75675a;
+    color-scheme: dark;
+  }
 }
 
 @theme inline {
@@ -150,6 +181,15 @@
   --radius-kartu: 8px;
   --radius-kontrol: 5px;
   --shadow-kertas: 0 1px 2px rgb(var(--bayangan) / 0.14), 1px 6px 12px -2px rgb(var(--bayangan) / 0.12);
+}
+
+/*
+ * Isian berjajar dua, atau satu kolom bila tidak muat. Batasnya selebar "Rp9.999.999.999",
+ * supaya angka uang tidak pernah terpotong di ponsel atau saat huruf diperbesar.
+ */
+@utility kisi-isian {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(10.25rem, 40%)), 1fr));
 }
 
 /* Skala teks dari gaya teks Figma. */
@@ -219,6 +259,11 @@
     font-size: 1rem;
     line-height: 1.55;
     -webkit-tap-highlight-color: transparent;
+    /* nama tanpa spasi yang sangat panjang turun baris, bukan melebarkan halaman */
+    overflow-wrap: break-word;
+    /* ponsel mendatar: isi tidak masuk ke bawah poni kamera */
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
   }
   :focus-visible {
     outline: 3px solid var(--merek);
@@ -238,10 +283,19 @@
   }
 }
 
-/* Gambar yang berganti per mode. */
-[data-theme="dark"] .hanya-terang,
+/* Gambar yang berganti per mode. Cetakan memakai gambar terang. */
 :root:not([data-theme="dark"]) .hanya-gelap {
   display: none;
+}
+@media screen {
+  [data-theme="dark"] .hanya-terang {
+    display: none;
+  }
+}
+@media print {
+  .hanya-gelap {
+    display: none;
+  }
 }
 
 /*
@@ -310,6 +364,8 @@
 }
 /* Panel samping dari <dialog>. */
 .panel-samping {
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
   transform: translateX(100%);
   transition:
     transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -766,10 +822,40 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
   }
 }
 
-/* Isi yang belum sempat masuk layar tetap ikut tercetak. */
+/* Kontras tinggi Windows menghapus warna latar, jadi pilihan aktif ditandai dengan warna sistem dan garis. */
+@media (forced-colors: active) {
+  [role="tab"][aria-selected="true"],
+  [role="tab"][aria-selected="true"] > * {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+  nav [aria-current="page"],
+  [aria-current="step"] {
+    text-decoration: underline 2px;
+    text-underline-offset: 4px;
+  }
+}
+
+.lembar-cetak {
+  display: none;
+}
 @media print {
+  /* Isi yang belum sempat masuk layar tetap ikut tercetak. */
   [data-muncul] {
     opacity: 1 !important;
     transform: none !important;
+  }
+  /* Selama panel ringkasan terbuka, hanya lembarnya yang tercetak. */
+  body:has(> .lembar-cetak) > :not(.lembar-cetak) {
+    display: none !important;
+  }
+  body > .lembar-cetak {
+    display: block;
+  }
+  html:has(.lembar-cetak),
+  body:has(> .lembar-cetak) {
+    background: none;
+    min-height: 0;
   }
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Check, Mail, Store } from "lucide-react";
+import { Bot, Check, Mail, Store, TriangleAlert } from "lucide-react";
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 import type { Penawaran, PesanVendor, SaluranPesan, SkorTransparansi } from "@/data/tipe";
 import { biayaTambahan, namaBiaya, type BarisThread } from "@/data/turunan";
@@ -24,7 +24,7 @@ function Giliran({ dari, nama, keterangan, children }: { dari: "kami" | "vendor"
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className={`t-kecil flex flex-wrap items-center gap-x-2 text-teks-redup ${kami ? "justify-end" : ""}`}>
-          <span className="font-semibold text-teks">{nama}</span>
+          <span className="min-w-0 font-semibold text-teks">{nama}</span>
           {keterangan}
         </p>
         {children}
@@ -35,7 +35,7 @@ function Giliran({ dari, nama, keterangan, children }: { dari: "kami" | "vendor"
 
 const gayaIsi = "rounded-kartu p-4 whitespace-pre-line wrap-break-word";
 
-export function PesanKeluar({ pesan, proses = false }: { pesan: PesanVendor; proses?: boolean }) {
+export function PesanKeluar({ pesan, proses = false, gagal = false }: { pesan: PesanVendor; proses?: boolean; gagal?: boolean }) {
   const waktu = pesan.dikirim_pada ?? pesan.dibuat;
   return (
     <Giliran
@@ -46,9 +46,9 @@ export function PesanKeluar({ pesan, proses = false }: { pesan: PesanVendor; pro
           <>
             {pesan.saluran === "email_resend" ? <Mail className="size-3.5" aria-label="Lewat email" /> : null}
             {waktu ? <span className="tabular-nums">{jamWib(waktu)}</span> : null}
-            <span className="inline-flex items-center gap-1 text-aman">
-              <Check className="size-3.5" strokeWidth={2.5} aria-hidden />
-              Terkirim
+            <span className={`inline-flex items-center gap-1 ${gagal ? "text-buruk" : "text-aman"}`}>
+              {gagal ? <TriangleAlert className="size-3.5" aria-hidden /> : <Check className="size-3.5" strokeWidth={2.5} aria-hidden />}
+              {gagal ? "Email belum sampai" : "Terkirim"}
             </span>
           </>
         )
@@ -107,7 +107,7 @@ function HasilPeriksa({ penawaran, cek }: { penawaran?: Penawaran; cek: Cek }) {
 }
 
 /** Percakapan per putaran. `cek` hanya berlaku untuk balasan vendor yang terakhir. */
-export function DaftarPercakapan({ acuan, baris, cek, children }: { acuan: Ref<HTMLOListElement>; baris: BarisThread[]; cek: Cek; children?: ReactNode }) {
+export function DaftarPercakapan({ acuan, baris, cek, emailGagal, children }: { acuan: Ref<HTMLOListElement>; baris: BarisThread[]; cek: Cek; emailGagal: (p: PesanVendor) => boolean; children?: ReactNode }) {
   const terakhir = baris.findLast((b) => b.jenis === "masuk")?.id;
   return (
     <ol ref={acuan} aria-label="Percakapan dengan vendor" className="flex flex-col gap-5 *:scroll-mb-28 md:*:scroll-mb-8">
@@ -115,7 +115,7 @@ export function DaftarPercakapan({ acuan, baris, cek, children }: { acuan: Ref<H
         const cekIni = b.id === terakhir ? cek : { memeriksa: false, skor: null };
         return [
           b.putaran !== baris[i - 1]?.putaran ? <BatasPutaran key={`p${b.putaran}`} putaran={b.putaran} /> : null,
-          b.jenis === "keluar" ? <PesanKeluar key={b.id} pesan={b.pesan} /> : <PesanMasuk key={b.id} baris={b} cek={cekIni} />,
+          b.jenis === "keluar" ? <PesanKeluar key={b.id} pesan={b.pesan} gagal={emailGagal(b.pesan)} /> : <PesanMasuk key={b.id} baris={b} cek={cekIni} />,
         ];
       })}
       {children}

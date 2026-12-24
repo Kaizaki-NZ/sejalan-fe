@@ -105,8 +105,8 @@ export function AdeganFitur() {
     <section aria-label={JUDUL} className="relative z-10 bg-adegan-langit">
       <TepiKertas warna="var(--adegan-langit)" />
 
-      <div ref={jalur} className="relative h-[420svh] md:h-[460svh] motion-reduce:hidden">
-        <div ref={bingkai} className="sticky top-0 flex h-svh flex-col overflow-hidden pb-[84px] md:block md:pb-0">
+      <div ref={jalur} className="relative h-[420svh] md:h-[460svh] diam:hidden">
+        <div ref={bingkai} className="sticky top-0 flex h-svh flex-col overflow-hidden pb-(--ruang-tab) md:block md:pb-0">
           <div className="relative z-10 px-5 pt-7 md:px-8 md:pt-[116px]">
             <div className="mx-auto max-w-[1248px]">
               <h2 className="font-bold text-merek md:text-[1.1875rem]">{JUDUL}</h2>
@@ -161,7 +161,7 @@ export function AdeganFitur() {
       </div>
 
       {/* gerak dikurangi: keempat fungsi tampil sekaligus */}
-      <div className="hidden px-5 pt-10 pb-24 motion-reduce:block md:px-8 md:pt-16 md:pb-32">
+      <div className="hidden px-5 pt-10 pb-24 diam:block md:px-8 md:pt-16 md:pb-32">
         <div className="mx-auto max-w-[1248px]">
           <h2 className="t-h1 text-teks">{JUDUL}</h2>
           <ol className="mt-6 grid gap-10 md:mt-10 lg:grid-cols-2 lg:gap-x-7">

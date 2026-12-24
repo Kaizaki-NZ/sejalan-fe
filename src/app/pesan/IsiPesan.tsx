@@ -3,7 +3,8 @@
 import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useAgenOtomatis, useDataRencana, usePantau } from "@/data/rencana";
-import { pesanAktif, setujuBerdua, sudahSampai, susunThread } from "@/data/turunan";
+import type { PesanVendor } from "@/data/tipe";
+import { emailBelumSampai, pesanAktif, setujuBerdua, sudahSampai, susunThread } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { useKabarAgen } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
@@ -26,7 +27,7 @@ export function IsiPesan() {
 }
 
 function Muatan() {
-  const { data, galatAgen, modeNyata, sibuk, infoPortal, emailGagal, skorTransparansi, segarkanDiam } = useDataRencana();
+  const { data, galatAgen, modeNyata, sibuk, infoPortal, emailGagal, skorTransparansi, segarkan } = useDataRencana();
   const { kalimat } = useKabarAgen("tulis");
   const r = data.rencana;
   const pesan = pesanAktif(r);
@@ -40,7 +41,8 @@ function Muatan() {
   const boleh = draf !== undefined || sudahSampai(r, "MENUNGGU_BALASAN") || (sudahSampai(r, "MENYUSUN_PESAN") && setujuBerdua(r, "batas_pesta"));
   const menulis = boleh && r.status === "MENYUSUN_PESAN";
   useAgenOtomatis(menulis || memeriksa);
-  usePantau(menunggu || (modeNyata && r.status !== "TERKUNCI"));
+  // Mode Nyata sudah dipantau oleh PerluRencana
+  usePantau(menunggu && !modeNyata);
 
   const putaran = draf?.putaran ?? pesan?.putaran ?? 1;
   const siapDraf = draf !== undefined && !menulis;
@@ -65,7 +67,9 @@ function Muatan() {
   const saluran = pesan?.saluran ?? "simulasi";
   const lewatEmail = saluran === "email_resend";
   const waktuKirim = pesan?.dikirim_pada;
-  const gagalEmail = menunggu && emailGagal?.pesanId === pesan?.id;
+  // kabar dari pengiriman barusan, atau dari data tersimpan bila halaman dimuat ulang atau dibuka di perangkat pasangan
+  const belumSampai = (p: PesanVendor) => emailGagal?.pesanId === p.id || emailBelumSampai(p, data.dimuat);
+  const gagalEmail = menunggu && pesan !== undefined && belumSampai(pesan);
 
   return (
     <>
@@ -85,7 +89,7 @@ function Muatan() {
         {boleh || thread.length ? (
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:gap-5">
             <Kartu className="min-w-0 lg:flex-1">
-              <DaftarPercakapan acuan={daftar} baris={thread} cek={{ memeriksa: memeriksa && !galatAgen, skor: selesai ? skorTransparansi : null }}>
+              <DaftarPercakapan acuan={daftar} baris={thread} cek={{ memeriksa: memeriksa && !galatAgen, skor: selesai ? skorTransparansi : null }} emailGagal={belumSampai}>
                 {(menulis || siapDraf) && putaran !== thread.at(-1)?.putaran ? <BatasPutaran putaran={putaran} /> : null}
                 {(menulis && !galatAgen) || sibuk === "nego" ? (
                   <Menunggu dari="kami" nama="Agen Sejalan">
@@ -106,7 +110,7 @@ function Muatan() {
               {gagalEmail ? (
                 <p role="alert" className="flex gap-3 rounded-kontrol bg-buruk-pucat p-3.5">
                   <TriangleAlert className="mt-0.5 size-5 shrink-0 text-buruk" aria-hidden />
-                  Email belum sampai ke vendor karena server gagal mengirimnya. Vendor masih bisa membalas lewat portal vendor.
+                  Email belum sampai ke vendor karena server gagal mengirimnya. Buat kode portal vendor di halaman ini, lalu kirim tautannya ke vendor sendiri.
                 </p>
               ) : null}
             </Kartu>
@@ -116,11 +120,11 @@ function Muatan() {
                 {galatAgen && (menulis || memeriksa) ? <AgenGagal /> : <KartuTahap putaran={putaran} tahap={tahap} />}
                 {selesai ? <KartuLanjut pesan={pesan} penawaranId={balasan?.penawaran?.id} /> : null}
                 {menunggu ? (
-                  <Tombol jenis="garis" penuh onClick={() => void segarkanDiam()}>
-                    Cek balasan sekarang
+                  <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void segarkan()}>
+                    {sibuk === "segarkan" ? "Mengecek..." : "Cek balasan sekarang"}
                   </Tombol>
                 ) : null}
-                {menunggu || (infoPortal && saluran === "portal_vendor") ? <KartuPortal /> : null}
+                {menunggu || (infoPortal && saluran === "portal_vendor") ? <KartuPortal pernahDibuat={saluran === "portal_vendor"} /> : null}
               </div>
             ) : null}
           </div>

@@ -37,6 +37,12 @@ export function buatKlienContoh(jeda = 900): Klien {
   };
   const setujuBerdua = (objek: Persetujuan["objek"], objekId?: string) =>
     ["calon_a", "calon_b"].every((p) => r.persetujuan.some((s) => s.pihak_id === p && s.versi === r.versi && s.objek === objek && (!objekId || s.objek_id === objekId)));
+  /** Kunci hanya sah bila keduanya memilih pilihan akhir yang sama. */
+  const pilihanAkhirSama = () => {
+    const pilihan = (p: string) => r.persetujuan.filter((s) => s.pihak_id === p && s.versi === r.versi && s.objek === "rencana_akhir" && s.keputusan === "setuju").map((s) => s.objek_id);
+    const b = pilihan("calon_b");
+    return pilihan("calon_a").some((id) => b.includes(id));
+  };
   const belum = () => new GalatApi("BELUM_DISETUJUI", "Kedua calon pengantin wajib setuju dulu.", 409);
 
   // banyak langkah agen yang sudah tercatat pada akhir tiap status
@@ -127,7 +133,7 @@ export function buatKlienContoh(jeda = 900): Klien {
       if (isi.objek === "batas_pesta" && r.status === "MENUNGGU_BATAS" && setujuBerdua("batas_pesta")) r.status = "MENYUSUN_PESAN";
     },
     async kunci() {
-      if (!setujuBerdua("rencana_akhir")) throw belum();
+      if (!pilihanAkhirSama()) throw belum();
       r.status = "TERKUNCI";
     },
     async bukaVersiBaru() {
@@ -136,6 +142,7 @@ export function buatKlienContoh(jeda = 900): Klien {
       r.versi = versi;
     },
     aturUlang: async () => mulai(),
+    hapusRencana: tetap,
     jalankanAgen,
     jalankanAgenStream: async () => jalankanAgen(),
     tanyaKopilot: tetap,

@@ -7,7 +7,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { Logo, LogoTanda } from "@/komponen/ui/Logo";
 import { SakelarTema } from "./SakelarTema";
 import { MENU, aktif } from "./menu";
-import { SIAPKAN, sedangLanjut } from "./skrip-awal";
+import { KUERI_DIAM, SIAPKAN, sedangLanjut } from "./skrip-awal";
 
 /** Letak logo di layar, supaya intro beranda bisa menaruhnya di tengah lebih dulu. */
 const LETAK_LOGO = { "--y": "58px" } as CSSProperties;
@@ -27,7 +27,7 @@ const JEDA = 8;
  */
 function titikKapsul() {
   const pembuka = document.querySelector("[data-navbar-menyatu]");
-  if (!pembuka || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return JEDA;
+  if (!pembuka || window.matchMedia(KUERI_DIAM).matches) return JEDA;
   return Math.max(JEDA, pembuka.getBoundingClientRect().bottom + window.scrollY - window.innerHeight);
 }
 
@@ -59,7 +59,7 @@ export function Navbar() {
   }, [pathname]);
 
   return (
-    <header data-kapsul={kapsul} style={{ viewTransitionName: "kepala-situs" }} className="pointer-events-none fixed inset-x-7 top-6 z-50 hidden justify-center md:flex lg:inset-x-8">
+    <header data-kapsul={kapsul} style={{ viewTransitionName: "kepala-situs" }} className="pointer-events-none fixed inset-x-7 top-6 z-50 hidden justify-center pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex lg:inset-x-8 print:hidden">
       <div className="pointer-events-auto relative grid h-[68px] w-full max-w-[1248px] grid-cols-[1fr_auto_1fr] items-center gap-2">
         <motion.span
           aria-hidden

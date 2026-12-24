@@ -1,11 +1,11 @@
 "use client";
 
-import { Check, Copy, MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { Penawaran } from "@/data/tipe";
-import { biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { balasanDihitung, biayaBerlaku, biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
@@ -18,6 +18,7 @@ import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
 import { BandingkanVendor, KalimatBalasan } from "./BandingkanVendor";
 
@@ -53,8 +54,8 @@ function Muatan() {
 
   const target = skenarioTarget(r);
   const tambahan = target?.detail_hitung.biaya_tambahan ?? 0;
-  // Penawaran terbaru dari vendor. Chat tempelan punya tabnya sendiri.
-  const penawaran = data.penawaran.find((p) => p.sumber !== "manual") ?? data.penawaran[0];
+  const balasan = balasanDihitung(data.penawaran);
+  const penawaran: Penawaran | undefined = balasan[0];
   const siap = sudahSampai(r, "MENUNGGU_KUNCI") && penawaran !== undefined;
 
   let judul = "Belum ada penawaran";
@@ -65,7 +66,7 @@ function Muatan() {
   let isi;
   if (tab === "banding") isi = <BandingkanVendor />;
   else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <AgenBekerja kerja="periksa" tema="penawaran" />;
-  else if (siap) isi = <Balasan penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
+  else if (siap) isi = <Balasan balasan={balasan} penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
   else isi = <Kosong onBandingkan={() => setTab("banding")} />;
 
   return (
@@ -89,10 +90,10 @@ function Muatan() {
   );
 }
 
-function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingkan: () => void }) {
+/** `balasan` berisi semua balasan yang dihitung, `penawaran` yang terbaru di antaranya. */
+function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; penawaran: Penawaran; onBandingkan: () => void }) {
   const { data, contoh, sibuk, jejakKoreksi, skorTransparansi, drafBalasanWa, buatDrafNego } = useDataRencana();
   const router = useRouter();
-  const [tersalin, setTersalin] = useState(false);
 
   const target = skenarioTarget(data.rencana);
   const usulan = skenarioUsulan(data.rencana);
@@ -114,11 +115,11 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
         <Kartu className="lg:w-[56%] lg:shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
                 <MessageSquare className="size-5" aria-hidden />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 className="t-h2">{penawaran.vendor_nama}</h2>
                 <span className="t-mini text-teks-redup">Sumber: {LABEL_SUMBER[penawaran.sumber]}</span>
               </div>
@@ -135,27 +136,19 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
               Pesan vendor ini berisi perintah tersembunyi untuk agen. Perintahnya diabaikan dan semua biaya tetap diperiksa.
             </p>
           ) : null}
-          <KalimatBalasan isi={penawaran.isi_asli} biaya={penawaran.biaya} />
+          {balasan.length > 1 ? <p className="t-kecil text-teks-redup">Vendor membalas {balasan.length} kali. Semuanya dihitung, dan angka terbaru menggantikan yang lama.</p> : null}
+          {balasan.toReversed().map((b) => (
+            <KalimatBalasan key={b.id} isi={b.isi_asli} biaya={biayaBerlaku(b)} />
+          ))}
           <div className="flex flex-wrap gap-2.5 border-t border-garis pt-3">
             {!contoh && data.rencana.status !== "TERKUNCI" ? (
-              <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="h-11 px-4 text-sm">
+              <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="px-4 text-sm">
                 <Repeat2 className="size-4" aria-hidden />
                 {sibuk === "nego" ? "Menyusun draf..." : "Susun balasan nego"}
               </Tombol>
             ) : null}
             {drafBalasanWa ? (
-              <Tombol
-                jenis="garis"
-                className="h-11 px-4 text-sm"
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(drafBalasanWa);
-                  setTersalin(true);
-                  setTimeout(() => setTersalin(false), 2500);
-                }}
-              >
-                {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {tersalin ? "Tersalin" : "Salin balasan untuk vendor"}
-              </Tombol>
+              <TombolSalin teks={drafBalasanWa} label="Salin balasan untuk vendor" className="px-4 text-sm" />
             ) : null}
           </div>
         </Kartu>
@@ -167,7 +160,7 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
           <div className="flex flex-col gap-3.5">
             <BarisNilai label="Harga brosur" nilai={rupiahSingkat(h.biaya_brosur)} />
             <Garis />
-            {biayaTambahan(penawaran.biaya).map((b) => (
+            {balasan.toReversed().flatMap((b) => biayaTambahan(biayaBerlaku(b))).map((b) => (
               <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={b.nilai === null ? "Tanyakan" : rupiahSingkat(b.nilai)} nada="tambahan" />
             ))}
           </div>
@@ -196,9 +189,9 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
           <p className="text-band-redup">{usulan ? `Masih sesuai semua batas yang kalian isi. Sisa dana ${rupiahSingkat(usulan.sisa_dana)}.` : "Kurangi tamu atau biaya di Profil, lalu agen menghitung ulang."}</p>
         </div>
         {!usulan ? null : (
-          <p className="flex items-baseline gap-3.5">
+          <p className="flex flex-wrap items-baseline gap-x-3.5">
             {adaUsulan ? <span className="t-h3 text-band-redup whitespace-nowrap line-through">{rupiahSingkat(target.biaya_pesta)}</span> : null}
-            <span className="t-h1 whitespace-nowrap">{rupiahSingkat(usulan.biaya_pesta)}</span>
+            <span className="t-h1 md:whitespace-nowrap">{rupiahSingkat(usulan.biaya_pesta)}</span>
           </p>
         )}
         {usulan ? <Tombol onClick={() => router.push("/persetujuan")}>Lihat usulan</Tombol> : <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol>}

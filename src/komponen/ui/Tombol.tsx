@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useLayoutEffect, useRef } from "react";
+import { selamatkanFokus } from "@/lib/fokus";
 
 type Jenis = "utama" | "merek" | "garis" | "band";
 
@@ -12,8 +15,8 @@ const gaya: Record<Jenis, string> = {
 
 function kelas(jenis: Jenis, penuh?: boolean, tambahan = "") {
   return [
-    "inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap",
-    "transition-[filter,background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-3xl px-[min(1.5rem,6.2vw)] py-2 text-center text-base leading-snug font-semibold wrap-anywhere [&>svg]:shrink-0",
+    "transition-[filter,background-color,transform] duration-150 active:scale-[0.97] aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100",
     gaya[jenis],
     penuh ? "w-full" : "",
     tambahan,
@@ -30,9 +33,20 @@ export function TautanTombol({ href, jenis = "utama", penuh, children, className
   );
 }
 
-export function Tombol({ jenis = "utama", penuh, children, className, ...sisa }: Umum & Omit<ComponentProps<"button">, "children">) {
+/**
+ * Tombol mati memakai `aria-disabled`, bukan `disabled`. Tombol `disabled` kehilangan fokus keyboard,
+ * padahal hampir semua tombol di sini mati sebentar tepat setelah ditekan.
+ */
+export function Tombol({ jenis = "utama", penuh, children, className, disabled, onClick, ...sisa }: Umum & Omit<ComponentProps<"button">, "children" | "ref" | "type">) {
+  const acuan = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const el = acuan.current;
+    return () => {
+      if (el && el === document.activeElement) selamatkanFokus(el);
+    };
+  }, []);
   return (
-    <button type="button" className={kelas(jenis, penuh, className)} {...sisa}>
+    <button ref={acuan} type="button" className={kelas(jenis, penuh, className)} aria-disabled={disabled || undefined} onClick={disabled ? undefined : onClick} {...sisa}>
       {children}
     </button>
   );

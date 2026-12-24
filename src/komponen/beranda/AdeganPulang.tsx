@@ -52,10 +52,10 @@ export function AdeganPulang() {
 
   return (
     <section data-navbar-menyatu className="relative z-0 bg-adegan-langit">
-      <div ref={jalur} className="relative h-[260svh] md:h-[280svh] motion-reduce:h-auto md:motion-reduce:h-auto">
-        <div ref={bingkai} className="sticky top-0 flex h-svh flex-col overflow-hidden pb-[84px] md:block md:pb-0 motion-reduce:static motion-reduce:h-auto motion-reduce:pb-0">
+      <div ref={jalur} className="relative h-[260svh] md:h-[280svh] diam:h-auto md:diam:h-auto">
+        <div ref={bingkai} className="sticky top-0 flex h-svh flex-col overflow-hidden pb-(--ruang-tab) md:block md:pb-0 diam:static diam:h-auto diam:pb-0 mendatar:flex mendatar:flex-col-reverse">
           {/* ponsel: judul di atas, adegan di ruang yang tersisa */}
-          <div className="flex flex-col gap-5 px-5 pt-6 pb-2 md:hidden">
+          <div className="flex flex-col gap-5 px-5 pt-6 pb-2 md:hidden rapat:gap-2 rapat:pt-2">
             <div className="flex items-center justify-between">
               <span className="intro-logo inline-flex items-center gap-2.5 [--besar:2.2] [--geser-tanda:45px] [--x:20px] [--y:46px]">
                 <LogoTanda className="intro-tanda size-9" />
@@ -66,8 +66,8 @@ export function AdeganPulang() {
               </span>
             </div>
             <div>
-              <JudulBerubah awal={TANYA} akhir={JUDUL} kelasBaris="hidden" className="t-display text-teks" />
-              <p className="intro-susul mt-3 text-teks-redup [--tunda:2s]">{PENGANTAR}</p>
+              <JudulBerubah awal={TANYA} akhir={JUDUL} kelasBaris="hidden" className="t-display text-teks rapat:text-[2rem]" />
+              <p className="intro-susul mt-3 text-teks-redup [--tunda:2s] rapat:mt-1.5">{PENGANTAR}</p>
             </div>
             <div className="intro-susul [--tunda:2.1s]">
               <TautanTombol href="/profil" jenis="merek">
@@ -76,12 +76,12 @@ export function AdeganPulang() {
             </div>
           </div>
 
-          <div className="bingkai-adegan relative min-h-0 flex-1 overflow-hidden md:absolute md:inset-0 motion-reduce:h-[440px] motion-reduce:flex-none md:motion-reduce:relative md:motion-reduce:inset-auto md:motion-reduce:aspect-[1536/864] md:motion-reduce:h-auto md:motion-reduce:min-h-[600px]">
+          <div className="bingkai-adegan relative min-h-0 flex-1 overflow-hidden md:absolute md:inset-0 diam:h-[440px] diam:flex-none md:diam:relative md:diam:inset-auto md:diam:aspect-[1536/864] md:diam:h-auto md:diam:min-h-[600px] mendatar:min-h-0">
             <Panggung />
           </div>
 
           {/* desktop: judul di langit, di bawah navbar */}
-          <div className="relative z-10 hidden md:block md:motion-reduce:absolute md:motion-reduce:inset-x-0 md:motion-reduce:top-0">
+          <div className="relative z-10 hidden md:block md:diam:absolute md:diam:inset-x-0 md:diam:top-0 mendatar:relative mendatar:pb-4">
             <div className="px-8 pt-6">
               <RuangNavbar />
             </div>
@@ -138,8 +138,8 @@ function Panggung() {
 
       {/* di layar pendek label tenda turun ke atap supaya tidak menyentuh judul */}
       {[
-        { y: 36.2, tampil: "xl:motion-safe:block pendek:hidden" },
-        { y: 46, tampil: "xl:pendek:motion-safe:block" },
+        { y: 36.2, tampil: "xl:gerak:block pendek:hidden" },
+        { y: 46, tampil: "xl:pendek:gerak:block" },
       ].map((l) => (
         <TitikLabel key={l.y} x={21.6} y={l.y} className={`hidden ${l.tampil}`}>
           <div className="intro-susul [--tunda:1.9s]">
@@ -147,7 +147,7 @@ function Panggung() {
           </div>
         </TitikLabel>
       ))}
-      <TitikLabel x={79} y={45} className="hidden xl:block xl:motion-reduce:hidden">
+      <TitikLabel x={79} y={45} className="hidden xl:block xl:diam:hidden">
         <div className="intro-susul [--tunda:2s]">
           <LabelKertas label="Sisa dana setelah pesta" nilai={rupiahSingkat(PILIHAN_PESTA[0].sisa)} kecil />
         </div>

@@ -55,11 +55,6 @@ export type BuatRencanaBaru = {
   nama_calon_a?: string;
   nama_calon_b?: string;
 };
-export type OpsiKirimPesan = {
-  saluran?: SaluranPesan;
-  email_tujuan?: string;
-  vendor_nama_bebas?: string;
-};
 export type FilterKatalog = {
   kota_kab?: string;
   kondisi?: KondisiRumah;
@@ -98,7 +93,8 @@ export interface Klien {
     id: string,
     isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string },
   ): Promise<{ putaran: number }>;
-  kirimPesan(pesanId: string, opsi?: OpsiKirimPesan): Promise<HasilKirim | undefined>;
+  /** Penerima dan salurannya diambil backend dari draf yang disetujui. */
+  kirimPesan(pesanId: string): Promise<HasilKirim | undefined>;
   /** false bila server belum bisa mengirim email sungguhan. */
   emailAktif(): Promise<boolean>;
   buatKodePortalVendor(id: string): Promise<InfoPortalVendor>;
@@ -110,6 +106,8 @@ export interface Klien {
   kunci(id: string, versi: number): Promise<unknown>;
   bukaVersiBaru(id: string): Promise<unknown>;
   aturUlang(id: string): Promise<unknown>;
+  /** Hapus permanen beserta isinya. Hanya pembuat rencana. */
+  hapusRencana(id: string): Promise<unknown>;
   jalankanAgen(id: string): Promise<HasilAgen>;
   jalankanAgenStream(id: string, onAcara?: (a: AcaraStreamAgen) => void): Promise<HasilAgen>;
   tanyaKopilot(id: string, pertanyaan: string, opsi?: { sebagai_pihak_id?: string | null; nada_negosiasi?: NadaNegosiasi }): Promise<HasilKopilot>;
@@ -126,6 +124,10 @@ export interface Klien {
 /** next.config.ts meneruskan alamat ini ke backend, jadi browser tidak terkena batasan CORS. */
 const PANGKAL = "/api-sejalan";
 const BATAS_WAKTU_MS = 90_000;
+
+/** Permintaan ke agen sudah berangkat tetapi jawabannya tidak lengkap. Agen bisa jadi tetap selesai di server. */
+export const KODE_TERPUTUS = "SAMBUNGAN_TERPUTUS";
+const terputus = () => new GalatApi(KODE_TERPUTUS, "Sambungan terputus saat agen bekerja.");
 
 export type Sesi = { token: () => Promise<string>; segarkan: () => Promise<string> };
 
@@ -245,20 +247,24 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
         signal: AbortSignal.timeout(BATAS_WAKTU_MS),
       });
     } catch {
-      return panggil<T>("POST", fallbackJalur, isi);
+      // permintaan bisa sudah sampai di server, jadi tidak dikirim ulang otomatis
+      throw terputus();
     }
     if (res.status === 401 && ulang) return panggilStream<T>(jalur, isi, fallbackJalur, onAcara, false);
     const tipe = res.headers.get("content-type") ?? "";
     if (!res.ok || !tipe.includes("text/event-stream")) {
-      const j = (await res.json().catch(() => null)) as { ok?: boolean; kode?: string; pesan?: string } | null;
-      if (j && j.ok === false) {
-        throw new GalatApi(j.kode ?? "KESALAHAN_SERVER", j.pesan ?? "Agen sedang bermasalah.", res.status);
-      }
-      return panggil<T>("POST", fallbackJalur, isi);
+      const j = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; kode?: string; pesan?: string } | null;
+      if (j?.ok) return j.data as T;
+      if (j) throw new GalatApi(j.kode ?? "KESALAHAN_SERVER", j.pesan ?? "Agen sedang bermasalah.", res.status);
+      // alamat stream tidak dikenal berarti agen pasti belum berjalan, jadi aman memakai jalur biasa
+      if (res.status === 404 || res.status === 405) return panggil<T>("POST", fallbackJalur, isi);
+      throw terputus();
     }
-    const selesai = await bacaStreamSse<T>(res, onAcara);
-    if (selesai !== null) return selesai;
-    return panggil<T>("POST", fallbackJalur, isi);
+    const selesai = await bacaStreamSse<T>(res, onAcara).catch((e: unknown) => {
+      throw e instanceof GalatApi ? e : terputus();
+    });
+    if (selesai === null) throw terputus();
+    return selesai;
   }
 
   const r = (id: string, akhir = "") => `/rencana/${id}${akhir}`;
@@ -307,8 +313,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     buatPesan: (id, isi) => panggil("POST", r(id, "/pesan"), isi),
     buatDrafNego: (id, isi = {}) => panggil("POST", r(id, "/pesan/nego"), isi),
     // satu kunci per pesan: menekan dua kali atau memuat ulang halaman tidak mengirim dua kali
-    kirimPesan: (pesanId, opsi) =>
-      panggil("POST", `/pesan/${pesanId}/kirim`, opsi, { "Idempotency-Key": `kirim-${pesanId}` }),
+    kirimPesan: (pesanId) =>
+      panggil("POST", `/pesan/${pesanId}/kirim`, undefined, { "Idempotency-Key": `kirim-${pesanId}` }),
     emailAktif: async () =>
       Boolean((await panggil<{ email_resend?: { aktif?: boolean } }>("GET", "/kesehatan", undefined, {}, true, true)).email_resend?.aktif),
     buatKodePortalVendor: (id) => panggil("POST", r(id, "/portal-vendor/kode"), {}),
@@ -321,6 +327,7 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     kunci: (id, versi) => panggil("POST", r(id, "/kunci"), { versi }),
     bukaVersiBaru: (id) => panggil("POST", r(id, "/buka-versi-baru"), {}),
     aturUlang: (id) => panggil("POST", r(id, "/atur-ulang"), {}),
+    hapusRencana: (id) => panggil("DELETE", r(id)),
     jalankanAgen: (id) => panggil("POST", r(id, "/agen/jalankan"), {}),
     jalankanAgenStream: (id, onAcara) => panggilStream(r(id, "/agen/stream"), {}, r(id, "/agen/jalankan"), onAcara),
     tanyaKopilot: (id, pertanyaan, opsi) => panggil("POST", r(id, "/agen/tanya"), { pertanyaan, ...opsi }),

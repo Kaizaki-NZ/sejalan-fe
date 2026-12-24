@@ -1,6 +1,7 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
+import { pasangTema } from "./skrip-awal";
 
 /** Gambar versi tema tujuan yang akan terlihat di layar. Diunduh dulu supaya tidak muncul terlambat. */
 function siapkanGambar(tema: "dark" | "light") {
@@ -18,7 +19,7 @@ function siapkanGambar(tema: "dark" | "light") {
 async function ganti() {
   const html = document.documentElement;
   const baru = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  const pasang = () => html.setAttribute("data-theme", baru);
+  const pasang = () => pasangTema(baru);
   try {
     localStorage.setItem("tema", baru);
   } catch {}

@@ -108,6 +108,8 @@ export type PesanVendor = {
   saluran?: SaluranPesan;
   email_tujuan?: string | null;
   vendor_nama_bebas?: string | null;
+  /** Nomor dari layanan email. null berarti layanan email tidak pernah menerima pesannya. */
+  email_message_id?: string | null;
   dibuat?: string;
   dikirim_pada?: string | null;
 };
@@ -137,12 +139,22 @@ export type RingkasanDaftarRencana = {
   dibuat?: string;
 };
 
-export type Biaya = { id: string; jenis: string; nilai: number | null; kutipan: string; perlu_ditanyakan: boolean };
+export type Biaya = {
+  id: string;
+  jenis: string;
+  nilai: number | null;
+  kutipan: string;
+  perlu_ditanyakan: boolean;
+  /** true bila vendor mengganti angka ini di balasan yang lebih baru. */
+  digantikan?: boolean;
+};
 
 /** Jawaban POST /pesan/:id/kirim. `email` hanya terisi untuk saluran email. */
 export type HasilKirim = {
   status?: string;
   email?: { terkirim: boolean; alasan?: string } | null;
+  /** true bila kode portal yang aktif dibuat untuk vendor lain. */
+  perlu_kode_portal_baru?: boolean;
 };
 
 export type Penawaran = {
@@ -155,6 +167,8 @@ export type Penawaran = {
   sumber: "simulasi" | "manual" | "portal_vendor" | "email_resend";
   isi_asli: string;
   biaya: Biaya[];
+  /** true bila balasan ini masuk hitungan biaya sebenarnya. Kosong di data contoh. */
+  dihitung?: boolean;
 };
 
 export type Vendor = { id: string; nama: string; kategori: Kategori };
@@ -419,6 +433,7 @@ export type UndanganPasangan = {
   kode: string;
   jalur_gabung: string;
   catatan: string;
+  berlaku_sampai?: string;
 };
 
 export type TautanKeluarga = {
@@ -433,7 +448,7 @@ export type InfoPortalVendor = {
   rencana_id: string;
   kode_portal: string;
   jalur_portal: string;
-  email_resend?: { aktif: boolean; pengirim: string; domain_balas: string | null };
+  email_resend?: { aktif: boolean };
 };
 
 export type RuangPortalVendor = {
@@ -441,6 +456,10 @@ export type RuangPortalVendor = {
   kota_kab: string;
   target_tamu: number;
   nama_pasangan: string;
+  /** true hanya untuk rencana contoh. Vendor sungguhan tidak melihat alat uji. */
+  mode_demo?: boolean;
+  /** Vendor yang dituju pasangan. Bila terisi, nama vendor tidak perlu diketik. */
+  vendor_nama?: string | null;
   status: StatusRencana;
   pesan: {
     id: string;

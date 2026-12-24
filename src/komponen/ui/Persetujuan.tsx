@@ -1,8 +1,6 @@
 "use client";
 
 import { ChevronsRight, RefreshCw } from "lucide-react";
-import { useEffect } from "react";
-import type { OpsiKirimPesan } from "@/data/klien";
 import { useDataRencana } from "@/data/rencana";
 import type { Calon, Objek } from "@/data/tipe";
 import { pihakDenganPeran, setujuBerdua, sudahSetuju } from "@/data/turunan";
@@ -24,7 +22,7 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
           <li key={p} className="flex items-center gap-3">
             <Avatar inisial={pihak.nama.charAt(0)} peran={p} />
             <div className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{pihak.nama}</span>
+              <span className="block leading-snug font-semibold wrap-anywhere">{pihak.nama}</span>
               {modeNyata ? (
                 <span className="t-mini block text-teks-redup">
                   {pihak.terhubung_perangkat ? "Perangkat terhubung" : "Belum bergabung"}
@@ -44,28 +42,19 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
 /**
  * Tombol persetujuan untuk peran yang sedang dipakai.
  * - Mode contoh: setelah satu calon setuju, tombol berubah menjadi ajakan berpindah peran.
- * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan menyegarkan status otomatis tiap 4 detik.
+ * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan statusnya disegarkan otomatis oleh PerluRencana.
  */
-export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false, opsiKirim }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean; opsiKirim?: OpsiKirimPesan }) {
-  const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkanDiam } = useDataRencana();
+export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean }) {
+  const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkan } = useDataRencana();
   const r = data.rencana;
   const sudahSemua = setujuBerdua(r, objek, objekId);
   const sayaSudah = sudahSetuju(r, peran, objek, objekId);
-  const menungguPasanganNyata = modeNyata && sayaSudah && !sudahSemua;
-
-  useEffect(() => {
-    if (!menungguPasanganNyata) return;
-    const id = setInterval(() => {
-      void segarkanDiam();
-    }, 4000);
-    return () => clearInterval(id);
-  }, [menungguPasanganNyata, segarkanDiam]);
 
   if (sudahSemua) return null;
 
   if (!sayaSudah) {
     return (
-      <Tombol penuh={penuh} disabled={mati || sibuk !== null} onClick={() => void setujui(objek, objekId, opsiKirim)}>
+      <Tombol penuh={penuh} disabled={mati || sibuk !== null} onClick={() => void setujui(objek, objekId)}>
         {sibuk === "setujui" ? "Menyimpan..." : `${kata} sebagai ${pihakDenganPeran(r, peran).nama}`}
       </Tombol>
     );
@@ -76,7 +65,7 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false,
 
   if (modeNyata) {
     return (
-      <Tombol jenis="garis" penuh={penuh} disabled={sibuk !== null} onClick={() => void segarkanDiam()}>
+      <Tombol jenis="garis" penuh={penuh} disabled={sibuk !== null} onClick={() => void segarkan()}>
         <RefreshCw className="size-4" aria-hidden />
         Menunggu {namaLain} · Segarkan
       </Tombol>
@@ -99,7 +88,7 @@ export function useBisaSkip(objek: Objek, objekId: string | null = null) {
 export const CATATAN_SKIP = "Sedang mencoba? Skip mencatat persetujuan untuk kalian berdua.";
 
 /** Untuk demo satu perangkat: mencatat persetujuan kedua calon sekaligus, lalu melanjutkan seperti biasa. */
-export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, opsiKirim, sesudah }: { objek: Objek; objekId?: string | null; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; opsiKirim?: OpsiKirimPesan; sesudah?: () => void }) {
+export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, sesudah }: { objek: Objek; objekId?: string | null; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; sesudah?: () => void }) {
   const { sibuk, lewatiPersetujuan } = useDataRencana();
   if (!useBisaSkip(objek, objekId)) return null;
   return (
@@ -108,7 +97,7 @@ export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati
       penuh={penuh}
       disabled={mati || sibuk !== null}
       onClick={async () => {
-        if (await lewatiPersetujuan(objek, objekId, opsiKirim)) sesudah?.();
+        if (await lewatiPersetujuan(objek, objekId)) sesudah?.();
       }}
     >
       {sibuk === "lewati" ? "Menyimpan..." : "Skip"}

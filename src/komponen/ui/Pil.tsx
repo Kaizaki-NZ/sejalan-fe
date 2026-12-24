@@ -12,18 +12,18 @@ const gaya: Record<Nada, string> = {
 };
 
 const ikon: Record<Nada, ReactNode> = {
-  aman: <Check className="size-[15px]" strokeWidth={2.5} aria-hidden />,
-  terbaik: <Star className="size-[15px] fill-current" aria-hidden />,
-  perhatian: <Clock className="size-[15px]" strokeWidth={2.25} aria-hidden />,
-  buruk: <TriangleAlert className="size-[15px]" strokeWidth={2.25} aria-hidden />,
+  aman: <Check className="size-[15px] shrink-0" strokeWidth={2.5} aria-hidden />,
+  terbaik: <Star className="size-[15px] shrink-0 fill-current" aria-hidden />,
+  perhatian: <Clock className="size-[15px] shrink-0" strokeWidth={2.25} aria-hidden />,
+  buruk: <TriangleAlert className="size-[15px] shrink-0" strokeWidth={2.25} aria-hidden />,
   merek: null,
 };
 
 export function Pil({ nada, children }: { nada: Nada; children: ReactNode }) {
   return (
-    <span className={`t-kecil inline-flex h-[30px] shrink-0 items-center gap-1.5 rounded-full px-3 font-semibold ${gaya[nada]}`}>
+    <span className={`t-kecil inline-flex min-h-[30px] max-w-full shrink-0 items-center gap-1.5 rounded-[15px] px-3 py-1 font-semibold ${gaya[nada]}`}>
       {ikon[nada]}
-      {children}
+      <span className="min-w-0 wrap-anywhere">{children}</span>
     </span>
   );
 }

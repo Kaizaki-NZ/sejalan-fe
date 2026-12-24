@@ -5,7 +5,7 @@ import { Muncul } from "./Muncul";
 /** Kartu isi halaman. Naik dan muncul sekali saat masuk layar; `tunda` (detik) untuk kartu yang berjajar. */
 export function Kartu({ children, className = "", judul, tunda }: { children: ReactNode; className?: string; judul?: string; tunda?: number }) {
   return (
-    <Muncul sebagai="section" tunda={tunda} className={`flex flex-col gap-4 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:gap-5 md:p-7 ${className}`}>
+    <Muncul sebagai="section" tunda={tunda} className={`flex min-w-0 flex-col gap-4 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:gap-5 md:p-7 ${className}`}>
       {judul ? <h2 className="t-h2">{judul}</h2> : null}
       {children}
     </Muncul>
@@ -15,8 +15,8 @@ export function Kartu({ children, className = "", judul, tunda }: { children: Re
 export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" | "buruk" }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className={nada === "tambahan" ? "text-teks" : "text-teks-redup"}>{label}</span>
-      <span className={`font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : nada === "buruk" ? "text-buruk" : "text-teks"}`}>{nilai}</span>
+      <span className={`min-w-0 wrap-anywhere ${nada === "tambahan" ? "text-teks" : "text-teks-redup"}`}>{label}</span>
+      <span className={`text-right font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : nada === "buruk" ? "text-buruk" : "text-teks"}`}>{nilai}</span>
     </div>
   );
 }

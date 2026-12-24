@@ -1,4 +1,4 @@
-import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -30,12 +30,35 @@ export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: str
 export const setujuBerdua = (r: Rencana, objek: Objek, objekId: string | null = null) =>
   sudahSetuju(r, "calon_a", objek, objekId) && sudahSetuju(r, "calon_b", objek, objekId);
 
+/** Kalimat untuk pembaca layar setelah satu persetujuan tersimpan. */
+export function kabarSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: string | null = null): string {
+  if (setujuBerdua(r, objek, objekId)) return "Persetujuan tersimpan. Kalian berdua sudah setuju.";
+  return `Persetujuan ${pihakDenganPeran(r, peran).nama} tersimpan. Menunggu ${pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a").nama}.`;
+}
+
 /** Draf pesan keluar yang masih berlaku, atau pesan keluar terakhir yang sudah terkirim. */
 export function pesanAktif(r: Rencana): PesanVendor | undefined {
   const keluar = r.pesan_vendor.filter((p) => p.arah !== "masuk");
   const cocok = keluar.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
   return cocok.at(-1) ?? keluar.filter((p) => p.status === "terkirim").at(-1);
 }
+
+/** Beri waktu server mencatat nomor emailnya sebelum menganggap pengirimannya gagal. */
+const JEDA_CATAT_EMAIL_MS = 30_000;
+
+/** Pesan tercatat terkirim, tetapi layanan email tidak pernah menerimanya. `dimuat` adalah waktu data ini diambil. */
+export const emailBelumSampai = (p: PesanVendor, dimuat: number): boolean =>
+  p.arah !== "masuk" &&
+  p.saluran === "email_resend" &&
+  p.status === "terkirim" &&
+  p.email_message_id === null &&
+  (!p.dikirim_pada || dimuat - Date.parse(p.dikirim_pada) > JEDA_CATAT_EMAIL_MS);
+
+/** Nama vendor yang dituju pasangan di pesan terakhirnya. */
+export const vendorDituju = (r: RuangPortalVendor): string | null => r.vendor_nama ?? r.pesan.findLast((p) => p.arah !== "masuk")?.vendor_nama_bebas ?? null;
+
+/** Angka dana dan rumah sudah diisi, jadi agen punya bahan untuk menghitung. */
+export const isianLengkap = (r: Rencana): boolean => r.profil_dana !== null && r.rencana_kpr !== null;
 
 export type BarisThread =
   | { jenis: "keluar"; id: string; putaran: number; pesan: PesanVendor }
@@ -59,6 +82,20 @@ export function susunThread(r: Rencana, penawaran: Penawaran[]): BarisThread[] {
     return baris;
   });
 }
+
+/**
+ * Balasan vendor yang masuk hitungan, dari yang terbaru. Vendor bisa membalas dalam beberapa pesan.
+ * Tanpa tanda dari backend, dipakai satu balasan terbaru. Chat tempelan punya tabnya sendiri.
+ */
+export function balasanDihitung(daftar: Penawaran[]): Penawaran[] {
+  const dihitung = daftar.filter((p) => p.dihitung);
+  if (dihitung.length) return dihitung;
+  const terbaru = daftar.find((p) => p.sumber !== "manual") ?? daftar[0];
+  return terbaru ? [terbaru] : [];
+}
+
+/** Biaya yang masih berlaku, tanpa angka yang sudah diganti vendor. */
+export const biayaBerlaku = (p: Penawaran): Biaya[] => p.biaya.filter((b) => !b.digantikan);
 
 /** Skenario untuk jumlah tamu yang diinginkan pasangan. */
 export const skenarioTarget = (r: Rencana): Skenario | undefined => r.skenario.find((s) => s.jumlah_tamu === r.target_tamu) ?? r.skenario.at(-1);

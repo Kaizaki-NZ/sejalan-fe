@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
-import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, isianLengkap, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
@@ -17,7 +17,7 @@ import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { CATATAN_SKIP, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
-import { Tombol } from "@/komponen/ui/Tombol";
+import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
 import { RumahTerjangkau } from "./RumahTerjangkau";
 
@@ -34,7 +34,8 @@ export function IsiSkenario() {
 function Muatan() {
   const { data, galatAgen } = useDataRencana();
   const giliranAgen = data.rencana.status === "DRAF";
-  useAgenOtomatis(giliranAgen);
+  const lengkap = isianLengkap(data.rencana);
+  useAgenOtomatis(giliranAgen && lengkap);
   return (
     <>
       <KepalaHalaman
@@ -48,8 +49,20 @@ function Muatan() {
           </>
         }
       />
-      <IsiHalaman>{giliranAgen ? galatAgen ? <AgenGagal /> : <AgenBekerja kerja="hitung" tema="skenario" /> : <Isi />}</IsiHalaman>
+      <IsiHalaman>{!giliranAgen ? <Isi /> : !lengkap ? <BelumLengkap /> : galatAgen ? <AgenGagal /> : <AgenBekerja kerja="hitung" tema="skenario" />}</IsiHalaman>
     </>
+  );
+}
+
+function BelumLengkap() {
+  return (
+    <Kartu className="items-start">
+      <div>
+        <h2 className="t-h2">Isi angka kalian dulu</h2>
+        <p className="text-teks-redup">Agen butuh dana dan rencana rumah kalian sebelum bisa menghitung pilihan pesta.</p>
+      </div>
+      <TautanTombol href="/profil">Isi kondisi kalian</TautanTombol>
+    </Kartu>
   );
 }
 
@@ -282,7 +295,7 @@ function KartuSubsidi({ subsidi }: { subsidi: CekSubsidi }) {
         {subsidi.alasan.map((a) => (
           <li key={a} className="flex gap-3">
             <CircleHelp className="mt-0.5 size-5 shrink-0 text-teks-redup" aria-hidden />
-            <span>{a}</span>
+            <span className="min-w-0 wrap-anywhere">{a}</span>
           </li>
         ))}
       </ul>

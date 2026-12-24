@@ -18,7 +18,7 @@ const PERAN: Peran[] = ["calon_a", "calon_b", "keluarga"];
  * Masukan tiap pihak. Hanya milik peran sendiri yang bisa diubah, dan hanya batas dana
  * milik sendiri yang dikirim backend. Batas pihak lain tidak pernah sampai ke browser.
  */
-export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null; onUbah: (d: DrafMasukan) => void; mati: boolean }) {
+export function MasukanPihak({ draf, onUbah, mati }: { draf: Record<string, DrafMasukan>; onUbah: (d: DrafMasukan) => void; mati: boolean }) {
   const { data, peran, modeNyata, sibuk, gantiPeran } = useDataRencana();
   const [dibuka, setDibuka] = useState<Peran | null>(null);
   const aktif = dibuka ?? peran;
@@ -26,14 +26,16 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
   const milikSendiri = aktif === peran;
   const m = p.masukan ?? { wajib: [], bisa_ditawar: [] };
   const isi: DrafMasukan =
-    milikSendiri && draf?.pihakId === p.id ? draf : { pihakId: p.id, wajib: m.wajib.join("\n"), bisaDitawar: m.bisa_ditawar.join("\n"), batas: m.batas_rahasia ?? null };
+    milikSendiri && draf[p.id] ? draf[p.id] : { pihakId: p.id, wajib: m.wajib.join("\n"), bisaDitawar: m.bisa_ditawar.join("\n"), batas: m.batas_rahasia ?? null };
+
+  const belumDisimpan = Object.keys(draf).flatMap((id) => (id === pihakDenganPeran(data.rencana, peran).id ? [] : (data.rencana.pihak.find((x) => x.id === id)?.nama ?? [])));
 
   return (
     <Kartu judul="Masukan">
       <Tab
         kecil
         label="Pilih pengisi"
-        pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama + (x === peran ? " (kamu)" : "") }))}
+        pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama, catatan: x === peran ? "(kamu)" : undefined }))}
         nilai={aktif}
         onUbah={setDibuka}
       />
@@ -80,6 +82,7 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: DrafMasukan | null;
           )}
         </div>
       )}
+      {belumDisimpan.length ? <p className="t-kecil text-teks-redup">Masukan {belumDisimpan.join(" dan ")} belum disimpan. Nanti ikut tersimpan saat kalian menekan Susun skenario.</p> : null}
     </Kartu>
   );
 }

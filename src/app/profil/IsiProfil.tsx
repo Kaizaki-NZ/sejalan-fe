@@ -2,18 +2,21 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { barisMasukan, isianDari, periksaIsian, ubahan } from "@/data/isian-profil";
 import { KPR_KOSONG, WILAYAH, kprDariKatalog } from "@/data/katalog";
 import { useDataRencana, type Perubahan } from "@/data/rencana";
-import type { JenisHunian, KondisiRumah, PengaturanPesta, ProfilDana, RencanaKpr } from "@/data/tipe";
-import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, pihakDenganPeran, sudahSampai } from "@/data/turunan";
+import type { JenisHunian, KondisiRumah, ProfilDana } from "@/data/tipe";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
+import { CatatanAi } from "@/komponen/ui/CatatanAi";
 import { IsianAngka, IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
+import { DataKalian } from "./DataKalian";
 import { KatalogRumahPanel } from "./KatalogRumahPanel";
 import { MasukanPihak, type DrafMasukan } from "./MasukanPihak";
 import { ModeNyataKartu } from "./ModeNyataKartu";
@@ -36,9 +39,31 @@ const KONDISI_RUMAH: { nilai: KondisiRumah; label: string }[] = [
   { nilai: "indent", label: LABEL_KONDISI_RUMAH.indent },
 ];
 
-const PROFIL_KOSONG: ProfilDana = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
+type Ubah<T> = { ubah: Partial<T>; dasar: Partial<T> };
 
-const beda = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b);
+/**
+ * Isian di atas angka dari server. Yang disimpan hanya bagian yang diubah, jadi ketikan
+ * tetap ada walau penyimpanan gagal di tengah jalan atau pasangan mengubah angka lain.
+ * `dasar` mencatat angka yang dilihat pengguna saat mulai mengubah, untuk mengenali bentrok.
+ */
+function useIsian<T extends object>(awal: T) {
+  const kosong: Ubah<T> = { ubah: {}, dasar: {} };
+  const [isi, setIsi] = useState<Ubah<T>>(kosong);
+  const gabung = (u: Partial<T>): T => ({ ...awal, ...u });
+  const nilai = gabung(isi.ubah);
+  return {
+    nilai,
+    ubah: ubahan(awal, nilai),
+    dasar: isi.dasar,
+    ganti: (f: (s: T) => T) =>
+      setIsi((s) => {
+        const ubah = ubahan(awal, f(gabung(s.ubah)));
+        const dasar = Object.fromEntries((Object.keys(ubah) as (keyof T)[]).map((k) => [k, k in s.dasar ? s.dasar[k] : awal[k]])) as Partial<T>;
+        return { ubah, dasar };
+      }),
+    bersihkan: () => setIsi(kosong),
+  };
+}
 
 export function IsiProfil() {
   return (
@@ -50,51 +75,59 @@ export function IsiProfil() {
 
 function Muatan() {
   const { data } = useDataRencana();
-  // versi baru dari server berarti isian lama sudah tidak berlaku
-  return <Formulir key={`${data.rencana.id}-${data.rencana.versi}`} />;
+  return <Formulir key={data.rencana.id} />;
 }
 
 function Formulir() {
-  const { data, contoh, modeNyata, peran, sibuk, simpan, bukaVersiBaru, aturUlang } = useDataRencana();
+  const { data, contoh, modeNyata, sibuk, simpan, bukaVersiBaru, aturUlang } = useDataRencana();
   const router = useRouter();
   const r = data.rencana;
-  const pestaAwal: PengaturanPesta = {
-    target_tamu: r.target_tamu,
-    harga_per_tamu: r.harga_per_tamu,
-    kebutuhan_lain: r.kebutuhan_lain,
-    kota_kab: r.kota_kab,
-    batas_tunggu_bulan: r.batas_tunggu_bulan,
-  };
-  const kprAwal: RencanaKpr = r.rencana_kpr
-    ? {
-        ...KPR_KOSONG,
-        ...r.rencana_kpr,
-        kondisi_rumah: r.rencana_kpr.kondisi_rumah ?? "baru_developer",
-        tipe_rumah: r.rencana_kpr.tipe_rumah ?? "45/72",
-        biaya_renovasi: r.rencana_kpr.biaya_renovasi ?? 0,
-      }
-    : KPR_KOSONG;
-
-  const [pesta, setPesta] = useState(pestaAwal);
-  const [profil, setProfil] = useState(r.profil_dana ?? PROFIL_KOSONG);
-  const [kpr, setKpr] = useState(kprAwal);
-  const [draf, setDraf] = useState<DrafMasukan | null>(null);
+  const server = isianDari(r);
+  const isianPesta = useIsian(server.pesta);
+  const isianProfil = useIsian(server.profil);
+  const isianKpr = useIsian(server.kpr);
+  const { nilai: pesta, ganti: setPesta } = isianPesta;
+  const { nilai: profil, ganti: setProfil } = isianProfil;
+  const { nilai: kpr, ganti: setKpr } = isianKpr;
+  /** Satu draf per pihak, supaya ketikan peran sebelumnya ikut tersimpan setelah ganti peran. */
+  const [draf, setDraf] = useState<Record<string, DrafMasukan>>({});
+  const [dicoba, setDicoba] = useState(false);
 
   const terkunci = r.status === "TERKUNCI";
   const mati = terkunci || contoh || sibuk !== null;
+  const lengkap = isianLengkap(r);
+
+  function perubahan(): Perubahan {
+    const ada = (o: object) => Object.keys(o).length > 0;
+    const p: Perubahan = { dasar: { pesta: isianPesta.dasar, profil: isianProfil.dasar, kpr: isianKpr.dasar } };
+    if (ada(isianPesta.ubah)) p.pesta = isianPesta.ubah;
+    if (ada(isianProfil.ubah) || !r.profil_dana) p.profil = isianProfil.ubah;
+    if (ada(isianKpr.ubah)) p.kpr = isianKpr.ubah;
+    const masukan = Object.values(draf)
+      .filter((d) => r.pihak.some((x) => x.id === d.pihakId))
+      .map((d) => ({ pihak_id: d.pihakId, wajib: barisMasukan(d.wajib), bisa_ditawar: barisMasukan(d.bisaDitawar), batas_rahasia: d.batas }));
+    if (masukan.length) p.masukan = masukan;
+    return p;
+  }
+  const p = perubahan();
+  const berubah = Boolean(p.pesta || p.profil || p.kpr || p.masukan);
+  const kurang = dicoba && berubah && !mati ? periksaIsian({ pesta, profil, kpr, masukan: p.masukan }) : [];
+
+  function bersihkan() {
+    isianPesta.bersihkan();
+    isianProfil.bersihkan();
+    isianKpr.bersihkan();
+    setDraf({});
+    setDicoba(false);
+  }
 
   async function lanjut() {
-    const p: Perubahan = {};
-    if (beda(pesta, pestaAwal)) p.pesta = pesta;
-    if (beda(profil, r.profil_dana ?? {})) p.profil = profil;
-    if (beda(kpr, kprAwal)) p.kpr = kpr;
-    // draf hanya disimpan untuk peran yang menulisnya
-    if (draf && draf.pihakId === pihakDenganPeran(r, peran).id) {
-      const baris = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
-      p.masukan = { pihak_id: draf.pihakId, wajib: baris(draf.wajib), bisa_ditawar: baris(draf.bisaDitawar), batas_rahasia: draf.batas };
-    }
-    const berubah = Object.keys(p).length > 0;
-    if (berubah && !(await simpan(p))) return;
+    setDicoba(true);
+    if (berubah && periksaIsian({ pesta, profil, kpr, masukan: p.masukan }).length) return;
+    // hitungan versi ini bisa belum ada bila penyimpanan sebelumnya terputus
+    const belumDihitung = !contoh && r.status !== "DRAF" && !terkunci && !r.skenario.length;
+    if ((berubah || belumDihitung) && !(await simpan(p))) return;
+    bersihkan();
     router.push(berubah && sudahSampai(r, "MEMERIKSA_BIAYA") ? "/penawaran" : "/skenario");
   }
 
@@ -115,12 +148,19 @@ function Formulir() {
           </div>
         ) : null}
 
+        {lengkap ? null : (
+          <p className="rounded-kartu bg-merek-pucat p-4 md:px-5">
+            <span className="font-semibold">Isi dana dan rencana rumah kalian dulu.</span> Jumlah tamu dan biaya pesta di bawah masih perkiraan awal, jadi sesuaikan dengan rencana kalian.
+          </p>
+        )}
+
         <ModeNyataKartu />
 
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-7">
           <div className="flex flex-col gap-4 lg:w-[60%] lg:shrink-0 md:gap-7">
             <Kartu judul="Dana">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <CatatanAi awal="Angka dan masukan kalian di halaman ini" />
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Tabungan" {...dana("tabungan")} />
                 <IsianAngka label="Dana darurat" {...dana("dana_darurat")} />
                 <IsianAngka label="Setoran per bulan" {...dana("setoran_bulanan")} />
@@ -130,7 +170,7 @@ function Formulir() {
               </div>
             </Kartu>
             <Kartu judul="Pesta">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Jumlah tamu" satuan="tamu" maks={5000} disabled={mati} nilai={pesta.target_tamu} onUbah={(n) => setPesta((s) => ({ ...s, target_tamu: n }))} />
                 <IsianPilihan label="Lokasi" pilihan={PILIHAN_WILAYAH} disabled={mati} nilai={pesta.kota_kab} onUbah={(n) => setPesta((s) => ({ ...s, kota_kab: n }))} />
                 <IsianAngka label="Harga per tamu" {...rupiah} nilai={pesta.harga_per_tamu} onUbah={(n) => setPesta((s) => ({ ...s, harga_per_tamu: n }))} />
@@ -140,7 +180,7 @@ function Formulir() {
             <Kartu judul="Rencana rumah">
               <p className="text-teks-redup">Dipakai untuk melihat dampak pesta ke rencana beli rumah (KPR, cash bertahap, atau tunai). Ini simulasi, bukan anjuran membeli rumah.</p>
               <KatalogRumahPanel wilayah={pesta.kota_kab} mati={mati} harga={kpr.harga_rumah} onPilih={(rumah, harga) => setKpr((s) => kprDariKatalog(s, rumah, harga))} />
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianPilihan
                   label="Cara beli"
                   pilihan={SKEMA_HUNIAN}
@@ -151,6 +191,8 @@ function Formulir() {
                       ...s,
                       jenis,
                       tenor_bulan: jenis === "cash_bertahap" ? (s.tenor_bulan ?? 36) : null,
+                      // isian tenor KPR tidak tampil di cara beli lain, jadi jangan tinggalkan nilai yang ditolak server
+                      tenor_tahun: s.tenor_tahun || KPR_KOSONG.tenor_tahun,
                     }))
                   }
                 />
@@ -187,7 +229,7 @@ function Formulir() {
                     maks={120}
                     disabled={mati}
                     nilai={kpr.tenor_bulan ?? 36}
-                    onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n || 12 }))}
+                    onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n }))}
                   />
                 ) : kpr.jenis !== "cash_keras" ? (
                   <IsianAngka label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
@@ -195,7 +237,7 @@ function Formulir() {
               </div>
             </Kartu>
           </div>
-          <div className="flex flex-1 flex-col gap-4 md:gap-7">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-7">
             <Muncul sebagai="section" tunda={0.08} className="flex flex-col gap-3.5 rounded-kartu bg-band p-5 text-di-atas-band md:gap-[18px] md:p-7">
               <p className="text-band-redup">Dana darurat yang dijaga</p>
               <p className="t-angka">{rupiahSingkat(profil.dana_darurat)}</p>
@@ -205,15 +247,26 @@ function Formulir() {
               </div>
               <p className="t-kecil text-band-redup">Dari tabungan {rupiahSingkat(profil.tabungan)}. Pesta tidak boleh memakainya.</p>
             </Muncul>
-            <MasukanPihak draf={draf} onUbah={setDraf} mati={mati} />
+            <MasukanPihak draf={draf} onUbah={(d) => setDraf((s) => ({ ...s, [d.pihakId]: d }))} mati={mati} />
+            {kurang.length ? (
+              <div role="alert" className="rounded-kontrol bg-buruk-pucat p-4">
+                <p className="font-semibold">Lengkapi dulu sebelum lanjut:</p>
+                <ul className="t-kecil list-disc pl-5">
+                  {kurang.map((k) => (
+                    <li key={k}>{k}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Tombol penuh disabled={sibuk !== null} onClick={() => void lanjut()}>
               {sibuk === "simpan" ? "Menyimpan..." : "Susun skenario"}
             </Tombol>
             {modeNyata ? null : (
-              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void aturUlang()}>
+              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={async () => (await aturUlang()) && bersihkan()}>
                 Mulai ulang contoh
               </Tombol>
             )}
+            <DataKalian />
           </div>
         </div>
       </IsiHalaman>
