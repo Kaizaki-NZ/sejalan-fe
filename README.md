@@ -94,4 +94,5 @@ Lisensi proyek belum dipilih tim. Daftar pustaka beserta lisensinya dilengkapi s
 - [Catatan keputusan](docs/KEPUTUSAN.md)
 - [Catatan penggunaan AI](docs/CATATAN-AI.md)
 - [Panduan wawancara](docs/wawancara/PANDUAN.md)
+- [Handoff frontend terbaru](docs/HANDOFF-FE-2026-12-24.md)
 - [Daftar periksa lomba](docs/lomba/DAFTAR-PERIKSA.md)
