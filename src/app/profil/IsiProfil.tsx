@@ -2,10 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { periksaIsian, ubahan } from "@/data/isian-profil";
 import { KPR_KOSONG, WILAYAH, kprDariKatalog } from "@/data/katalog";
 import { useDataRencana, type Perubahan } from "@/data/rencana";
 import type { JenisHunian, KondisiRumah, PengaturanPesta, ProfilDana, RencanaKpr } from "@/data/tipe";
-import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, pihakDenganPeran, sudahSampai } from "@/data/turunan";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, pihakDenganPeran, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -14,6 +15,7 @@ import { Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
+import { DataKalian } from "./DataKalian";
 import { KatalogRumahPanel } from "./KatalogRumahPanel";
 import { MasukanPihak, type DrafMasukan } from "./MasukanPihak";
 import { ModeNyataKartu } from "./ModeNyataKartu";
@@ -40,6 +42,16 @@ const PROFIL_KOSONG: ProfilDana = { tabungan: 0, dana_darurat: 0, setoran_bulana
 
 const beda = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b);
 
+/**
+ * Isian di atas angka dari server. Yang disimpan hanya bagian yang diubah, jadi ketikan
+ * tetap ada walau penyimpanan gagal di tengah jalan atau pasangan mengubah angka lain.
+ */
+function useIsian<T extends object>(awal: T) {
+  const [ubah, setUbah] = useState<Partial<T>>({});
+  const gabung = (u: Partial<T>): T => ({ ...awal, ...u });
+  return { nilai: gabung(ubah), ganti: (f: (s: T) => T) => setUbah((u) => ubahan(awal, f(gabung(u)))), bersihkan: () => setUbah({}) };
+}
+
 export function IsiProfil() {
   return (
     <PerluRencana judul={JUDUL} kembali="/" tema="profil">
@@ -50,8 +62,7 @@ export function IsiProfil() {
 
 function Muatan() {
   const { data } = useDataRencana();
-  // versi baru dari server berarti isian lama sudah tidak berlaku
-  return <Formulir key={`${data.rencana.id}-${data.rencana.versi}`} />;
+  return <Formulir key={data.rencana.id} />;
 }
 
 function Formulir() {
@@ -75,15 +86,17 @@ function Formulir() {
       }
     : KPR_KOSONG;
 
-  const [pesta, setPesta] = useState(pestaAwal);
-  const [profil, setProfil] = useState(r.profil_dana ?? PROFIL_KOSONG);
-  const [kpr, setKpr] = useState(kprAwal);
+  const { nilai: pesta, ganti: setPesta, bersihkan: bersihkanPesta } = useIsian(pestaAwal);
+  const { nilai: profil, ganti: setProfil, bersihkan: bersihkanProfil } = useIsian(r.profil_dana ?? PROFIL_KOSONG);
+  const { nilai: kpr, ganti: setKpr, bersihkan: bersihkanKpr } = useIsian(kprAwal);
   const [draf, setDraf] = useState<DrafMasukan | null>(null);
+  const [dicoba, setDicoba] = useState(false);
 
   const terkunci = r.status === "TERKUNCI";
   const mati = terkunci || contoh || sibuk !== null;
+  const lengkap = isianLengkap(r);
 
-  async function lanjut() {
+  function perubahan(): Perubahan {
     const p: Perubahan = {};
     if (beda(pesta, pestaAwal)) p.pesta = pesta;
     if (beda(profil, r.profil_dana ?? {})) p.profil = profil;
@@ -93,8 +106,27 @@ function Formulir() {
       const baris = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
       p.masukan = { pihak_id: draf.pihakId, wajib: baris(draf.wajib), bisa_ditawar: baris(draf.bisaDitawar), batas_rahasia: draf.batas };
     }
-    const berubah = Object.keys(p).length > 0;
-    if (berubah && !(await simpan(p))) return;
+    return p;
+  }
+  const p = perubahan();
+  const berubah = Object.keys(p).length > 0;
+  const kurang = dicoba && berubah && !mati ? periksaIsian({ pesta, profil, kpr, masukan: p.masukan }) : [];
+
+  function bersihkan() {
+    bersihkanPesta();
+    bersihkanProfil();
+    bersihkanKpr();
+    setDraf(null);
+    setDicoba(false);
+  }
+
+  async function lanjut() {
+    setDicoba(true);
+    if (berubah && periksaIsian({ pesta, profil, kpr, masukan: p.masukan }).length) return;
+    // hitungan versi ini bisa belum ada bila penyimpanan sebelumnya terputus
+    const belumDihitung = !contoh && r.status !== "DRAF" && !terkunci && !r.skenario.length;
+    if ((berubah || belumDihitung) && !(await simpan(p))) return;
+    bersihkan();
     router.push(berubah && sudahSampai(r, "MEMERIKSA_BIAYA") ? "/penawaran" : "/skenario");
   }
 
@@ -114,6 +146,12 @@ function Formulir() {
             )}
           </div>
         ) : null}
+
+        {lengkap ? null : (
+          <p className="rounded-kartu bg-merek-pucat p-4 md:px-5">
+            <span className="font-semibold">Isi dana dan rencana rumah kalian dulu.</span> Jumlah tamu dan biaya pesta di bawah masih perkiraan awal, jadi sesuaikan dengan rencana kalian.
+          </p>
+        )}
 
         <ModeNyataKartu />
 
@@ -151,6 +189,8 @@ function Formulir() {
                       ...s,
                       jenis,
                       tenor_bulan: jenis === "cash_bertahap" ? (s.tenor_bulan ?? 36) : null,
+                      // isian tenor KPR tidak tampil di cara beli lain, jadi jangan tinggalkan nilai yang ditolak server
+                      tenor_tahun: s.tenor_tahun || KPR_KOSONG.tenor_tahun,
                     }))
                   }
                 />
@@ -187,7 +227,7 @@ function Formulir() {
                     maks={120}
                     disabled={mati}
                     nilai={kpr.tenor_bulan ?? 36}
-                    onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n || 12 }))}
+                    onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n }))}
                   />
                 ) : kpr.jenis !== "cash_keras" ? (
                   <IsianAngka label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
@@ -206,14 +246,25 @@ function Formulir() {
               <p className="t-kecil text-band-redup">Dari tabungan {rupiahSingkat(profil.tabungan)}. Pesta tidak boleh memakainya.</p>
             </Muncul>
             <MasukanPihak draf={draf} onUbah={setDraf} mati={mati} />
+            {kurang.length ? (
+              <div role="alert" className="rounded-kontrol bg-buruk-pucat p-4">
+                <p className="font-semibold">Lengkapi dulu sebelum lanjut:</p>
+                <ul className="t-kecil list-disc pl-5">
+                  {kurang.map((k) => (
+                    <li key={k}>{k}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
             <Tombol penuh disabled={sibuk !== null} onClick={() => void lanjut()}>
               {sibuk === "simpan" ? "Menyimpan..." : "Susun skenario"}
             </Tombol>
             {modeNyata ? null : (
-              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void aturUlang()}>
+              <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={async () => (await aturUlang()) && bersihkan()}>
                 Mulai ulang contoh
               </Tombol>
             )}
+            <DataKalian />
           </div>
         </div>
       </IsiHalaman>

@@ -1,4 +1,4 @@
-import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -36,6 +36,23 @@ export function pesanAktif(r: Rencana): PesanVendor | undefined {
   const cocok = keluar.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
   return cocok.at(-1) ?? keluar.filter((p) => p.status === "terkirim").at(-1);
 }
+
+/** Beri waktu server mencatat nomor emailnya sebelum menganggap pengirimannya gagal. */
+const JEDA_CATAT_EMAIL_MS = 30_000;
+
+/** Pesan tercatat terkirim, tetapi layanan email tidak pernah menerimanya. `dimuat` adalah waktu data ini diambil. */
+export const emailBelumSampai = (p: PesanVendor, dimuat: number): boolean =>
+  p.arah !== "masuk" &&
+  p.saluran === "email_resend" &&
+  p.status === "terkirim" &&
+  p.email_message_id === null &&
+  (!p.dikirim_pada || dimuat - Date.parse(p.dikirim_pada) > JEDA_CATAT_EMAIL_MS);
+
+/** Nama vendor yang dituju pasangan di pesan terakhirnya. */
+export const vendorDituju = (r: RuangPortalVendor): string | null => r.vendor_nama ?? r.pesan.findLast((p) => p.arah !== "masuk")?.vendor_nama_bebas ?? null;
+
+/** Angka dana dan rumah sudah diisi, jadi agen punya bahan untuk menghitung. */
+export const isianLengkap = (r: Rencana): boolean => r.profil_dana !== null && r.rencana_kpr !== null;
 
 export type BarisThread =
   | { jenis: "keluar"; id: string; putaran: number; pesan: PesanVendor }

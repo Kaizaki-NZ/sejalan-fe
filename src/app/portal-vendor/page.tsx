@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Transisi } from "@/komponen/kerangka/Transisi";
 import { IsiPortalVendor } from "./IsiPortalVendor";
 
-export const metadata: Metadata = { title: "Portal Vendor (Live Simulator)" };
+export const metadata: Metadata = { title: "Portal vendor" };
 
 export default function HalamanPortalVendor() {
   return (

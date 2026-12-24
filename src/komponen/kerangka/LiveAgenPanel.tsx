@@ -1,12 +1,12 @@
 "use client";
 
-import { Bot, Check, Copy, Cpu, Lock, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, Wrench } from "lucide-react";
-import { useState } from "react";
+import { Bot, Check, Cpu, Lock, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import { useDataRencana } from "@/data/rencana";
 import type { AcaraStreamAgen, AksiDisarankan, DewanAgen, JejakKoreksi, NamaSubAgen } from "@/data/tipe";
 import { tanpaIstilah } from "@/data/turunan";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
 
 const LABEL_SUB_AGEN: Record<NamaSubAgen, string> = {
@@ -195,37 +195,19 @@ export function KartuDewanAgen({ dewan, kolom = 3 }: { dewan: DewanAgen; kolom?:
 /** Tombol aksi cepat 1-klik yang selalu tunduk pada persetujuan manusia (HITL). */
 export function DaftarAksiDisarankan({ aksi }: { aksi: AksiDisarankan[] }) {
   const { sibuk, contoh, terapkanAksi } = useDataRencana();
-  const [tersalinId, setTersalinId] = useState<string | null>(null);
   if (!aksi.length) return null;
-
-  async function jalankan(a: AksiDisarankan) {
-    if (a.jenis === "salin_teks" && a.teks_salin) {
-      await navigator.clipboard?.writeText(a.teks_salin);
-      setTersalinId(a.id);
-      setTimeout(() => setTersalinId((x) => (x === a.id ? null : x)), 2500);
-      return;
-    }
-    await terapkanAksi(a);
-  }
 
   return (
     <div className="flex flex-col gap-2.5">
       <p className="t-kecil font-semibold text-teks-redup">Usulan tindakan cepat (baru berlaku kalau kalian klik):</p>
       <div className="flex flex-wrap gap-2.5">
         {aksi.map((a) => {
-          const salin = a.jenis === "salin_teks";
-          const mati = !salin && (contoh || sibuk !== null);
+          const gaya = "h-auto min-h-11 px-4 py-2 text-sm";
+          if (a.jenis === "salin_teks") return <TombolSalin key={a.id} teks={a.teks_salin ?? ""} label={a.label} title={a.deskripsi} className={gaya} />;
           return (
-            <Tombol
-              key={a.id}
-              jenis={salin ? "garis" : "merek"}
-              disabled={mati}
-              title={a.deskripsi}
-              onClick={() => void jalankan(a)}
-              className="h-auto min-h-11 px-4 py-2 text-sm"
-            >
-              {salin ? <Copy className="size-4 shrink-0" aria-hidden /> : <Sparkles className="size-4 shrink-0" aria-hidden />}
-              {tersalinId === a.id ? "Tersalin!" : a.label}
+            <Tombol key={a.id} jenis="merek" disabled={contoh || sibuk !== null} title={a.deskripsi} onClick={() => void terapkanAksi(a)} className={gaya}>
+              <Sparkles className="size-4 shrink-0" aria-hidden />
+              {a.label}
             </Tombol>
           );
         })}

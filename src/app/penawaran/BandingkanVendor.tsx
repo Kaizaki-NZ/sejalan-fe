@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, TriangleAlert, X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { CONTOH_CHAT } from "@/data/contoh-chat";
 import { useDataRencana } from "@/data/rencana";
@@ -13,6 +13,7 @@ import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
 import { menyebutPenuh } from "@/lib/teks-vendor";
 
@@ -268,7 +269,6 @@ function KartuVendor({ v, terbaik, brosurTermurah, terbesar, onRincian }: { v: V
 }
 
 function Rincian({ hasil }: { hasil: HasilManual }) {
-  const [tersalin, setTersalin] = useState(false);
   const terbaca = paketTerbaca(hasil);
   const skor = terbaca ? hasil.skor_transparansi : undefined;
   return (
@@ -297,20 +297,9 @@ function Rincian({ hasil }: { hasil: HasilManual }) {
       {terbaca && hasil.dampak_kpr?.tambahanBulanMenunggu ? <p className="t-kecil rounded-kontrol bg-buruk-pucat p-3.5">{hasil.dampak_kpr.ringkasan}</p> : null}
       {hasil.draf_balasan_wa ? (
         <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-3.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="t-kecil font-semibold">Balasan untuk vendor</span>
-            <Tombol
-              jenis="garis"
-              className="h-11 px-4 text-sm"
-              onClick={async () => {
-                await navigator.clipboard?.writeText(hasil.draf_balasan_wa ?? "");
-                setTersalin(true);
-                setTimeout(() => setTersalin(false), 2500);
-              }}
-            >
-              {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-              {tersalin ? "Tersalin" : "Salin"}
-            </Tombol>
+            <TombolSalin teks={hasil.draf_balasan_wa} label="Salin" className="h-11 px-4 text-sm" />
           </div>
           <p className="t-kecil whitespace-pre-line text-teks-redup">{hasil.draf_balasan_wa}</p>
         </div>

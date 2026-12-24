@@ -32,6 +32,17 @@ function sekali(kerja: () => Promise<string>) {
   return masuk;
 }
 
+/**
+ * Lupakan sesi tamu di browser ini. Sesi tamu tidak punya kata sandi, jadi rencananya
+ * tidak bisa dibuka lagi dari perangkat ini.
+ */
+export async function keluarSesi() {
+  const { error } = await (await supabase()).auth.signOut({ scope: "local" });
+  if (!error) return;
+  // server tidak menjawab: sesi di browser tetap harus hilang
+  for (const kunci of Object.keys(localStorage)) if (/^sb-.+-auth-token/.test(kunci)) localStorage.removeItem(kunci);
+}
+
 export const sesiTamu: Sesi = {
   token: () =>
     sekali(async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, Link2, Plus, Users } from "lucide-react";
+import { Link2, Plus, Users } from "lucide-react";
 import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { TautanKeluarga, UndanganPasangan } from "@/data/tipe";
@@ -9,6 +9,8 @@ import { IsianAngka, IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
+import { tanggalPendek } from "@/lib/format";
 
 const WILAYAH = [
   "DKI Jakarta",
@@ -48,19 +50,12 @@ export function ModeNyataKartu() {
   const [undangan, setUndangan] = useState<UndanganPasangan | null>(null);
   const [tautanKeluarga, setTautanKeluarga] = useState<TautanKeluarga | null>(null);
   const [namaKeluarga, setNamaKeluarga] = useState("Orang Tua");
-  const [tersalin, setTersalin] = useState<string | null>(null);
 
   if (contoh) return null;
 
   const r = data.rencana;
   const calonA = pihakDenganPeran(r, "calon_a");
   const calonB = pihakDenganPeran(r, "calon_b");
-
-  const salin = async (kunci: string, teks: string) => {
-    await navigator.clipboard?.writeText(teks);
-    setTersalin(kunci);
-    setTimeout(() => setTersalin((x) => (x === kunci ? null : x)), 2500);
-  };
 
   const asal = typeof window !== "undefined" ? window.location.origin : "";
   const urlGabung = undangan ? `${asal}${undangan.jalur_gabung}` : "";
@@ -157,10 +152,8 @@ export function ModeNyataKartu() {
           {undangan ? (
             <div className="flex flex-col gap-2">
               <p className="t-mini break-all rounded-kontrol bg-permukaan px-3 py-2 font-mono">{urlGabung}</p>
-              <Tombol jenis="merek" onClick={() => void salin("gabung", urlGabung)} className="h-10 px-4 text-sm">
-                {tersalin === "gabung" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {tersalin === "gabung" ? "Tautan tersalin!" : "Salin tautan pasangan"}
-              </Tombol>
+              {undangan.berlaku_sampai ? <p className="t-mini text-teks-redup">Berlaku sampai {tanggalPendek(undangan.berlaku_sampai)}.</p> : null}
+              <TombolSalin jenis="merek" teks={urlGabung} label="Salin tautan pasangan" selesai="Tautan tersalin" className="h-10 px-4 text-sm" />
             </div>
           ) : (
             <Tombol
@@ -183,10 +176,7 @@ export function ModeNyataKartu() {
           {tautanKeluarga ? (
             <div className="flex flex-col gap-2">
               <p className="t-mini break-all rounded-kontrol bg-permukaan px-3 py-2 font-mono">{urlKeluarga}</p>
-              <Tombol jenis="merek" onClick={() => void salin("keluarga", urlKeluarga)} className="h-10 px-4 text-sm">
-                {tersalin === "keluarga" ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {tersalin === "keluarga" ? "Tautan tersalin!" : `Salin tautan (${tautanKeluarga.nama})`}
-              </Tombol>
+              <TombolSalin jenis="merek" teks={urlKeluarga} label={`Salin tautan (${tautanKeluarga.nama})`} selesai="Tautan tersalin" className="h-10 px-4 text-sm" />
             </div>
           ) : (
             <div className="flex gap-2">

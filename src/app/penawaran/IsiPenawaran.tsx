@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
+import { MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
@@ -18,6 +18,7 @@ import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
 import { BandingkanVendor, KalimatBalasan } from "./BandingkanVendor";
 
@@ -92,7 +93,6 @@ function Muatan() {
 function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingkan: () => void }) {
   const { data, contoh, sibuk, jejakKoreksi, skorTransparansi, drafBalasanWa, buatDrafNego } = useDataRencana();
   const router = useRouter();
-  const [tersalin, setTersalin] = useState(false);
 
   const target = skenarioTarget(data.rencana);
   const usulan = skenarioUsulan(data.rencana);
@@ -144,18 +144,7 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
               </Tombol>
             ) : null}
             {drafBalasanWa ? (
-              <Tombol
-                jenis="garis"
-                className="h-11 px-4 text-sm"
-                onClick={async () => {
-                  await navigator.clipboard?.writeText(drafBalasanWa);
-                  setTersalin(true);
-                  setTimeout(() => setTersalin(false), 2500);
-                }}
-              >
-                {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {tersalin ? "Tersalin" : "Salin balasan untuk vendor"}
-              </Tombol>
+              <TombolSalin teks={drafBalasanWa} label="Salin balasan untuk vendor" className="h-11 px-4 text-sm" />
             ) : null}
           </div>
         </Kartu>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { NadaNegosiasi, PesanVendor } from "@/data/tipe";
@@ -8,6 +8,7 @@ import { AliranLiveAgen } from "@/komponen/kerangka/LiveAgenPanel";
 import { IsianPilihan } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { TombolSalin } from "@/komponen/ui/TombolSalin";
 
 const TAHAP = ["Agen menulis pesan", "Kalian berdua setuju", "Vendor membalas", "Agen memeriksa biaya"];
 
@@ -77,11 +78,10 @@ export function KartuLanjut({ pesan, penawaranId }: { pesan?: PesanVendor; penaw
 
 /** Ruang untuk membalas sebagai vendor dari tab atau HP lain. */
 export function KartuPortal() {
-  const { sibuk, infoPortal, buatKodePortalVendor } = useDataRencana();
-  const [tersalin, setTersalin] = useState(false);
+  const { modeNyata, sibuk, infoPortal, buatKodePortalVendor } = useDataRencana();
   return (
     <Kartu judul="Portal vendor">
-      <p className="text-teks-redup">Buka di tab atau HP lain untuk membalas sebagai vendor. Data keuangan kalian tidak terlihat di sana.</p>
+      <p className="text-teks-redup">{modeNyata ? "Kirim tautan ini ke vendor supaya vendor bisa membalas di sana." : "Buka di tab atau HP lain untuk membalas sebagai vendor."} Data keuangan kalian tidak terlihat di sana.</p>
       {infoPortal ? (
         <>
           <p>
@@ -98,17 +98,7 @@ export function KartuPortal() {
               <ExternalLink className="size-4" aria-hidden />
               Buka portal
             </a>
-            <Tombol
-              jenis="garis"
-              onClick={async () => {
-                await navigator.clipboard?.writeText(`${window.location.origin}${infoPortal.jalur_portal}`);
-                setTersalin(true);
-                setTimeout(() => setTersalin(false), 2500);
-              }}
-            >
-              {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-              {tersalin ? "Tersalin" : "Salin tautan"}
-            </Tombol>
+            <TombolSalin teks={new URL(infoPortal.jalur_portal, window.location.origin).href} label="Salin tautan" />
           </div>
         </>
       ) : (
