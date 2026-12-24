@@ -108,7 +108,7 @@ describe("T1-04 dan T1-08: isian profil", () => {
     expect(periksaIsian({ pesta, profil, kpr: { ...kpr, jenis: "cash_bertahap", tenor_bulan: 0 } })).toHaveLength(1);
     expect(periksaIsian({ pesta, profil, kpr: { ...kpr, tipe_rumah: " " } })).toHaveLength(1);
     const masukan = { pihak_id: "a", wajib: ["x".repeat(201)], bisa_ditawar: Array(21).fill("y") };
-    expect(periksaIsian({ pesta, profil, kpr, masukan })).toHaveLength(2);
+    expect(periksaIsian({ pesta, profil, kpr, masukan: [masukan] })).toHaveLength(2);
   });
 
   it("rencana tanpa dana atau rumah belum boleh dihitung", async () => {

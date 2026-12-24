@@ -3,6 +3,7 @@
 import { Check, ExternalLink } from "lucide-react";
 import { useState } from "react";
 import { KPR_KOSONG, kprDariRumahTerdekat, kunciRumah, namaTipe } from "@/data/katalog";
+import { ubahan } from "@/data/isian-profil";
 import { useDataRencana } from "@/data/rencana";
 import type { HasilRumahTerdekat, RumahTerdekat } from "@/data/tipe";
 import { LABEL_KONDISI_RUMAH, sudahSampai } from "@/data/turunan";
@@ -28,7 +29,8 @@ export function RumahTerjangkau({ hasil, tamuTarget }: { hasil: HasilRumahTerdek
 
   async function jadikanTarget(x: RumahTerdekat) {
     setDisimpan(kunciRumah(x));
-    await simpan({ kpr: kprDariRumahTerdekat({ ...KPR_KOSONG, ...r.rencana_kpr }, x) });
+    const kini = { ...KPR_KOSONG, ...r.rencana_kpr };
+    await simpan({ kpr: ubahan(kini, kprDariRumahTerdekat(kini, x)) });
     setDisimpan(null);
   }
 

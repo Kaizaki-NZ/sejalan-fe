@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { bacaAngkaTempelan, posisiKursor } from "@/lib/baca-angka";
 import { rupiahPenuh } from "@/lib/format";
 
 const kelas =
@@ -19,24 +20,70 @@ function Bingkai({ id, label, children }: { id: string; label: string; children:
 
 type Angka = { label: string; nilai: number; onUbah: (n: number) => void; satuan: "rupiah" | "bulan" | "tahun" | "tamu" | "%"; maks: number; disabled?: boolean };
 
-/** Isian bilangan bulat. Huruf dan tanda baca diabaikan, dan angka dibatasi `maks`. */
+/**
+ * Isian bilangan bulat. Saat mengetik, huruf dan tanda baca diabaikan, dan angka dibatasi `maks`.
+ * Teks tempelan dibaca utuh dan menggantikan isinya, supaya "50.000.000,00" tidak menjadi Rp5 miliar.
+ */
 export function IsianAngka({ label, nilai, onUbah, satuan, maks, disabled }: Angka) {
   const id = useId();
   const rupiah = satuan === "rupiah";
+  const [tempelanGagal, setTempelanGagal] = useState(false);
+  const acuan = useRef<HTMLInputElement>(null);
+  /** Banyak angka di kanan kursor, dipasang lagi setelah titik ribuan disusun ulang. */
+  const diKanan = useRef<number | null>(null);
+  const [, gambarUlang] = useState(0);
+
+  useLayoutEffect(() => {
+    const el = acuan.current;
+    if (diKanan.current === null || !el) return;
+    const posisi = posisiKursor(el.value, diKanan.current);
+    diKanan.current = null;
+    if (document.activeElement === el) el.setSelectionRange(posisi, posisi);
+  });
+
+  function ubah(el: HTMLInputElement) {
+    const kursor = el.selectionStart ?? el.value.length;
+    diKanan.current = el.value.slice(kursor).replace(/\D/g, "").length;
+    setTempelanGagal(false);
+    // huruf yang diabaikan tidak mengubah nilai, tetapi kursornya tetap harus dikembalikan
+    gambarUlang((n) => n + 1);
+    onUbah(Math.min(maks, Number(el.value.replace(/\D/g, "").slice(0, 13) || 0)));
+  }
+
+  function tempel(teks: string) {
+    const n = bacaAngkaTempelan(teks);
+    setTempelanGagal(n === null);
+    if (n === null) return;
+    diKanan.current = 0;
+    onUbah(Math.min(maks, n));
+  }
+
   return (
     <Bingkai id={id} label={label}>
       <div className="relative">
         <input
+          ref={acuan}
           id={id}
           inputMode="numeric"
           autoComplete="off"
           disabled={disabled}
           value={rupiah ? rupiahPenuh(nilai) : String(nilai)}
-          onChange={(e) => onUbah(Math.min(maks, Number(e.target.value.replace(/\D/g, "").slice(0, 13) || 0)))}
+          aria-invalid={tempelanGagal || undefined}
+          aria-describedby={tempelanGagal ? `${id}-galat` : undefined}
+          onChange={(e) => ubah(e.target)}
+          onPaste={(e) => {
+            e.preventDefault();
+            tempel(e.clipboardData.getData("text"));
+          }}
           className={`${kelas} tabular-nums ${rupiah ? "" : "pr-16"}`}
         />
         {rupiah ? null : <span className="t-kecil pointer-events-none absolute inset-y-0 right-4 flex items-center text-teks-redup">{satuan}</span>}
       </div>
+      {tempelanGagal ? (
+        <p id={`${id}-galat`} role="alert" className="t-mini text-buruk">
+          Teks yang ditempel tidak terbaca sebagai satu angka. Ketik angkanya saja.
+        </p>
+      ) : null}
     </Bingkai>
   );
 }

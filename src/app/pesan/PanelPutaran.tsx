@@ -77,8 +77,9 @@ export function KartuLanjut({ pesan, penawaranId }: { pesan?: PesanVendor; penaw
 }
 
 /** Ruang untuk membalas sebagai vendor dari tab atau HP lain. */
-export function KartuPortal() {
+export function KartuPortal({ pernahDibuat }: { pernahDibuat: boolean }) {
   const { modeNyata, sibuk, infoPortal, buatKodePortalVendor } = useDataRencana();
+  const [yakin, setYakin] = useState(false);
   return (
     <Kartu judul="Portal vendor">
       <p className="text-teks-redup">{modeNyata ? "Kirim tautan ini ke vendor supaya vendor bisa membalas di sana." : "Buka di tab atau HP lain untuk membalas sebagai vendor."} Data keuangan kalian tidak terlihat di sana.</p>
@@ -102,9 +103,29 @@ export function KartuPortal() {
           </div>
         </>
       ) : (
-        <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void buatKodePortalVendor()}>
-          {sibuk === "portal_vendor" ? "Membuat kode..." : "Buat kode portal"}
-        </Tombol>
+        <>
+          <p className="t-kecil rounded-kontrol bg-merek-pucat p-3.5">
+            {pernahDibuat
+              ? "Kode sudah pernah dibuat, tetapi demi keamanan tidak bisa ditampilkan lagi. Tautan yang sudah dikirim ke vendor tetap berlaku selama kalian tidak membuat kode baru."
+              : "Kalau kalian pernah membuat kode untuk rencana ini, kode lama tidak berlaku lagi."}
+          </p>
+          {pernahDibuat && !yakin ? (
+            <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => setYakin(true)}>
+              Ganti kode portal
+            </Tombol>
+          ) : (
+            <div className="flex flex-wrap gap-3">
+              <Tombol jenis={pernahDibuat ? "merek" : "garis"} penuh disabled={sibuk !== null} onClick={async () => (await buatKodePortalVendor()) && setYakin(false)}>
+                {sibuk === "portal_vendor" ? "Membuat kode..." : pernahDibuat ? "Ya, matikan tautan lama" : "Buat kode portal"}
+              </Tombol>
+              {pernahDibuat ? (
+                <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => setYakin(false)}>
+                  Batal
+                </Tombol>
+              ) : null}
+            </div>
+          )}
+        </>
       )}
     </Kartu>
   );

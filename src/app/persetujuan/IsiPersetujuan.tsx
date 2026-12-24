@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { RingkasanKeluarga } from "@/data/tipe";
-import { namaBiaya, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { namaBiaya, pihakDenganPeran, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -169,17 +169,22 @@ function TombolRingkasanKeluarga() {
 }
 
 function Memilih() {
-  const { data, sibuk, kunci } = useDataRencana();
+  const { data, peran, sibuk, kunci } = useDataRencana();
   const router = useRouter();
   const r = data.rencana;
   // pilihan yang sudah disetujui salah satu calon ditampilkan lebih dulu supaya calon lain menilai hal yang sama
   const sudahDipilih = r.persetujuan.findLast((s) => s.versi === r.versi && s.objek === "rencana_akhir" && s.keputusan === "setuju")?.objek_id;
-  const [pilihan, setPilihan] = useState<string | null>(null);
-  const s = r.skenario.find((x) => x.id === (pilihan ?? sudahDipilih)) ?? skenarioUsulan(r) ?? skenarioTarget(r);
+  // Pilihan awal ditetapkan sekali. Persetujuan pasangan yang datang belakangan tidak boleh mengganti
+  // angka di layar tepat sebelum tombol setuju ditekan.
+  const [pilihan, setPilihan] = useState<string | null>(() => sudahDipilih ?? skenarioUsulan(r)?.id ?? null);
+  const s = r.skenario.find((x) => x.id === pilihan) ?? skenarioUsulan(r) ?? skenarioTarget(r);
   const bisaSkip = useBisaSkip("rencana_akhir", s?.id ?? null);
   if (!s) return null;
   const usulan = skenarioUsulan(r);
   const danaKurang = !s.detail_hitung.sanggup_dibayar;
+  const lain = pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a");
+  const pilihanLain = r.persetujuan.findLast((x) => x.versi === r.versi && x.objek === "rencana_akhir" && x.keputusan === "setuju" && x.pihak_id === lain.id)?.objek_id;
+  const bedaPilihan = pilihanLain === s.id ? undefined : r.skenario.find((x) => x.id === pilihanLain);
   return (
     <>
       <Kepala judul="Pilih, lalu setujui berdua" />
@@ -233,6 +238,11 @@ function Memilih() {
               {rupiahSingkat(s.biaya_pesta)}, {s.jumlah_tamu} tamu
             </h2>
             <DaftarSetuju objek="rencana_akhir" objekId={s.id} />
+            {bedaPilihan ? (
+              <p role="status" className="t-kecil rounded-kontrol bg-merek-pucat p-3.5">
+                {lain.nama} menyetujui pilihan lain: {bedaPilihan.label} ({rupiahSingkat(bedaPilihan.biaya_pesta)}).
+              </p>
+            ) : null}
             <Garis />
             <BarisNilai label="Cicilan masa promo" nilai={rupiahSingkat(s.cicilan_awal)} />
             <BarisNilai label="Setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />

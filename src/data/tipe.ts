@@ -139,7 +139,15 @@ export type RingkasanDaftarRencana = {
   dibuat?: string;
 };
 
-export type Biaya = { id: string; jenis: string; nilai: number | null; kutipan: string; perlu_ditanyakan: boolean };
+export type Biaya = {
+  id: string;
+  jenis: string;
+  nilai: number | null;
+  kutipan: string;
+  perlu_ditanyakan: boolean;
+  /** true bila vendor mengganti angka ini di balasan yang lebih baru. */
+  digantikan?: boolean;
+};
 
 /** Jawaban POST /pesan/:id/kirim. `email` hanya terisi untuk saluran email. */
 export type HasilKirim = {
@@ -159,6 +167,8 @@ export type Penawaran = {
   sumber: "simulasi" | "manual" | "portal_vendor" | "email_resend";
   isi_asli: string;
   biaya: Biaya[];
+  /** true bila balasan ini masuk hitungan biaya sebenarnya. Kosong di data contoh. */
+  dihitung?: boolean;
 };
 
 export type Vendor = { id: string; nama: string; kategori: Kategori };

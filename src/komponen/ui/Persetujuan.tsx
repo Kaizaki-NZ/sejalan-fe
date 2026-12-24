@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronsRight, RefreshCw } from "lucide-react";
-import { useEffect } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { Calon, Objek } from "@/data/tipe";
 import { pihakDenganPeran, setujuBerdua, sudahSetuju } from "@/data/turunan";
@@ -43,22 +42,13 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
 /**
  * Tombol persetujuan untuk peran yang sedang dipakai.
  * - Mode contoh: setelah satu calon setuju, tombol berubah menjadi ajakan berpindah peran.
- * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan menyegarkan status otomatis tiap 4 detik.
+ * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan statusnya disegarkan otomatis oleh PerluRencana.
  */
 export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean }) {
-  const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkanDiam } = useDataRencana();
+  const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkan } = useDataRencana();
   const r = data.rencana;
   const sudahSemua = setujuBerdua(r, objek, objekId);
   const sayaSudah = sudahSetuju(r, peran, objek, objekId);
-  const menungguPasanganNyata = modeNyata && sayaSudah && !sudahSemua;
-
-  useEffect(() => {
-    if (!menungguPasanganNyata) return;
-    const id = setInterval(() => {
-      void segarkanDiam();
-    }, 4000);
-    return () => clearInterval(id);
-  }, [menungguPasanganNyata, segarkanDiam]);
 
   if (sudahSemua) return null;
 
@@ -75,7 +65,7 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false 
 
   if (modeNyata) {
     return (
-      <Tombol jenis="garis" penuh={penuh} disabled={sibuk !== null} onClick={() => void segarkanDiam()}>
+      <Tombol jenis="garis" penuh={penuh} disabled={sibuk !== null} onClick={() => void segarkan()}>
         <RefreshCw className="size-4" aria-hidden />
         Menunggu {namaLain} · Segarkan
       </Tombol>

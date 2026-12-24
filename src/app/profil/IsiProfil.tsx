@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { periksaIsian, ubahan } from "@/data/isian-profil";
+import { barisMasukan, isianDari, periksaIsian, ubahan } from "@/data/isian-profil";
 import { KPR_KOSONG, WILAYAH, kprDariKatalog } from "@/data/katalog";
 import { useDataRencana, type Perubahan } from "@/data/rencana";
-import type { JenisHunian, KondisiRumah, PengaturanPesta, ProfilDana, RencanaKpr } from "@/data/tipe";
-import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, pihakDenganPeran, sudahSampai } from "@/data/turunan";
+import type { JenisHunian, KondisiRumah, ProfilDana } from "@/data/tipe";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -38,18 +38,30 @@ const KONDISI_RUMAH: { nilai: KondisiRumah; label: string }[] = [
   { nilai: "indent", label: LABEL_KONDISI_RUMAH.indent },
 ];
 
-const PROFIL_KOSONG: ProfilDana = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
-
-const beda = (a: object, b: object) => JSON.stringify(a) !== JSON.stringify(b);
+type Ubah<T> = { ubah: Partial<T>; dasar: Partial<T> };
 
 /**
  * Isian di atas angka dari server. Yang disimpan hanya bagian yang diubah, jadi ketikan
  * tetap ada walau penyimpanan gagal di tengah jalan atau pasangan mengubah angka lain.
+ * `dasar` mencatat angka yang dilihat pengguna saat mulai mengubah, untuk mengenali bentrok.
  */
 function useIsian<T extends object>(awal: T) {
-  const [ubah, setUbah] = useState<Partial<T>>({});
+  const kosong: Ubah<T> = { ubah: {}, dasar: {} };
+  const [isi, setIsi] = useState<Ubah<T>>(kosong);
   const gabung = (u: Partial<T>): T => ({ ...awal, ...u });
-  return { nilai: gabung(ubah), ganti: (f: (s: T) => T) => setUbah((u) => ubahan(awal, f(gabung(u)))), bersihkan: () => setUbah({}) };
+  const nilai = gabung(isi.ubah);
+  return {
+    nilai,
+    ubah: ubahan(awal, nilai),
+    dasar: isi.dasar,
+    ganti: (f: (s: T) => T) =>
+      setIsi((s) => {
+        const ubah = ubahan(awal, f(gabung(s.ubah)));
+        const dasar = Object.fromEntries((Object.keys(ubah) as (keyof T)[]).map((k) => [k, k in s.dasar ? s.dasar[k] : awal[k]])) as Partial<T>;
+        return { ubah, dasar };
+      }),
+    bersihkan: () => setIsi(kosong),
+  };
 }
 
 export function IsiProfil() {
@@ -66,30 +78,18 @@ function Muatan() {
 }
 
 function Formulir() {
-  const { data, contoh, modeNyata, peran, sibuk, simpan, bukaVersiBaru, aturUlang } = useDataRencana();
+  const { data, contoh, modeNyata, sibuk, simpan, bukaVersiBaru, aturUlang } = useDataRencana();
   const router = useRouter();
   const r = data.rencana;
-  const pestaAwal: PengaturanPesta = {
-    target_tamu: r.target_tamu,
-    harga_per_tamu: r.harga_per_tamu,
-    kebutuhan_lain: r.kebutuhan_lain,
-    kota_kab: r.kota_kab,
-    batas_tunggu_bulan: r.batas_tunggu_bulan,
-  };
-  const kprAwal: RencanaKpr = r.rencana_kpr
-    ? {
-        ...KPR_KOSONG,
-        ...r.rencana_kpr,
-        kondisi_rumah: r.rencana_kpr.kondisi_rumah ?? "baru_developer",
-        tipe_rumah: r.rencana_kpr.tipe_rumah ?? "45/72",
-        biaya_renovasi: r.rencana_kpr.biaya_renovasi ?? 0,
-      }
-    : KPR_KOSONG;
-
-  const { nilai: pesta, ganti: setPesta, bersihkan: bersihkanPesta } = useIsian(pestaAwal);
-  const { nilai: profil, ganti: setProfil, bersihkan: bersihkanProfil } = useIsian(r.profil_dana ?? PROFIL_KOSONG);
-  const { nilai: kpr, ganti: setKpr, bersihkan: bersihkanKpr } = useIsian(kprAwal);
-  const [draf, setDraf] = useState<DrafMasukan | null>(null);
+  const server = isianDari(r);
+  const isianPesta = useIsian(server.pesta);
+  const isianProfil = useIsian(server.profil);
+  const isianKpr = useIsian(server.kpr);
+  const { nilai: pesta, ganti: setPesta } = isianPesta;
+  const { nilai: profil, ganti: setProfil } = isianProfil;
+  const { nilai: kpr, ganti: setKpr } = isianKpr;
+  /** Satu draf per pihak, supaya ketikan peran sebelumnya ikut tersimpan setelah ganti peran. */
+  const [draf, setDraf] = useState<Record<string, DrafMasukan>>({});
   const [dicoba, setDicoba] = useState(false);
 
   const terkunci = r.status === "TERKUNCI";
@@ -97,26 +97,26 @@ function Formulir() {
   const lengkap = isianLengkap(r);
 
   function perubahan(): Perubahan {
-    const p: Perubahan = {};
-    if (beda(pesta, pestaAwal)) p.pesta = pesta;
-    if (beda(profil, r.profil_dana ?? {})) p.profil = profil;
-    if (beda(kpr, kprAwal)) p.kpr = kpr;
-    // draf hanya disimpan untuk peran yang menulisnya
-    if (draf && draf.pihakId === pihakDenganPeran(r, peran).id) {
-      const baris = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean);
-      p.masukan = { pihak_id: draf.pihakId, wajib: baris(draf.wajib), bisa_ditawar: baris(draf.bisaDitawar), batas_rahasia: draf.batas };
-    }
+    const ada = (o: object) => Object.keys(o).length > 0;
+    const p: Perubahan = { dasar: { pesta: isianPesta.dasar, profil: isianProfil.dasar, kpr: isianKpr.dasar } };
+    if (ada(isianPesta.ubah)) p.pesta = isianPesta.ubah;
+    if (ada(isianProfil.ubah) || !r.profil_dana) p.profil = isianProfil.ubah;
+    if (ada(isianKpr.ubah)) p.kpr = isianKpr.ubah;
+    const masukan = Object.values(draf)
+      .filter((d) => r.pihak.some((x) => x.id === d.pihakId))
+      .map((d) => ({ pihak_id: d.pihakId, wajib: barisMasukan(d.wajib), bisa_ditawar: barisMasukan(d.bisaDitawar), batas_rahasia: d.batas }));
+    if (masukan.length) p.masukan = masukan;
     return p;
   }
   const p = perubahan();
-  const berubah = Object.keys(p).length > 0;
+  const berubah = Boolean(p.pesta || p.profil || p.kpr || p.masukan);
   const kurang = dicoba && berubah && !mati ? periksaIsian({ pesta, profil, kpr, masukan: p.masukan }) : [];
 
   function bersihkan() {
-    bersihkanPesta();
-    bersihkanProfil();
-    bersihkanKpr();
-    setDraf(null);
+    isianPesta.bersihkan();
+    isianProfil.bersihkan();
+    isianKpr.bersihkan();
+    setDraf({});
     setDicoba(false);
   }
 
@@ -245,7 +245,7 @@ function Formulir() {
               </div>
               <p className="t-kecil text-band-redup">Dari tabungan {rupiahSingkat(profil.tabungan)}. Pesta tidak boleh memakainya.</p>
             </Muncul>
-            <MasukanPihak draf={draf} onUbah={setDraf} mati={mati} />
+            <MasukanPihak draf={draf} onUbah={(d) => setDraf((s) => ({ ...s, [d.pihakId]: d }))} mati={mati} />
             {kurang.length ? (
               <div role="alert" className="rounded-kontrol bg-buruk-pucat p-4">
                 <p className="font-semibold">Lengkapi dulu sebelum lanjut:</p>

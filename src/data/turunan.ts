@@ -77,6 +77,20 @@ export function susunThread(r: Rencana, penawaran: Penawaran[]): BarisThread[] {
   });
 }
 
+/**
+ * Balasan vendor yang masuk hitungan, dari yang terbaru. Vendor bisa membalas dalam beberapa pesan.
+ * Tanpa tanda dari backend, dipakai satu balasan terbaru. Chat tempelan punya tabnya sendiri.
+ */
+export function balasanDihitung(daftar: Penawaran[]): Penawaran[] {
+  const dihitung = daftar.filter((p) => p.dihitung);
+  if (dihitung.length) return dihitung;
+  const terbaru = daftar.find((p) => p.sumber !== "manual") ?? daftar[0];
+  return terbaru ? [terbaru] : [];
+}
+
+/** Biaya yang masih berlaku, tanpa angka yang sudah diganti vendor. */
+export const biayaBerlaku = (p: Penawaran): Biaya[] => p.biaya.filter((b) => !b.digantikan);
+
 /** Skenario untuk jumlah tamu yang diinginkan pasangan. */
 export const skenarioTarget = (r: Rencana): Skenario | undefined => r.skenario.find((s) => s.jumlah_tamu === r.target_tamu) ?? r.skenario.at(-1);
 

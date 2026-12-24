@@ -27,7 +27,7 @@ export function IsiPesan() {
 }
 
 function Muatan() {
-  const { data, galatAgen, modeNyata, sibuk, infoPortal, emailGagal, skorTransparansi, segarkanDiam } = useDataRencana();
+  const { data, galatAgen, modeNyata, sibuk, infoPortal, emailGagal, skorTransparansi, segarkan } = useDataRencana();
   const { kalimat } = useKabarAgen("tulis");
   const r = data.rencana;
   const pesan = pesanAktif(r);
@@ -41,7 +41,8 @@ function Muatan() {
   const boleh = draf !== undefined || sudahSampai(r, "MENUNGGU_BALASAN") || (sudahSampai(r, "MENYUSUN_PESAN") && setujuBerdua(r, "batas_pesta"));
   const menulis = boleh && r.status === "MENYUSUN_PESAN";
   useAgenOtomatis(menulis || memeriksa);
-  usePantau(menunggu || (modeNyata && r.status !== "TERKUNCI"));
+  // Mode Nyata sudah dipantau oleh PerluRencana
+  usePantau(menunggu && !modeNyata);
 
   const putaran = draf?.putaran ?? pesan?.putaran ?? 1;
   const siapDraf = draf !== undefined && !menulis;
@@ -119,11 +120,11 @@ function Muatan() {
                 {galatAgen && (menulis || memeriksa) ? <AgenGagal /> : <KartuTahap putaran={putaran} tahap={tahap} />}
                 {selesai ? <KartuLanjut pesan={pesan} penawaranId={balasan?.penawaran?.id} /> : null}
                 {menunggu ? (
-                  <Tombol jenis="garis" penuh onClick={() => void segarkanDiam()}>
-                    Cek balasan sekarang
+                  <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => void segarkan()}>
+                    {sibuk === "segarkan" ? "Mengecek..." : "Cek balasan sekarang"}
                   </Tombol>
                 ) : null}
-                {menunggu || (infoPortal && saluran === "portal_vendor") ? <KartuPortal /> : null}
+                {menunggu || (infoPortal && saluran === "portal_vendor") ? <KartuPortal pernahDibuat={saluran === "portal_vendor"} /> : null}
               </div>
             ) : null}
           </div>

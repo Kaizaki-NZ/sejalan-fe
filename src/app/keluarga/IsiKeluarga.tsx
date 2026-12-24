@@ -3,6 +3,7 @@
 import { Check, HeartHandshake, Lock } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { barisMasukan, periksaMasukan } from "@/data/isian-profil";
 import { GalatApi } from "@/data/klien";
 import { ambilKlien } from "@/data/rencana";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
@@ -18,23 +19,23 @@ export function IsiKeluarga() {
   const [bisaDitawar, setBisaDitawar] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  // kode dari tautan bisa salah atau terpotong, jadi harus bisa diperbaiki
+  const [perbaikiKode, setPerbaikiKode] = useState((params.get("kode") ?? "").trim().length < 16);
   const [terkirim, setTerkirim] = useState<string | null>(null);
-
-  const pecahBaris = (t: string) =>
-    t
-      .split("\n")
-      .map((x) => x.trim())
-      .filter(Boolean);
 
   async function kirim() {
     if (kode.trim().length < 16 || memuat) return;
+    const masukan = { wajib: barisMasukan(wajib), bisa_ditawar: barisMasukan(bisaDitawar) };
+    const kurang = periksaMasukan(masukan);
+    if (kurang.length) return setGalat(kurang.join(" "));
     setMemuat(true);
     setGalat(null);
     try {
       const klien = await ambilKlien();
-      const res = await klien.kirimMasukanKeluarga(kode.trim(), pecahBaris(wajib), pecahBaris(bisaDitawar));
+      const res = await klien.kirimMasukanKeluarga(kode.trim(), masukan.wajib, masukan.bisa_ditawar);
       setTerkirim(res.nama);
     } catch (e) {
+      if (e instanceof GalatApi && [401, 403, 404, 410].includes(e.status)) setPerbaikiKode(true);
       setGalat(e instanceof GalatApi ? e.message : "Masukan gagal dikirim. Pastikan tautan masih berlaku.");
     } finally {
       setMemuat(false);
@@ -77,7 +78,7 @@ export function IsiKeluarga() {
               </div>
             </div>
 
-            {!params.get("kode") ? <IsianTeks label="Kode tautan keluarga" maks={128} nilai={kode} onUbah={setKode} disabled={memuat} /> : null}
+            {perbaikiKode ? <IsianTeks label="Kode tautan keluarga" maks={128} nilai={kode} onUbah={setKode} disabled={memuat} /> : null}
 
             <div className="grid gap-4 md:grid-cols-2 md:gap-5">
               <IsianTeks

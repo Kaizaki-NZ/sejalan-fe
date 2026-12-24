@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { Penawaran } from "@/data/tipe";
-import { biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { balasanDihitung, biayaBerlaku, biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
@@ -54,8 +54,8 @@ function Muatan() {
 
   const target = skenarioTarget(r);
   const tambahan = target?.detail_hitung.biaya_tambahan ?? 0;
-  // Penawaran terbaru dari vendor. Chat tempelan punya tabnya sendiri.
-  const penawaran = data.penawaran.find((p) => p.sumber !== "manual") ?? data.penawaran[0];
+  const balasan = balasanDihitung(data.penawaran);
+  const penawaran: Penawaran | undefined = balasan[0];
   const siap = sudahSampai(r, "MENUNGGU_KUNCI") && penawaran !== undefined;
 
   let judul = "Belum ada penawaran";
@@ -66,7 +66,7 @@ function Muatan() {
   let isi;
   if (tab === "banding") isi = <BandingkanVendor />;
   else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <AgenBekerja kerja="periksa" tema="penawaran" />;
-  else if (siap) isi = <Balasan penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
+  else if (siap) isi = <Balasan balasan={balasan} penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
   else isi = <Kosong onBandingkan={() => setTab("banding")} />;
 
   return (
@@ -90,7 +90,8 @@ function Muatan() {
   );
 }
 
-function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingkan: () => void }) {
+/** `balasan` berisi semua balasan yang dihitung, `penawaran` yang terbaru di antaranya. */
+function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; penawaran: Penawaran; onBandingkan: () => void }) {
   const { data, contoh, sibuk, jejakKoreksi, skorTransparansi, drafBalasanWa, buatDrafNego } = useDataRencana();
   const router = useRouter();
 
@@ -135,7 +136,10 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
               Pesan vendor ini berisi perintah tersembunyi untuk agen. Perintahnya diabaikan dan semua biaya tetap diperiksa.
             </p>
           ) : null}
-          <KalimatBalasan isi={penawaran.isi_asli} biaya={penawaran.biaya} />
+          {balasan.length > 1 ? <p className="t-kecil text-teks-redup">Vendor membalas {balasan.length} kali. Semuanya dihitung, dan angka terbaru menggantikan yang lama.</p> : null}
+          {balasan.toReversed().map((b) => (
+            <KalimatBalasan key={b.id} isi={b.isi_asli} biaya={biayaBerlaku(b)} />
+          ))}
           <div className="flex flex-wrap gap-2.5 border-t border-garis pt-3">
             {!contoh && data.rencana.status !== "TERKUNCI" ? (
               <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="h-11 px-4 text-sm">
@@ -156,7 +160,7 @@ function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingk
           <div className="flex flex-col gap-3.5">
             <BarisNilai label="Harga brosur" nilai={rupiahSingkat(h.biaya_brosur)} />
             <Garis />
-            {biayaTambahan(penawaran.biaya).map((b) => (
+            {balasan.toReversed().flatMap((b) => biayaTambahan(biayaBerlaku(b))).map((b) => (
               <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={b.nilai === null ? "Tanyakan" : rupiahSingkat(b.nilai)} nada="tambahan" />
             ))}
           </div>

@@ -41,7 +41,7 @@ const lama = (ms: number) => (ms < 1000 ? `${ms} md` : `${(ms / 1000).toFixed(1)
 
 /** Tombol dan panel samping berisi pantauan langsung, pendapat tiga agen, tanya jawab, dan riwayat alat. */
 export function AktivitasAgen() {
-  const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, tanyaKopilot } = useRencana();
+  const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, galat, tutupGalat, tanyaKopilot } = useRencana();
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TAB)[number]["nilai"]>("pantauan");
   const [pertanyaan, setPertanyaan] = useState("");
@@ -92,6 +92,17 @@ export function AktivitasAgen() {
           <div className="border-b border-garis px-5 py-3 md:px-7">
             <Tab label="Bagian panel agen" pilihan={TAB} nilai={tab} onUbah={setTab} />
           </div>
+
+          {/* Pemberitahuan biasa berada di belakang panel ini, jadi galatnya ditampilkan juga di sini */}
+          {galat ? (
+            <div role="alert" className="flex items-center gap-3 border-b border-garis bg-buruk-pucat py-2 pr-3 pl-5 md:pl-7">
+              <TriangleAlert className="size-5 shrink-0 text-buruk" aria-hidden />
+              <p className="flex-1">{galat}</p>
+              <button type="button" onClick={tutupGalat} aria-label="Tutup pesan" className="inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-permukaan-2">
+                <X className="size-5" aria-hidden />
+              </button>
+            </div>
+          ) : null}
 
           <div key={tab} className="muncul flex flex-1 flex-col gap-5 overflow-y-auto overscroll-contain p-5 md:p-7">
             {tab === "pantauan" ? (
@@ -226,7 +237,11 @@ export function AktivitasAgen() {
                         </ul>
                       </div>
                     ) : null}
-                    {jawaban.aksi_disarankan.length ? <DaftarAksiDisarankan aksi={jawaban.aksi_disarankan} /> : null}
+                    {!jawaban.aksi_disarankan.length ? null : jawaban.versi === rencana.versi ? (
+                      <DaftarAksiDisarankan aksi={jawaban.aksi_disarankan} />
+                    ) : (
+                      <p className="t-kecil text-teks-redup">Rencana sudah berubah sejak jawaban ini. Tanyakan lagi untuk saran terbaru.</p>
+                    )}
                   </div>
                 ) : null}
               </div>
