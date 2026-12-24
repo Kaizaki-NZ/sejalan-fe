@@ -30,6 +30,12 @@ export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: str
 export const setujuBerdua = (r: Rencana, objek: Objek, objekId: string | null = null) =>
   sudahSetuju(r, "calon_a", objek, objekId) && sudahSetuju(r, "calon_b", objek, objekId);
 
+/** Kalimat untuk pembaca layar setelah satu persetujuan tersimpan. */
+export function kabarSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: string | null = null): string {
+  if (setujuBerdua(r, objek, objekId)) return "Persetujuan tersimpan. Kalian berdua sudah setuju.";
+  return `Persetujuan ${pihakDenganPeran(r, peran).nama} tersimpan. Menunggu ${pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a").nama}.`;
+}
+
 /** Draf pesan keluar yang masih berlaku, atau pesan keluar terakhir yang sudah terkirim. */
 export function pesanAktif(r: Rencana): PesanVendor | undefined {
   const keluar = r.pesan_vendor.filter((p) => p.arah !== "masuk");

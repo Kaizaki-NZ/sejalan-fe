@@ -101,8 +101,8 @@ export function ModeNyataKartu() {
             <select
               aria-label="Pilih rencana aktif"
               value={r.id}
-              disabled={sibuk !== null}
-              onChange={(e) => void pilihRencana(e.target.value)}
+              aria-disabled={sibuk !== null || undefined}
+              onChange={(e) => sibuk === null && void pilihRencana(e.target.value)}
               className="h-11 max-w-full min-w-0 rounded-full border border-garis-kuat bg-permukaan px-4 text-base font-semibold text-teks md:text-sm"
             >
               {daftarRencana.map((x, idx) => (

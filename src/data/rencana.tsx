@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALAMAT_API } from "@/konfigurasi";
 import { rapikanChatVendor } from "@/lib/teks-vendor";
-import { isianDari, kolomBentrok, type UbahanIsian } from "./isian-profil";
+import { isianDari, kolomBentrok, sasaranSaran, type UbahanIsian } from "./isian-profil";
 import { GalatApi, KODE_TERPUTUS, buatKlienLangsung, type BuatRencanaBaru, type FilterKatalog, type Klien, type Masukan } from "./klien";
 import { klienTanpaNama } from "./nama-peran";
 import { keluarSesi, sesiBaruSajaBerganti, sesiTamu } from "./sesi";
@@ -36,7 +36,7 @@ import type {
   UndanganPasangan,
   Vendor,
 } from "./tipe";
-import { isianLengkap, pesanAktif, pihakDenganPeran, setujuBerdua, sudahSetuju } from "./turunan";
+import { isianLengkap, kabarSetuju, pesanAktif, pihakDenganPeran, setujuBerdua, sudahSetuju } from "./turunan";
 
 /**
  * Satu-satunya penghubung halaman dengan backend. Setelah setiap tindakan, rencana
@@ -75,6 +75,8 @@ type NilaiRencana = {
   /** Nama tindakan yang sedang berjalan. */
   sibuk: string | null;
   galat: string | null;
+  /** Hasil tindakan terakhir, untuk dibacakan pembaca layar. */
+  kabar: string;
   galatMuat: string | null;
   galatAgen: string | null;
   /** true bila sambungan putus saat agen bekerja, jadi agen mungkin tetap selesai di server. */
@@ -177,6 +179,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [galatAgen, setGalatAgen] = useState<string | null>(null);
   const [agenTerputus, setAgenTerputus] = useState(false);
   const [modeCadangan, setModeCadangan] = useState(false);
+  const [kabar, setKabar] = useState("");
   const [acaraLive, setAcaraLive] = useState<AcaraStreamAgen[]>([]);
   const [dewanAgen, setDewanAgen] = useState<DewanAgen | null>(null);
   const [saranAksi, setSaranAksi] = useState<{ kunci: string; aksi: AksiDisarankan[] }>({ kunci: "", aksi: [] });
@@ -279,6 +282,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       berjalan.current = tugas;
       setSibuk(nama);
       setGalat(null);
+      setKabar("");
       try {
         return await tugas;
       } finally {
@@ -358,6 +362,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     /** Langkah yang menyusul begitu kedua calon setuju. */
     const sesudahSetuju = async (klien: Klien, id: string, objek: Objek, objekId: string | null) => {
       const r = await klien.rencana(id, null);
+      setKabar(kabarSetuju(r, terkini.current.peran, objek, objekId));
       if (!setujuBerdua(r, objek, objekId)) return;
       // Hanya vendor simulasi di mode contoh yang langsung terkirim. Selain itu, pengguna menekan tombol kirim sendiri.
       if (objek === "pesan_vendor" && objekId && r.status === "MENUNGGU_IZIN_KIRIM") {
@@ -378,6 +383,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       modeNyata,
       sibuk,
       galat,
+      kabar,
       galatMuat,
       galatAgen,
       agenTerputus,
@@ -481,6 +487,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
         let hasil: HasilKopilot | null = null;
         setSibuk("kopilot");
         setGalat(null);
+        setKabar("");
         try {
           const klien = await ambilKlien();
           const pihakSaya = pihakDenganPeran(d.rencana, terkini.current.peran).id;
@@ -494,6 +501,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
             },
           );
           if (hasil.aksi_disarankan.length) simpanSaran(hasil.aksi_disarankan, hasil.versi);
+          setKabar("Jawaban agen sudah tampil.");
           await muat(klien, terkini.current.peran);
         } catch (e) {
           setGalat(pesanGalat(e));
@@ -504,16 +512,18 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       },
       terapkanAksi: (aksi) =>
         kerjakan("aksi", async (klien, d) => {
-          if (aksi.jenis === "api_mutasi" && aksi.method && aksi.endpoint) {
-            // saran mengirim satu bagian utuh, jadi tidak boleh menimpa angka yang baru diubah pasangan
-            const { versi } = await klien.rencana(d.rencana.id, null);
-            if (versi !== d.rencana.versi) throw new GalatApi("VERSI_BERUBAH", "Rencana baru saja berubah, jadi saran ini tidak dipakai. Lihat angka terbaru, lalu minta saran lagi.", 409);
-            await klien.jalankanMutasiMentah(aksi.method, aksi.endpoint, aksi.payload);
-            const r = await klien.rencana(d.rencana.id, null);
-            if (["DRAF", "MENUNGGU_BATAS", "MENYUSUN_PESAN", "MENUNGGU_IZIN_KIRIM"].includes(r.status)) {
-              await klien.hitungSkenario(d.rencana.id).catch(() => undefined);
-            }
+          const { id } = d.rencana;
+          const bagian = sasaranSaran(aksi, id);
+          if (!bagian) throw new GalatApi("SARAN_TIDAK_DIKENAL", "Saran ini tidak bisa diterapkan. Ubah angkanya sendiri di Profil.");
+          // saran mengirim satu bagian utuh, jadi tidak boleh menimpa angka yang baru diubah pasangan
+          const { versi } = await klien.rencana(id, null);
+          if (versi !== d.rencana.versi) throw new GalatApi("VERSI_BERUBAH", "Rencana baru saja berubah, jadi saran ini tidak dipakai. Lihat angka terbaru, lalu minta saran lagi.", 409);
+          await klien.jalankanMutasiMentah("PUT", `/api/rencana/${id}/${bagian}`, aksi.payload);
+          const r = await klien.rencana(id, null);
+          if (["DRAF", "MENUNGGU_BATAS", "MENYUSUN_PESAN", "MENUNGGU_IZIN_KIRIM"].includes(r.status)) {
+            await klien.hitungSkenario(id).catch(() => undefined);
           }
+          setKabar("Saran sudah diterapkan. Angka rencana diperbarui.");
         }),
       simpan: (p) =>
         kerjakan("simpan", async (klien, { rencana: { id } }) => {
@@ -578,7 +588,11 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
         kerjakan("nego", async (klien, d) => {
           await klien.buatDrafNego(d.rencana.id, isi);
         }),
-      kunci: () => kerjakan("kunci", (klien, { rencana: r }) => klien.kunci(r.id, r.versi)),
+      kunci: () =>
+        kerjakan("kunci", async (klien, { rencana: r }) => {
+          await klien.kunci(r.id, r.versi);
+          setKabar("Rencana sudah terkunci.");
+        }),
       bedahManual: async (isi) => {
         let hasil: HasilManual | null = null;
         await kerjakan("manual", async (klien, d) => {
@@ -621,6 +635,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     modeNyata,
     sibuk,
     galat,
+    kabar,
     galatMuat,
     galatAgen,
     agenTerputus,

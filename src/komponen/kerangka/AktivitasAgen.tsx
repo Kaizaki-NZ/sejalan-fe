@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useRencana } from "@/data/rencana";
 import type { HasilKopilot, LangkahAgen, NadaNegosiasi, StatusRencana } from "@/data/tipe";
 import { kalimatLangkah } from "@/data/turunan";
+import { CatatanAi } from "@/komponen/ui/CatatanAi";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
@@ -41,7 +42,7 @@ const lama = (ms: number) => (ms < 1000 ? `${ms} md` : `${(ms / 1000).toFixed(1)
 
 /** Tombol dan panel samping berisi pantauan langsung, pendapat tiga agen, tanya jawab, dan riwayat alat. */
 export function AktivitasAgen() {
-  const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, galat, tutupGalat, tanyaKopilot } = useRencana();
+  const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, galat, kabar, tutupGalat, tanyaKopilot } = useRencana();
   const dialog = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState<(typeof TAB)[number]["nilai"]>("pantauan");
   const [pertanyaan, setPertanyaan] = useState("");
@@ -92,6 +93,11 @@ export function AktivitasAgen() {
           <div className="border-b border-garis px-5 py-3 md:px-7">
             <Tab label="Bagian panel agen" pilihan={TAB} nilai={tab} onUbah={setTab} />
           </div>
+
+          {/* Di luar panel yang terbuka, halaman tidak dibacakan. Hanya kabar singkat, supaya jawaban panjang tidak dibacakan sekaligus. */}
+          <p role="status" className="sr-only">
+            {sibuk === "kopilot" ? "Agen mencari jawaban." : kabar}
+          </p>
 
           {/* Pemberitahuan biasa berada di belakang panel ini, jadi galatnya ditampilkan juga di sini */}
           {galat ? (
@@ -146,14 +152,15 @@ export function AktivitasAgen() {
                 <p className="t-kecil text-teks-redup">
                   Coba angka lain, cari rumah di Jabodetabek, bandingkan KPR dan cash bertahap, atau minta draf balasan untuk vendor. Angkanya dihitung rumus, bukan ditebak AI.
                 </p>
+                <CatatanAi awal="Pertanyaanmu, angka dana dan rumah, serta masukan di rencana ini" />
                 <div className="flex flex-wrap gap-2">
                   {CONTOH_TANYA.map((c) => (
                     <button
                       key={c}
                       type="button"
-                      disabled={sedangKerja}
+                      aria-disabled={sedangKerja || undefined}
                       onClick={() => void kirimTanya(c)}
-                      className="t-mini rounded-full border border-garis-kuat bg-permukaan-2 px-3 py-1.5 text-left transition-colors hover:border-merek disabled:opacity-50"
+                      className="t-mini rounded-full border border-garis-kuat bg-permukaan-2 px-3 py-1.5 text-left transition-colors hover:border-merek aria-disabled:opacity-50"
                     >
                       {c}
                     </button>
@@ -177,7 +184,7 @@ export function AktivitasAgen() {
                 </div>
 
                 {sibuk === "kopilot" ? (
-                  <div role="status" className="flex items-center gap-4 rounded-kontrol bg-merek-pucat px-4 py-3 font-semibold">
+                  <div className="flex items-center gap-4 rounded-kontrol bg-merek-pucat px-4 py-3 font-semibold">
                     <AgenKecil className="w-14" />
                     Agen mencari jawaban untuk kalian
                   </div>
@@ -185,9 +192,9 @@ export function AktivitasAgen() {
                 {sibuk === "kopilot" && acaraLive.length ? <AliranLiveAgen acara={acaraLive} ringkas /> : null}
 
                 {jawaban ? (
-                  <div className="flex flex-col gap-3 rounded-kartu border border-garis bg-permukaan-2 p-4">
+                  <div data-fokus className="flex flex-col gap-3 rounded-kartu border border-garis bg-permukaan-2 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="t-mini font-semibold text-merek">Jawaban agen</span>
+                      <h3 className="t-mini font-semibold text-merek">Jawaban agen</h3>
                       <div className="flex flex-wrap gap-1.5">
                         <Pil nada="merek">{jawaban.penyedia_ai === "cadangan_deterministik" ? "Aturan tetap" : `AI · ${jawaban.penyedia_ai}`}</Pil>
                         {jawaban.alat_dipanggil.length ? <Pil nada="aman">{jawaban.alat_dipanggil.length} alat dipanggil</Pil> : null}

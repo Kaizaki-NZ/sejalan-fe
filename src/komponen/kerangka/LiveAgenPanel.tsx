@@ -1,12 +1,15 @@
 "use client";
 
 import { Bot, Check, Cpu, Lock, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { useId, useState } from "react";
+import { perubahanSaran } from "@/data/isian-profil";
 import { useDataRencana } from "@/data/rencana";
 import type { AcaraStreamAgen, AksiDisarankan, DewanAgen, JejakKoreksi, NamaSubAgen } from "@/data/tipe";
 import { tanpaIstilah } from "@/data/turunan";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { TombolSalin } from "@/komponen/ui/TombolSalin";
+import { fokuskanNanti } from "@/lib/fokus";
 import { rupiahSingkat } from "@/lib/format";
 
 const LABEL_SUB_AGEN: Record<NamaSubAgen, string> = {
@@ -192,20 +195,70 @@ export function KartuDewanAgen({ dewan, kolom = 3 }: { dewan: DewanAgen; kolom?:
   );
 }
 
-/** Tombol aksi cepat 1-klik yang selalu tunduk pada persetujuan manusia (HITL). */
+/** Pilihan jawabannya harus terlihat utuh, tidak tertutup tepi layar atau tab bar ponsel. */
+const tampakkan = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+/** Saran agen. Mengubah rencana hanya setelah pengguna membaca angka yang berubah dan menekan "Ya, terapkan". */
 export function DaftarAksiDisarankan({ aksi }: { aksi: AksiDisarankan[] }) {
-  const { sibuk, contoh, terapkanAksi } = useDataRencana();
+  const { data, sibuk, contoh, terapkanAksi } = useDataRencana();
+  const awalan = useId();
+  const [idYakin, setIdYakin] = useState<string | null>(null);
   if (!aksi.length) return null;
+
+  const r = data.rencana;
+  const yakin = aksi.find((a) => a.id === idYakin);
+  if (yakin) {
+    const perubahan = perubahanSaran(yakin, r);
+    const adaSetuju = r.persetujuan.some((s) => s.versi === r.versi && s.keputusan === "setuju");
+    return (
+      <div key="yakin" ref={tampakkan} role="group" aria-labelledby={`${awalan}-judul`} aria-describedby={`${awalan}-isi`} className="flex scroll-mt-28 scroll-mb-[calc(var(--ruang-tab)+16px)] flex-col gap-4 rounded-kontrol border border-garis-kuat bg-permukaan p-4 text-teks">
+        <div className="flex flex-col gap-2">
+          <p id={`${awalan}-judul`} className="font-semibold">
+            Terapkan saran ini?
+          </p>
+          <div id={`${awalan}-isi`} className="t-kecil flex flex-col gap-2">
+            <p>{yakin.deskripsi}</p>
+            {perubahan.length ? (
+              <ul className="flex flex-col gap-1">
+                {perubahan.map((p) => (
+                  <li key={p.kolom}>
+                    {p.kolom}: {p.dari} menjadi <strong className="font-semibold">{p.ke}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="text-teks-redup">{adaSetuju ? "Persetujuan yang sudah ada perlu diulang, karena angkanya berubah." : "Angkanya masih bisa kalian ubah lagi di Profil."}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <Tombol jenis="merek" disabled={sibuk !== null} onClick={async () => (await terapkanAksi(yakin)) && setIdYakin(null)}>
+            {sibuk === "aksi" ? "Menerapkan..." : "Ya, terapkan"}
+          </Tombol>
+          <Tombol
+            jenis="garis"
+            autoFocus
+            disabled={sibuk !== null}
+            onClick={() => {
+              setIdYakin(null);
+              fokuskanNanti(`${awalan}-${yakin.id}`);
+            }}
+          >
+            Batal
+          </Tombol>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-2.5">
-      <p className="t-kecil font-semibold text-teks-redup">Usulan tindakan cepat (baru berlaku kalau kalian klik):</p>
+      <p className="t-kecil font-semibold text-teks-redup">Saran agen (angkanya tampil dulu sebelum diterapkan):</p>
       <div className="flex flex-wrap gap-2.5">
         {aksi.map((a) => {
           const gaya = "h-auto min-h-11 px-4 py-2 text-sm";
           if (a.jenis === "salin_teks") return <TombolSalin key={a.id} teks={a.teks_salin ?? ""} label={a.label} title={a.deskripsi} className={gaya} />;
           return (
-            <Tombol key={a.id} jenis="merek" disabled={contoh || sibuk !== null} title={a.deskripsi} onClick={() => void terapkanAksi(a)} className={gaya}>
+            <Tombol key={a.id} id={`${awalan}-${a.id}`} jenis="merek" disabled={contoh || sibuk !== null} onClick={() => setIdYakin(a.id)} className={gaya}>
               <Sparkles className="size-4 shrink-0" aria-hidden />
               {a.label}
             </Tombol>

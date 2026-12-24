@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { fokuskanNanti } from "@/lib/fokus";
 
 /** Berapa lama data disimpan, cara menghapusnya, dan cara meninggalkan perangkat yang dipakai bersama. */
 export function DataKalian() {
@@ -40,7 +41,15 @@ export function DataKalian() {
             <Tombol jenis="merek" disabled={mati} onClick={() => void (yakin === "hapus" ? hapusRencana() : keluarPerangkat())}>
               {sibuk === "hapus" ? "Menghapus..." : sibuk === "keluar" ? "Keluar..." : yakin === "hapus" ? "Ya, hapus rencana" : "Ya, keluar"}
             </Tombol>
-            <Tombol jenis="garis" autoFocus disabled={mati} onClick={() => setYakin(null)}>
+            <Tombol
+              jenis="garis"
+              autoFocus
+              disabled={mati}
+              onClick={() => {
+                setYakin(null);
+                fokuskanNanti(`tombol-${yakin}`);
+              }}
+            >
               Batal
             </Tombol>
           </div>
@@ -48,12 +57,12 @@ export function DataKalian() {
       ) : (
         <div className="flex flex-wrap gap-3">
           {pembuat ? (
-            <Tombol jenis="garis" disabled={mati} onClick={() => setYakin("hapus")}>
+            <Tombol id="tombol-hapus" jenis="garis" disabled={mati} onClick={() => setYakin("hapus")}>
               <Trash2 className="size-4" aria-hidden />
               Hapus rencana
             </Tombol>
           ) : null}
-          <Tombol jenis="garis" disabled={mati} onClick={() => setYakin("keluar")}>
+          <Tombol id="tombol-keluar" jenis="garis" disabled={mati} onClick={() => setYakin("keluar")}>
             <LogOut className="size-4" aria-hidden />
             Keluar dari perangkat ini
           </Tombol>

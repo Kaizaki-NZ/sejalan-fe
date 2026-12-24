@@ -10,6 +10,7 @@ import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, sudahSampai } fr
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
+import { CatatanAi } from "@/komponen/ui/CatatanAi";
 import { IsianAngka, IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
@@ -158,6 +159,7 @@ function Formulir() {
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-7">
           <div className="flex flex-col gap-4 lg:w-[60%] lg:shrink-0 md:gap-7">
             <Kartu judul="Dana">
+              <CatatanAi awal="Angka dan masukan kalian di halaman ini" />
               <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Tabungan" {...dana("tabungan")} />
                 <IsianAngka label="Dana darurat" {...dana("dana_darurat")} />

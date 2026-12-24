@@ -1,7 +1,8 @@
 import { rupiahPenuh } from "@/lib/format";
 import { KPR_KOSONG } from "./katalog";
 import type { Masukan } from "./klien";
-import type { PengaturanPesta, ProfilDana, Rencana, RencanaKpr } from "./tipe";
+import type { AksiDisarankan, PengaturanPesta, ProfilDana, Rencana, RencanaKpr } from "./tipe";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN } from "./turunan";
 
 const PROFIL_KOSONG: ProfilDana = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
 
@@ -58,6 +59,10 @@ const NAMA_KOLOM: Record<string, string> = {
   uang_muka_bp: "Uang muka",
   tenor_tahun: "Tenor KPR",
   tenor_bulan: "Lama cicilan developer",
+  bunga_promo_bp: "Bunga promo",
+  lama_promo_tahun: "Lama bunga promo",
+  bunga_lanjut_bp: "Bunga setelah promo",
+  batas_rasio_bp: "Batas cicilan dari gaji",
 };
 const KOLOM_RUPIAH = new Set(["harga_per_tamu", "kebutuhan_lain", "tabungan", "dana_darurat", "setoran_bulanan", "gaji_gabungan", "cicilan_lain", "harga_rumah", "biaya_awal", "biaya_renovasi"]);
 
@@ -72,6 +77,32 @@ export function kolomBentrok(ubah: UbahanIsian, server: IsianServer): string[] {
       return [KOLOM_RUPIAH.has(k) ? `${nama} (sekarang ${rupiahPenuh(kini[k] as number)})` : nama];
     });
   });
+}
+
+/** Bagian rencana yang boleh diubah lewat saran agen. Alamat lain ditolak, apa pun yang dikirim server. */
+export function sasaranSaran(aksi: AksiDisarankan, rencanaId: string): keyof IsianServer | null {
+  if (aksi.jenis !== "api_mutasi" || aksi.method !== "PUT") return null;
+  return (["pesta", "profil", "kpr"] as const).find((x) => aksi.endpoint === `/api/rencana/${rencanaId}/${x}`) ?? null;
+}
+
+function tulisNilai(kolom: string, v: unknown): string {
+  if (v === null || v === undefined || v === "") return "belum diisi";
+  if (typeof v !== "number") return { ...LABEL_SKEMA_HUNIAN, ...LABEL_KONDISI_RUMAH }[String(v)] ?? String(v);
+  if (KOLOM_RUPIAH.has(kolom)) return rupiahPenuh(v);
+  if (kolom.endsWith("_bp")) return `${String(v / 100).replace(".", ",")}%`;
+  if (kolom.endsWith("_bulan")) return `${v} bulan`;
+  if (kolom.endsWith("_tahun")) return `${v} tahun`;
+  return kolom === "target_tamu" ? `${v} tamu` : String(v);
+}
+
+/** Angka yang berubah bila saran agen diterapkan, untuk dibaca pengguna sebelum ia setuju. */
+export function perubahanSaran(aksi: AksiDisarankan, r: Rencana): { kolom: string; dari: string; ke: string }[] {
+  const bagian = sasaranSaran(aksi, r.id);
+  if (!bagian) return [];
+  const kini = isianDari(r)[bagian] as Record<string, unknown>;
+  return Object.entries(aksi.payload ?? {}).flatMap(([k, v]) =>
+    (v ?? null) === (kini[k] ?? null) ? [] : [{ kolom: NAMA_KOLOM[k] ?? k, dari: tulisNilai(k, kini[k]), ke: tulisNilai(k, v) }],
+  );
 }
 
 const MAKS_BARIS = 20;

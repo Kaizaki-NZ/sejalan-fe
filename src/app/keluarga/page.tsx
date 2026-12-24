@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Transisi } from "@/komponen/kerangka/Transisi";
 import { IsiKeluarga } from "./IsiKeluarga";
 
-export const metadata: Metadata = { title: "Masukan keluarga" };
+export const metadata: Metadata = { title: "Masukan keluarga", robots: { index: false, follow: false } };
 
 export default function HalamanKeluarga() {
   return (
