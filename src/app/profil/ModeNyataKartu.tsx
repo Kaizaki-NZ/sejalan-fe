@@ -79,11 +79,11 @@ export function ModeNyataKartu() {
   return (
     <Kartu>
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="t-h3 flex items-center gap-2">
-              <Users className="size-5 text-merek" aria-hidden />
-              {modeNyata ? `Rencana nyata · ${calonA.nama} & ${calonB.nama}` : "Mode contoh (1 perangkat)"}
+              <Users className="size-5 shrink-0 text-merek" aria-hidden />
+              <span className="min-w-0 wrap-anywhere">{modeNyata ? `Rencana nyata · ${calonA.nama} & ${calonB.nama}` : "Mode contoh (1 perangkat)"}</span>
             </h2>
             <Pil nada={modeNyata ? "aman" : "merek"}>{modeNyata ? "2 Perangkat" : "Demo Juri"}</Pil>
           </div>
@@ -103,7 +103,7 @@ export function ModeNyataKartu() {
               value={r.id}
               disabled={sibuk !== null}
               onChange={(e) => void pilihRencana(e.target.value)}
-              className="t-kecil h-11 rounded-full border border-garis-kuat bg-permukaan px-4 font-semibold text-teks"
+              className="h-11 max-w-full min-w-0 rounded-full border border-garis-kuat bg-permukaan px-4 text-base font-semibold text-teks md:text-sm"
             >
               {daftarRencana.map((x, idx) => (
                 <option key={x.id} value={x.id}>
@@ -112,7 +112,7 @@ export function ModeNyataKartu() {
               ))}
             </select>
           ) : null}
-          <Tombol jenis={modeNyata ? "garis" : "merek"} disabled={sibuk !== null} onClick={() => setBukaBuat((v) => !v)} className="h-11 px-4 text-sm">
+          <Tombol jenis={modeNyata ? "garis" : "merek"} disabled={sibuk !== null} onClick={() => setBukaBuat((v) => !v)} className="px-4 text-sm">
             <Plus className="size-4" aria-hidden />
             {bukaBuat ? "Tutup formulir" : "Mulai rencana nyata"}
           </Tombol>
@@ -141,7 +141,7 @@ export function ModeNyataKartu() {
 
       <div className="grid grid-cols-1 gap-3 border-t border-garis pt-4 md:grid-cols-2">
         <div className="flex flex-col gap-2.5 rounded-kontrol bg-permukaan-2 p-3.5">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="t-kecil font-semibold">Undang pasangan (HP kedua)</span>
             {modeNyata ? (
               <Pil nada={calonB.terhubung_perangkat ? "aman" : "perhatian"}>
@@ -153,7 +153,7 @@ export function ModeNyataKartu() {
             <div className="flex flex-col gap-2">
               <p className="t-mini break-all rounded-kontrol bg-permukaan px-3 py-2 font-mono">{urlGabung}</p>
               {undangan.berlaku_sampai ? <p className="t-mini text-teks-redup">Berlaku sampai {tanggalPendek(undangan.berlaku_sampai)}.</p> : null}
-              <TombolSalin jenis="merek" teks={urlGabung} label="Salin tautan pasangan" selesai="Tautan tersalin" className="h-10 px-4 text-sm" />
+              <TombolSalin jenis="merek" teks={urlGabung} label="Salin tautan pasangan" selesai="Tautan tersalin" className="px-4 text-sm" />
             </div>
           ) : (
             <Tombol
@@ -163,7 +163,7 @@ export function ModeNyataKartu() {
                 const h = await buatUndanganPasangan();
                 if (h) setUndangan(h);
               }}
-              className="h-10 px-4 text-sm"
+              className="px-4 text-sm"
             >
               <Link2 className="size-4" aria-hidden />
               {modeNyata ? (sibuk === "undangan" ? "Membuat..." : "Buat tautan pasangan") : "Aktif di Mode Nyata"}
@@ -176,10 +176,10 @@ export function ModeNyataKartu() {
           {tautanKeluarga ? (
             <div className="flex flex-col gap-2">
               <p className="t-mini break-all rounded-kontrol bg-permukaan px-3 py-2 font-mono">{urlKeluarga}</p>
-              <TombolSalin jenis="merek" teks={urlKeluarga} label={`Salin tautan (${tautanKeluarga.nama})`} selesai="Tautan tersalin" className="h-10 px-4 text-sm" />
+              <TombolSalin jenis="merek" teks={urlKeluarga} label={`Salin tautan (${tautanKeluarga.nama})`} selesai="Tautan tersalin" className="px-4 text-sm" />
             </div>
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <input
                 type="text"
                 aria-label="Nama pihak keluarga"
@@ -187,7 +187,7 @@ export function ModeNyataKartu() {
                 value={namaKeluarga}
                 onChange={(e) => setNamaKeluarga(e.target.value)}
                 placeholder="Mis. Orang Tua"
-                className="t-kecil h-10 min-w-0 flex-1 rounded-kontrol border border-garis-kuat bg-permukaan px-3 text-teks"
+                className="min-h-12 min-w-36 flex-1 rounded-kontrol border border-garis-kuat bg-permukaan px-3 text-base text-teks md:text-sm"
               />
               <Tombol
                 jenis="garis"
@@ -196,7 +196,7 @@ export function ModeNyataKartu() {
                   const h = await buatTautanKeluarga(namaKeluarga.trim());
                   if (h) setTautanKeluarga(h);
                 }}
-                className="h-10 px-4 text-sm"
+                className="px-4 text-sm"
               >
                 <Link2 className="size-4" aria-hidden />
                 {sibuk === "tautan_keluarga" ? "..." : "Buat tautan"}

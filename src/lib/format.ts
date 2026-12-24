@@ -48,9 +48,10 @@ export function jamWib(iso: string): string {
 
 const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-/** 2026-12-23 menjadi "23 Des 2026" */
+/** 2026-12-23 menjadi "23 Des 2026". Bila ada jamnya, tanggalnya selalu tanggal di Jakarta. */
 export function tanggalPendek(iso: string): string {
-  const [t, b, h] = iso.slice(0, 10).split("-").map(Number);
+  const hari = iso.includes("T") ? new Date(new Date(iso).getTime() + 7 * 3_600_000).toISOString() : iso;
+  const [t, b, h] = hari.slice(0, 10).split("-").map(Number);
   return `${h} ${BULAN[b - 1]} ${t}`;
 }
 

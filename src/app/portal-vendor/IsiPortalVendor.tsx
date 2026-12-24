@@ -181,7 +181,7 @@ export function IsiPortalVendor() {
               contoh="Mis. SJ-A1B2-C3D4-E5F6"
               disabled={memuat}
             />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Tombol disabled={memuat || kodeInput.trim().length < 8} onClick={() => void muatRuang(kodeInput)}>
                 <Store className="size-4" aria-hidden />
                 {memuat ? "Membuka..." : "Buka ruang"}
@@ -209,7 +209,7 @@ export function IsiPortalVendor() {
           <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
             <Kartu className="lg:w-[50%] lg:shrink-0">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <h2 className="t-h2">Kotak masuk dari {ruang.nama_pasangan}</h2>
                   <p className="t-kecil text-teks-redup">
                     Lokasi {ruang.kota_kab} · Perkiraan {ruang.target_tamu} tamu · Diperbarui otomatis
@@ -234,7 +234,7 @@ export function IsiPortalVendor() {
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="t-kecil font-bold">
+                          <span className="t-kecil min-w-0 font-bold">
                             {dariVendor ? `${p.vendor_nama_bebas ?? "Vendor"} (balasanmu)` : `${ruang.nama_pasangan} · Putaran #${p.putaran}`}
                           </span>
                           <Pil nada={dariVendor ? "aman" : "perhatian"}>{dariVendor ? "Terkirim" : "Pesan masuk"}</Pil>

@@ -295,7 +295,7 @@ function KartuSubsidi({ subsidi }: { subsidi: CekSubsidi }) {
         {subsidi.alasan.map((a) => (
           <li key={a} className="flex gap-3">
             <CircleHelp className="mt-0.5 size-5 shrink-0 text-teks-redup" aria-hidden />
-            <span>{a}</span>
+            <span className="min-w-0 wrap-anywhere">{a}</span>
           </li>
         ))}
       </ul>

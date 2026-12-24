@@ -115,11 +115,11 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
         <Kartu className="lg:w-[56%] lg:shrink-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-center gap-3">
               <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-merek-pucat text-merek">
                 <MessageSquare className="size-5" aria-hidden />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h2 className="t-h2">{penawaran.vendor_nama}</h2>
                 <span className="t-mini text-teks-redup">Sumber: {LABEL_SUMBER[penawaran.sumber]}</span>
               </div>
@@ -142,13 +142,13 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
           ))}
           <div className="flex flex-wrap gap-2.5 border-t border-garis pt-3">
             {!contoh && data.rencana.status !== "TERKUNCI" ? (
-              <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="h-11 px-4 text-sm">
+              <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="px-4 text-sm">
                 <Repeat2 className="size-4" aria-hidden />
                 {sibuk === "nego" ? "Menyusun draf..." : "Susun balasan nego"}
               </Tombol>
             ) : null}
             {drafBalasanWa ? (
-              <TombolSalin teks={drafBalasanWa} label="Salin balasan untuk vendor" className="h-11 px-4 text-sm" />
+              <TombolSalin teks={drafBalasanWa} label="Salin balasan untuk vendor" className="px-4 text-sm" />
             ) : null}
           </div>
         </Kartu>
@@ -189,9 +189,9 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
           <p className="text-band-redup">{usulan ? `Masih sesuai semua batas yang kalian isi. Sisa dana ${rupiahSingkat(usulan.sisa_dana)}.` : "Kurangi tamu atau biaya di Profil, lalu agen menghitung ulang."}</p>
         </div>
         {!usulan ? null : (
-          <p className="flex items-baseline gap-3.5">
+          <p className="flex flex-wrap items-baseline gap-x-3.5">
             {adaUsulan ? <span className="t-h3 text-band-redup whitespace-nowrap line-through">{rupiahSingkat(target.biaya_pesta)}</span> : null}
-            <span className="t-h1 whitespace-nowrap">{rupiahSingkat(usulan.biaya_pesta)}</span>
+            <span className="t-h1 md:whitespace-nowrap">{rupiahSingkat(usulan.biaya_pesta)}</span>
           </p>
         )}
         {usulan ? <Tombol onClick={() => router.push("/persetujuan")}>Lihat usulan</Tombol> : <Tombol onClick={() => router.push("/profil")}>Ubah syarat</Tombol>}

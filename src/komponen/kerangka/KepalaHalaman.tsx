@@ -43,5 +43,5 @@ export function KepalaHalaman({ judul, kembali, tema, pil }: { judul: string; ke
 
 /** Wadah isi halaman dalam dengan jarak bawah untuk tab bar ponsel. */
 export function IsiHalaman({ children }: { children: ReactNode }) {
-  return <main className="mx-auto flex w-full max-w-[1312px] flex-col gap-4 px-4 pb-28 md:gap-7 md:px-8 md:pt-2 md:pb-16">{children}</main>;
+  return <main className="mx-auto flex w-full max-w-[1312px] flex-col gap-4 px-4 pb-[calc(var(--ruang-tab)+28px)] md:gap-7 md:px-8 md:pt-2 md:pb-16">{children}</main>;
 }

@@ -12,7 +12,7 @@ const gaya: Record<Jenis, string> = {
 
 function kelas(jenis: Jenis, penuh?: boolean, tambahan = "") {
   return [
-    "inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-semibold whitespace-nowrap",
+    "inline-flex min-h-12 max-w-full items-center justify-center gap-2 rounded-3xl px-[min(1.5rem,6.2vw)] py-2 text-center text-base leading-snug font-semibold wrap-anywhere [&>svg]:shrink-0",
     "transition-[filter,background-color,transform] duration-150 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
     gaya[jenis],
     penuh ? "w-full" : "",

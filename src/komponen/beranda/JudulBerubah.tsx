@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
+import { KUERI_DIAM } from "@/komponen/kerangka/skrip-awal";
 import { judulSudahTampil, tungguIntro } from "./Intro";
 import { pasangkanHuruf } from "./huruf";
 
@@ -60,7 +61,7 @@ export function JudulBerubah({
     const lapis = el?.querySelector("[data-teks=gerak]");
     // judul versi ponsel dan desktop ada di halaman yang sama, dan hanya yang terlihat yang bergerak
     if (!el || !teksAwal || !teksAkhir || !lapis || !el.getClientRects().length) return;
-    if (judulSudahTampil() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (judulSudahTampil() || window.matchMedia(KUERI_DIAM).matches) return;
 
     let batal = false;
     const animasi: Animation[] = [];

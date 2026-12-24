@@ -299,7 +299,7 @@ function Rincian({ hasil }: { hasil: HasilManual }) {
         <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="t-kecil font-semibold">Balasan untuk vendor</span>
-            <TombolSalin teks={hasil.draf_balasan_wa} label="Salin" className="h-11 px-4 text-sm" />
+            <TombolSalin teks={hasil.draf_balasan_wa} label="Salin" className="px-4 text-sm" />
           </div>
           <p className="t-kecil whitespace-pre-line text-teks-redup">{hasil.draf_balasan_wa}</p>
         </div>

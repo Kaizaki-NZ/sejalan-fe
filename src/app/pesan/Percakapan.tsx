@@ -24,7 +24,7 @@ function Giliran({ dari, nama, keterangan, children }: { dari: "kami" | "vendor"
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className={`t-kecil flex flex-wrap items-center gap-x-2 text-teks-redup ${kami ? "justify-end" : ""}`}>
-          <span className="font-semibold text-teks">{nama}</span>
+          <span className="min-w-0 font-semibold text-teks">{nama}</span>
           {keterangan}
         </p>
         {children}

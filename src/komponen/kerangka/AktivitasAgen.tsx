@@ -66,9 +66,9 @@ export function AktivitasAgen() {
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="t-kecil inline-flex h-11 items-center gap-2 rounded-full border border-garis-kuat bg-permukaan px-4 font-semibold transition-colors hover:bg-permukaan-2"
+        className="t-kecil inline-flex min-h-11 items-center gap-2 rounded-3xl border border-garis-kuat bg-permukaan px-[min(1rem,4.2vw)] font-semibold transition-colors hover:bg-permukaan-2"
       >
-        <Workflow className={`size-[18px] text-merek ${sedangKerja ? "denyut" : ""}`} aria-hidden />
+        <Workflow className={`size-[18px] shrink-0 text-merek ${sedangKerja ? "denyut" : ""}`} aria-hidden />
         Aktivitas agen
         <span className="tabular-nums text-teks-redup">{riwayat.length}</span>
       </button>

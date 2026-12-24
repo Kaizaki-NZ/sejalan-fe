@@ -8,7 +8,7 @@ import { useRencana } from "@/data/rencana";
 export function Pemberitahuan() {
   const { galat, tutupGalat } = useRencana();
   return (
-    <div aria-live="assertive" className="pointer-events-none fixed inset-x-4 bottom-[92px] z-50 flex justify-center md:bottom-8">
+    <div aria-live="assertive" className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--ruang-tab)+8px)] z-50 flex justify-center md:bottom-8 print:hidden">
       <AnimatePresence>
         {galat ? (
           <motion.div

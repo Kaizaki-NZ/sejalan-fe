@@ -22,7 +22,7 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
           <li key={p} className="flex items-center gap-3">
             <Avatar inisial={pihak.nama.charAt(0)} peran={p} />
             <div className="min-w-0 flex-1">
-              <span className="block truncate font-semibold">{pihak.nama}</span>
+              <span className="block leading-snug font-semibold wrap-anywhere">{pihak.nama}</span>
               {modeNyata ? (
                 <span className="t-mini block text-teks-redup">
                   {pihak.terhubung_perangkat ? "Perangkat terhubung" : "Belum bergabung"}

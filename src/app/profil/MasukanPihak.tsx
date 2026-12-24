@@ -35,7 +35,7 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: Record<string, Draf
       <Tab
         kecil
         label="Pilih pengisi"
-        pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama + (x === peran ? " (kamu)" : "") }))}
+        pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama, catatan: x === peran ? "(kamu)" : undefined }))}
         nilai={aktif}
         onUbah={setDibuka}
       />

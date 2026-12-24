@@ -158,7 +158,7 @@ function Formulir() {
         <div className="flex flex-col gap-4 lg:flex-row lg:gap-7">
           <div className="flex flex-col gap-4 lg:w-[60%] lg:shrink-0 md:gap-7">
             <Kartu judul="Dana">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Tabungan" {...dana("tabungan")} />
                 <IsianAngka label="Dana darurat" {...dana("dana_darurat")} />
                 <IsianAngka label="Setoran per bulan" {...dana("setoran_bulanan")} />
@@ -168,7 +168,7 @@ function Formulir() {
               </div>
             </Kartu>
             <Kartu judul="Pesta">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianAngka label="Jumlah tamu" satuan="tamu" maks={5000} disabled={mati} nilai={pesta.target_tamu} onUbah={(n) => setPesta((s) => ({ ...s, target_tamu: n }))} />
                 <IsianPilihan label="Lokasi" pilihan={PILIHAN_WILAYAH} disabled={mati} nilai={pesta.kota_kab} onUbah={(n) => setPesta((s) => ({ ...s, kota_kab: n }))} />
                 <IsianAngka label="Harga per tamu" {...rupiah} nilai={pesta.harga_per_tamu} onUbah={(n) => setPesta((s) => ({ ...s, harga_per_tamu: n }))} />
@@ -178,7 +178,7 @@ function Formulir() {
             <Kartu judul="Rencana rumah">
               <p className="text-teks-redup">Dipakai untuk melihat dampak pesta ke rencana beli rumah (KPR, cash bertahap, atau tunai). Ini simulasi, bukan anjuran membeli rumah.</p>
               <KatalogRumahPanel wilayah={pesta.kota_kab} mati={mati} harga={kpr.harga_rumah} onPilih={(rumah, harga) => setKpr((s) => kprDariKatalog(s, rumah, harga))} />
-              <div className="grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-5">
+              <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
                 <IsianPilihan
                   label="Cara beli"
                   pilihan={SKEMA_HUNIAN}
@@ -235,7 +235,7 @@ function Formulir() {
               </div>
             </Kartu>
           </div>
-          <div className="flex flex-1 flex-col gap-4 md:gap-7">
+          <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-7">
             <Muncul sebagai="section" tunda={0.08} className="flex flex-col gap-3.5 rounded-kartu bg-band p-5 text-di-atas-band md:gap-[18px] md:p-7">
               <p className="text-band-redup">Dana darurat yang dijaga</p>
               <p className="t-angka">{rupiahSingkat(profil.dana_darurat)}</p>

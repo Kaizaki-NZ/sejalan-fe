@@ -18,10 +18,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f1ea" },
-    { media: "(prefers-color-scheme: dark)", color: "#191512" },
-  ],
+  // supaya jarak aman iPhone (`env(safe-area-inset-*)`) bernilai; warna bilah browser dipasang di `skrip-awal.ts`
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

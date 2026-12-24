@@ -52,19 +52,19 @@ export function AdeganAmplop() {
 
   return (
     // di ponsel naik setinggi ruang tab bar, supaya tepi kertas menutup dasar tanah adegan fitur
-    <section aria-labelledby="judul-amplop" className="relative z-20 -mt-[84px] bg-adegan-amplop md:mt-0 motion-reduce:mt-0">
+    <section aria-labelledby="judul-amplop" className="relative z-20 -mt-(--ruang-tab) bg-adegan-amplop md:mt-0 diam:mt-0">
       <TepiKertas warna="var(--adegan-amplop)" />
-      <div ref={jalur} className="relative h-[240svh] md:h-[260svh] motion-reduce:h-auto md:motion-reduce:h-auto">
+      <div ref={jalur} className="relative h-[240svh] md:h-[260svh] diam:h-auto md:diam:h-auto">
         <div
           ref={bingkai}
-          className="sticky top-0 flex h-svh flex-col overflow-hidden pb-[84px] md:block md:pb-0 motion-reduce:static motion-reduce:h-auto motion-reduce:pb-0"
+          className="sticky top-0 flex h-svh flex-col overflow-hidden pb-(--ruang-tab) md:block md:pb-0 diam:static diam:h-auto diam:pb-0"
         >
           <div className="px-5 pt-10 md:hidden">
             <h2 className="t-display text-tinta-adegan">Yang tidak tertulis di brosur</h2>
             <p className="t-h3 mt-3 text-tinta-adegan">Harga brosur {rupiahSingkat(RINCIAN_BIAYA.brosur)}</p>
           </div>
 
-          <div className="bingkai-adegan relative min-h-[150px] flex-1 overflow-hidden md:absolute md:inset-x-0 md:top-[60px] md:bottom-0 motion-reduce:h-[260px] motion-reduce:flex-none md:motion-reduce:relative md:motion-reduce:inset-auto md:motion-reduce:aspect-[1536/864] md:motion-reduce:h-auto">
+          <div className="bingkai-adegan relative min-h-[150px] flex-1 overflow-hidden md:absolute md:inset-x-0 md:top-[60px] md:bottom-0 diam:h-[260px] diam:flex-none md:diam:relative md:diam:inset-auto md:diam:aspect-[1536/864] md:diam:h-auto">
             <div className="panggung panggung-amplop-ponsel md:panggung-muat">
               <div className="absolute" style={KOTAK_AMPLOP}>
                 <Ilustrasi nama="amplop" alt="Amplop berisi tiga lembar biaya tambahan" sizes={UKURAN_AMPLOP} />

@@ -5,11 +5,11 @@ import { bacaAngkaTempelan, posisiKursor } from "@/lib/baca-angka";
 import { rupiahPenuh } from "@/lib/format";
 
 const kelas =
-  "h-[52px] w-full rounded-kontrol border border-garis-kuat bg-permukaan px-4 text-base font-semibold text-teks outline-none focus-visible:border-merek disabled:opacity-70";
+  "h-13 w-full rounded-kontrol border border-garis-kuat bg-permukaan px-3 md:px-4 text-base font-semibold text-teks outline-none focus-visible:border-merek disabled:opacity-70";
 
-function Bingkai({ id, label, children }: { id: string; label: string; children: ReactNode }) {
+function Bingkai({ id, label, panjang, children }: { id: string; label: string; /** Isinya tidak muat di setengah layar ponsel. */ panjang?: boolean; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <div className={`flex min-w-0 flex-1 flex-col gap-2 ${panjang ? "max-md:col-span-full" : ""}`}>
       <label htmlFor={id} className="t-kecil text-teks-redup">
         {label}
       </label>
@@ -17,6 +17,9 @@ function Bingkai({ id, label, children }: { id: string; label: string; children:
     </div>
   );
 }
+
+/** Mulai angka ini, tulisan rupiah lebih lebar dari satu kolom `kisi-isian` di ponsel. */
+const SEPULUH_MILIAR = 10_000_000_000;
 
 type Angka = { label: string; nilai: number; onUbah: (n: number) => void; satuan: "rupiah" | "bulan" | "tahun" | "tamu" | "%"; maks: number; disabled?: boolean };
 
@@ -59,7 +62,7 @@ export function IsianAngka({ label, nilai, onUbah, satuan, maks, disabled }: Ang
   }
 
   return (
-    <Bingkai id={id} label={label}>
+    <Bingkai id={id} label={label} panjang={rupiah && nilai >= SEPULUH_MILIAR}>
       <div className="relative">
         <input
           ref={acuan}

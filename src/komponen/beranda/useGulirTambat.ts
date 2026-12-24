@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useEffectEvent, type RefObject } from "react";
-import { SIAPKAN } from "@/komponen/kerangka/skrip-awal";
+import { KUERI_DIAM, SIAPKAN } from "@/komponen/kerangka/skrip-awal";
 
 /**
  * Hitung kemajuan gulir (0..1) sebuah jalur tinggi yang berisi satu bingkai sticky,
  * lalu panggil `terapkan` paling banyak sekali per frame.
- * Saat pengguna memilih gerak dikurangi, `terapkan` hanya dipanggil dengan `nilaiDiam`.
+ * Saat beranda tampil diam (gerak dikurangi atau layar sangat pendek), `terapkan` hanya dipanggil dengan `nilaiDiam`.
  */
 export function useGulirTambat(
   jalur: RefObject<HTMLElement | null>,
@@ -20,7 +20,7 @@ export function useGulirTambat(
     const elJalur = jalur.current;
     const elBingkai = bingkai.current;
     if (!elJalur || !elBingkai) return;
-    const diam = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const diam = window.matchMedia(KUERI_DIAM);
     let frame = 0;
 
     const hitung = () => {

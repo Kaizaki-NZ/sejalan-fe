@@ -3,8 +3,20 @@
  * Berada di berkas tanpa "use client" supaya nilainya berupa teks saat dibaca layout di server.
  */
 
-/** Memasang tema tersimpan. */
-const TEMA = `(function(){try{var t=localStorage.getItem("tema");if(t==="dark"||t==="light")document.documentElement.setAttribute("data-theme",t)}catch(e){}})();`;
+export type NamaTema = "light" | "dark";
+
+/** Warna bilah browser di ponsel. Nilainya sama dengan token `--kertas` di `globals.css`. */
+export const WARNA_BILAH: Record<NamaTema, string> = { light: "#f8f1ea", dark: "#191512" };
+
+/** Kapan beranda tampil diam. Nilainya sama dengan varian `diam` di `globals.css`. */
+export const KUERI_DIAM = "(prefers-reduced-motion: reduce), (max-height: 30rem)";
+
+/**
+ * Memasang tema: pilihan yang tersimpan, atau tema perangkat bila pengguna belum pernah memilih.
+ * Selama belum memilih, situs ikut berganti saat tema perangkat berganti.
+ * Warna bilah browser dipasang di sini, bukan lewat `viewport` Next.js, supaya selalu sama dengan tema situs.
+ */
+const TEMA = `(function(){var h=document.documentElement,w=${JSON.stringify(WARNA_BILAH)},q=matchMedia("(prefers-color-scheme: dark)"),m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m);function s(){try{var t=localStorage.getItem("tema");return t==="dark"||t==="light"?t:null}catch(e){return null}}function p(t){h.setAttribute("data-theme",t);m.content=w[t]}p(s()||(q.matches?"dark":"light"));q.addEventListener("change",function(){if(!s())p(q.matches?"dark":"light")})})();`;
 
 /** Tempat menyimpan posisi gulir beranda (px) sebelum halaman ditutup. */
 export const KUNCI_GULIR = "gulir-beranda";
@@ -31,9 +43,15 @@ const LANJUT = `(function(){try{addEventListener("pagehide",function(){try{if(lo
  * intro di `globals.css` berjalan tanpa menunggu React siap. Gambar adegan yang baru selesai diunduh
  * setelah gilirannya lewat dimunculkan perlahan, supaya tidak muncul mendadak di jaringan lambat.
  */
-const INTRO = `(function(){try{if(location.pathname!=="/"||location.hash||document.documentElement.hasAttribute("data-lanjut")||matchMedia("(prefers-reduced-motion: reduce)").matches)return;var m=Math.round(performance.now())+1;document.documentElement.setAttribute("data-intro",String(m));document.addEventListener("load",function(e){var g=e.target;if(g.tagName==="IMG"&&performance.now()-m>1200&&g.closest(".intro-lapis"))g.animate([{opacity:0},{opacity:1}],{duration:600,easing:"ease-out"})},true)}catch(e){}})();`;
+const INTRO = `(function(){try{if(location.pathname!=="/"||location.hash||document.documentElement.hasAttribute("data-lanjut")||matchMedia("${KUERI_DIAM}").matches)return;var m=Math.round(performance.now())+1;document.documentElement.setAttribute("data-intro",String(m));document.addEventListener("load",function(e){var g=e.target;if(g.tagName==="IMG"&&performance.now()-m>1200&&g.closest(".intro-lapis"))g.animate([{opacity:0},{opacity:1}],{duration:600,easing:"ease-out"})},true)}catch(e){}})();`;
 
 export const SKRIP_AWAL = TEMA + LANJUT + INTRO;
+
+/** Mengganti tema halaman dan warna bilah browser sekaligus. Hanya untuk browser. */
+export function pasangTema(tema: NamaTema) {
+  document.documentElement.setAttribute("data-theme", tema);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", WARNA_BILAH[tema]);
+}
 
 /** Benar selama beranda yang dimuat ulang dalam keadaan tergulir belum ditampilkan. Hanya untuk browser. */
 export function sedangLanjut() {

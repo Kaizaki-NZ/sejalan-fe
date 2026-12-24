@@ -107,7 +107,7 @@ function AdeganMalam() {
         <div aria-hidden className="relative hidden aspect-[1536/864] sm:block">
           <Ilustrasi nama="rumah" alt="" />
         </div>
-        <p className="t-kecil px-5 pt-4 pb-[120px] text-band-redup">Hasil hitungan adalah perkiraan, bukan persetujuan KPR.</p>
+        <p className="t-kecil px-5 pt-4 pb-[calc(var(--ruang-tab)+36px)] text-band-redup">Hasil hitungan adalah perkiraan, bukan persetujuan KPR.</p>
       </div>
     </section>
   );

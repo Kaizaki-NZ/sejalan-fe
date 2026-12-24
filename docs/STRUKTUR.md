@@ -31,4 +31,4 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 1. Website tidak menghitung uang. Angka di layar datang dari backend, atau dari rekaman jawaban backend.
 2. Komponen tidak memanggil API langsung. Semua pemanggilan lewat `src/data/`.
 3. Batas dana rahasia pihak lain tidak pernah disimpan di browser.
-4. Warna hanya dari token di `src/app/globals.css`.
+4. Warna hanya dari token di `src/app/globals.css`. Cetakan selalu memakai warna terang.
