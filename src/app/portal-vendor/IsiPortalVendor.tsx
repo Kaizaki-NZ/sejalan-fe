@@ -150,13 +150,13 @@ export function IsiPortalVendor() {
   return (
     <>
       <KepalaHalaman
-        judul="Portal Vendor (Live)"
+        judul="Portal vendor"
         kembali="/"
         tema="portal"
         pil={
           <>
-            <Pil nada="merek">Cosplay Vendor</Pil>
-            <Pil nada="aman">0% Data Rahasia Pasangan</Pil>
+            <Pil nada="merek">Peran vendor</Pil>
+            <Pil nada="aman">Data pasangan tertutup</Pil>
           </>
         }
       />

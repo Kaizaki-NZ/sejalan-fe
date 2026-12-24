@@ -1,4 +1,4 @@
-import type { Benturan, Biaya, Calon, JenisHunian, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, Skenario, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -124,6 +124,66 @@ export function pecahBalasan(isi: string, daftar: Biaya[]): PotonganBalasan[] {
   return hasil;
 }
 
+/** Harga paket dikenali backend. Bila tidak, skor dan dampaknya menganggap semua harga sebagai biaya tambahan. */
+export const paketTerbaca = (h: HasilManual) => (h.skor_transparansi?.total_paket_utama ?? 0) > 0;
+
+export type VendorBanding = {
+  id: string;
+  nama: string;
+  /** Kosong bila backend tidak mengenali mana harga paketnya. Totalnya tetap benar. */
+  paket: number | null;
+  tambahan: number | null;
+  total: number;
+  belumJelas: number;
+  bulanMundur: number | null;
+};
+
+export type Perbandingan = {
+  kategori: Kategori;
+  /** Urut dari total sebenarnya yang terkecil. */
+  vendor: VendorBanding[];
+  termurahDiBrosur?: VendorBanding;
+};
+
+/**
+ * Sejajarkan penawaran dengan jenis vendor yang sama. Semua nilainya hitungan backend; di sini hanya diurutkan.
+ * Jenis yang baru punya satu penawaran terbaca belum bisa dibandingkan.
+ */
+export function bandingkanVendor(daftar: HasilManual[]): Perbandingan[] {
+  const peta = new Map<Kategori, VendorBanding[]>();
+  for (const h of daftar) {
+    if (!h.skor_transparansi || !h.total_biaya_terbongkar) continue;
+    const terbaca = paketTerbaca(h);
+    const baris: VendorBanding = {
+      id: h.penawaran.id,
+      nama: h.penawaran.vendor_nama,
+      paket: terbaca ? (h.skor_transparansi.total_paket_utama ?? null) : null,
+      tambahan: terbaca ? h.skor_transparansi.total_biaya_tambahan : null,
+      total: h.total_biaya_terbongkar,
+      belumJelas: h.skor_transparansi.jumlah_perlu_ditanyakan,
+      bulanMundur: terbaca ? (h.dampak_kpr?.tambahanBulanMenunggu ?? null) : null,
+    };
+    peta.set(h.penawaran.kategori, [...(peta.get(h.penawaran.kategori) ?? []), baris]);
+  }
+  return [...peta]
+    .filter(([, vendor]) => vendor.length > 1)
+    .map(([kategori, vendor]) => ({
+      kategori,
+      vendor: [...vendor].sort((a, b) => a.total - b.total),
+      termurahDiBrosur: vendor.reduce<VendorBanding | undefined>((a, b) => (b.paket !== null && (!a || b.paket < (a.paket ?? Infinity)) ? b : a), undefined),
+    }));
+}
+
+export const LABEL_RISIKO: Record<SkorTransparansi["tingkat_risiko"], string> = {
+  rendah: "risiko rendah",
+  sedang: "risiko sedang",
+  tinggi: "risiko tinggi",
+  bahaya_injeksi: "berisi perintah untuk agen",
+};
+
+/** Judul dari backend memakai istilah teknis dalam kurung. Pengguna cukup melihat nama agennya. */
+export const tanpaIstilah = (teks: string) => teks.replace(/\s*\((?:Zero-Knowledge|Red-Team|Self-Correction Loop)\)/gi, "");
+
 export const NAMA_ALAT: Record<string, string> = {
   hitung_skenario: "Menghitung skenario pesta",
   hitung_kpr: "Menghitung cicilan hunian",
@@ -142,4 +202,5 @@ export const NAMA_ALAT: Record<string, string> = {
   kunci_rencana: "Mengunci rencana",
 };
 /** Kalimat dari backend dipakai, kecuali yang terlalu teknis untuk pengguna. */
-export const kalimatLangkah = (l: { sub_tugas: string; alat: string }) => (l.sub_tugas.startsWith("Eksekusi alat") ? (NAMA_ALAT[l.alat] ?? l.sub_tugas) : l.sub_tugas);
+export const kalimatLangkah = (l: { sub_tugas: string; alat: string }) =>
+  l.sub_tugas.includes("(input manual)") ? "Membongkar chat vendor yang ditempel" : l.sub_tugas.startsWith("Eksekusi alat") ? (NAMA_ALAT[l.alat] ?? l.sub_tugas) : l.sub_tugas;

@@ -115,7 +115,7 @@ export function AdeganRumah() {
           <Tanah bukit={TANAH.slice(2)} />
         </div>
         {/* tinggi wadah tetap, jadi halaman tidak bergeser saat pesta diganti */}
-        <ul key={ke} className="relative flex h-full snap-x items-end justify-center-safe gap-5 overflow-x-auto overflow-y-hidden px-5 pb-[104px] [scrollbar-width:none] md:gap-9 md:px-8 md:pb-[112px]">
+        <ul key={ke} tabIndex={0} aria-label="Rumah yang masih terjangkau" className="relative flex h-full snap-x items-end justify-center-safe gap-5 overflow-x-auto overflow-y-hidden px-5 pb-[104px] [scrollbar-width:none] md:gap-9 md:px-8 md:pb-[112px]">
           <li className="flex shrink-0 snap-center flex-col items-center gap-4">
             <LabelKertas label={`Pesta ${p.jumlah_tamu} tamu`} nilai={rupiahSingkat(p.biaya_pesta)} kecil />
             <span aria-hidden className="relative block w-[138px] md:w-[218px]">

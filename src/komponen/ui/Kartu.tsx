@@ -40,7 +40,7 @@ export function Avatar({ inisial, peran, ukuran = "size-10" }: { inisial: string
 
 export function Pasangan({ ukuran = "size-9" }: { ukuran?: string }) {
   return (
-    <span className="inline-flex -space-x-2" aria-label="Laki-Laki dan Perempuan">
+    <span role="img" className="inline-flex -space-x-2" aria-label="Laki-Laki dan Perempuan">
       <Avatar inisial="P" peran="calon_a" ukuran={ukuran} />
       <Avatar inisial="L" peran="calon_b" ukuran={ukuran} />
     </span>

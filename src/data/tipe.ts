@@ -293,7 +293,8 @@ export type LangkahAgen = {
 export type SkorTransparansi = {
   skor: number;
   tingkat_risiko: "rendah" | "sedang" | "tinggi" | "bahaya_injeksi";
-  label_risiko: string;
+  /** Harga paket yang ditulis vendor, sebelum biaya di luar brosur. */
+  total_paket_utama?: number;
   total_biaya_tambahan: number;
   jumlah_biaya_tersembunyi: number;
   jumlah_perlu_ditanyakan: number;
@@ -406,6 +407,9 @@ export type HasilManual = {
   terdeteksi_injeksi: boolean;
   skor_transparansi?: SkorTransparansi;
   draf_balasan_wa?: string | null;
+  /** Harga paket ditambah semua biaya yang nilainya terbaca. */
+  total_biaya_terbongkar?: number;
+  dampak_kpr?: { tambahanBulanMenunggu: number | null; ringkasan: string } | null;
 };
 
 export type UndanganPasangan = {

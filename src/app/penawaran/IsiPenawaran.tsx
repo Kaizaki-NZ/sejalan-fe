@@ -1,36 +1,36 @@
 "use client";
 
 import { Check, Copy, MessageSquare, Repeat2, ShieldCheck, TriangleAlert } from "lucide-react";
-import { Ilustrasi } from "@/komponen/beranda/bagian";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
-import type { Biaya, HasilManual, Kategori, Penawaran } from "@/data/tipe";
-import { biayaTambahan, namaBiaya, pecahBalasan, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import type { Penawaran } from "@/data/tipe";
+import { biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
-import { AgenBekerja, AgenKecil } from "@/komponen/kerangka/AgenBerjalan";
+import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { TimelineKoreksiMandiri } from "@/komponen/kerangka/LiveAgenPanel";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
-import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tab } from "@/komponen/ui/Tab";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
+import { BandingkanVendor, KalimatBalasan } from "./BandingkanVendor";
 
 const TAB = [
   { nilai: "vendor", label: "Balasan vendor" },
-  { nilai: "sendiri", label: "Tempel sendiri" },
+  { nilai: "banding", label: "Bandingkan vendor" },
 ] as const;
 
 const LABEL_SUMBER: Record<Penawaran["sumber"], string> = {
-  portal_vendor: "Portal Vendor Live",
-  email_resend: "Email Asli",
+  portal_vendor: "Portal vendor",
+  email_resend: "Email vendor",
   simulasi: "Vendor simulasi",
-  manual: "Tempel sendiri",
+  manual: "Chat tempelan",
 };
 
 export function IsiPenawaran() {
@@ -43,27 +43,30 @@ export function IsiPenawaran() {
 
 function Muatan() {
   const { data, galatAgen } = useDataRencana();
-  const [tab, setTab] = useState<(typeof TAB)[number]["nilai"]>("vendor");
+  // tautan dari beranda langsung membuka perbandingan, sampai pengguna memilih tab sendiri
+  const lewatTautan = useSearchParams().has("bandingkan");
+  const [pilihanTab, setTab] = useState<(typeof TAB)[number]["nilai"] | null>(null);
+  const tab = pilihanTab ?? (lewatTautan ? "banding" : "vendor");
   const r = data.rencana;
   const giliranAgen = r.status === "MEMERIKSA_BIAYA";
   useAgenOtomatis(giliranAgen);
 
   const target = skenarioTarget(r);
   const tambahan = target?.detail_hitung.biaya_tambahan ?? 0;
-  // Ambil penawaran terbaru dari vendor (Portal Vendor Live, Email Asli, atau Simulasi).
+  // Penawaran terbaru dari vendor. Chat tempelan punya tabnya sendiri.
   const penawaran = data.penawaran.find((p) => p.sumber !== "manual") ?? data.penawaran[0];
   const siap = sudahSampai(r, "MENUNGGU_KUNCI") && penawaran !== undefined;
 
   let judul = "Belum ada penawaran";
-  if (tab === "sendiri") judul = "Bedah penawaran sendiri";
+  if (tab === "banding") judul = "Bandingkan vendor";
   else if (giliranAgen) judul = galatAgen ? "Balasan belum terbaca" : "Memeriksa biaya vendor";
   else if (siap) judul = tambahan > 0 ? `Ada ${rupiahSingkat(tambahan)} di luar brosur` : "Tidak ada biaya di luar brosur";
 
   let isi;
-  if (tab === "sendiri") isi = <BedahSendiri />;
+  if (tab === "banding") isi = <BandingkanVendor />;
   else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <AgenBekerja kerja="periksa" tema="penawaran" />;
-  else if (siap) isi = <Balasan penawaran={penawaran} />;
-  else isi = <Kosong />;
+  else if (siap) isi = <Balasan penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
+  else isi = <Kosong onBandingkan={() => setTab("banding")} />;
 
   return (
     <>
@@ -73,51 +76,27 @@ function Muatan() {
         tema="penawaran"
         pil={
           <>
-            <Pil nada="merek">{penawaran ? LABEL_SUMBER[penawaran.sumber] : "Vendor"}</Pil>
+            <Pil nada="merek">{tab === "banding" ? LABEL_SUMBER.manual : penawaran ? LABEL_SUMBER[penawaran.sumber] : "Vendor"}</Pil>
             <AktivitasAgen />
           </>
         }
       />
       <IsiHalaman>
-        <Tab label="Sumber penawaran" pilihan={TAB} nilai={tab} onUbah={setTab} className="max-w-[440px]" />
+        <Tab label="Sumber penawaran" pilihan={TAB} nilai={tab} onUbah={setTab} className="max-w-[460px]" />
         {isi}
       </IsiHalaman>
     </>
   );
 }
 
-/** Kalimat asli vendor. Biaya ditempel pada kalimat yang menyebutkannya. */
-function KalimatBalasan({ isi, biaya }: { isi: string; biaya: Biaya[] }) {
-  const tambahan = new Set(biayaTambahan(biaya));
-  return (
-    <ul className="flex flex-col gap-2.5">
-      {pecahBalasan(isi, biaya).map((k, i) => {
-        const b = k.biaya && (tambahan.has(k.biaya) || k.biaya.perlu_ditanyakan) ? k.biaya : undefined;
-        return (
-          <li key={i} className={`flex items-center gap-3 rounded-kontrol px-4 py-3.5 ${!b ? "bg-permukaan-2" : b.nilai === null ? "bg-merek-pucat" : "bg-aksen-pucat"}`}>
-            <span className="min-w-0 flex-1 wrap-break-word">{k.teks}</span>
-            {b ? (
-              b.nilai === null ? (
-                <span className="font-bold text-merek">Tanyakan</span>
-              ) : (
-                <span className="font-bold whitespace-nowrap text-aksen-teks">+ {rupiahSingkat(b.nilai)}</span>
-              )
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function Balasan({ penawaran }: { penawaran: Penawaran }) {
+function Balasan({ penawaran, onBandingkan }: { penawaran: Penawaran; onBandingkan: () => void }) {
   const { data, contoh, sibuk, jejakKoreksi, skorTransparansi, drafBalasanWa, buatDrafNego } = useDataRencana();
   const router = useRouter();
   const [tersalin, setTersalin] = useState(false);
 
   const target = skenarioTarget(data.rencana);
   const usulan = skenarioUsulan(data.rencana);
-  if (!target) return <Kosong />;
+  if (!target) return <Kosong onBandingkan={onBandingkan} />;
   const h = target.detail_hitung;
   const lewat = h.lewat_batas_tunggu || !h.sanggup_dibayar;
   const adaUsulan = usulan !== undefined && usulan.id !== target.id;
@@ -147,13 +126,13 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
             {skorTransparansi ? (
               <Pil nada={nadaSkor}>Transparansi {skorTransparansi.skor}/100</Pil>
             ) : (
-              <Pil nada="aman">Perisai anti-injeksi aktif</Pil>
+              <Pil nada="aman">Dibaca sebagai data</Pil>
             )}
           </div>
           {skorTransparansi?.tingkat_risiko === "bahaya_injeksi" ? (
             <p className="t-kecil flex items-start gap-2.5 rounded-kontrol bg-buruk-pucat p-3.5 text-buruk">
               <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden />
-              Perisai keamanan mendeteksi perintah tersembunyi di pesan vendor. Perintah diabaikan dan seluruh biaya tetap diaudit.
+              Pesan vendor ini berisi perintah tersembunyi untuk agen. Perintahnya diabaikan dan semua biaya tetap diperiksa.
             </p>
           ) : null}
           <KalimatBalasan isi={penawaran.isi_asli} biaya={penawaran.biaya} />
@@ -161,7 +140,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
             {!contoh && data.rencana.status !== "TERKUNCI" ? (
               <Tombol jenis="merek" disabled={sibuk !== null} onClick={() => void negoLanjutan()} className="h-11 px-4 text-sm">
                 <Repeat2 className="size-4" aria-hidden />
-                {sibuk === "nego" ? "Menyusun draf..." : "Susun balasan nego putaran berikutnya"}
+                {sibuk === "nego" ? "Menyusun draf..." : "Susun balasan nego"}
               </Tombol>
             ) : null}
             {drafBalasanWa ? (
@@ -175,7 +154,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
                 }}
               >
                 {tersalin ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-                {tersalin ? "Balasan WA tersalin!" : "Salin balasan WA negosiasi"}
+                {tersalin ? "Tersalin" : "Salin balasan untuk vendor"}
               </Tombol>
             ) : null}
           </div>
@@ -228,118 +207,7 @@ function Balasan({ penawaran }: { penawaran: Penawaran }) {
   );
 }
 
-const KATEGORI: { nilai: Kategori; label: string }[] = [
-  { nilai: "katering", label: "Katering" },
-  { nilai: "gedung", label: "Gedung" },
-  { nilai: "wo", label: "Wedding organizer" },
-  { nilai: "dekorasi", label: "Dekorasi" },
-  { nilai: "dokumentasi", label: "Dokumentasi" },
-  { nilai: "rias", label: "Rias" },
-  { nilai: "lain", label: "Lainnya" },
-];
-
-/** Pengunjung menempel chat vendor sendiri, lalu agen menandai biaya di kalimat aslinya. */
-function BedahSendiri() {
-  const { contoh, sibuk, bedahManual } = useDataRencana();
-  const [nama, setNama] = useState("");
-  const [kategori, setKategori] = useState<Kategori>("katering");
-  const [teks, setTeks] = useState("");
-  const [hasil, setHasil] = useState<HasilManual | null>(null);
-  const [tersalin, setTersalin] = useState(false);
-  const jalan = sibuk === "manual";
-  const kurang = nama.trim().length < 2 || teks.trim().length < 10;
-
-  async function bedah() {
-    const h = await bedahManual({ vendor_nama: nama.trim(), kategori, isi_chat_penawaran: teks.trim() });
-    if (h) setHasil(h);
-  }
-
-  if (contoh) {
-    return (
-      <Kartu>
-        <p>Membedah penawaran sendiri butuh backend. Website ini sedang memakai rekaman contoh.</p>
-      </Kartu>
-    );
-  }
-  return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
-      <Kartu judul="Chat dari vendor" className="lg:w-1/2 lg:shrink-0">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <IsianTeks label="Nama vendor" maks={100} nilai={nama} onUbah={setNama} disabled={jalan} />
-          <IsianPilihan label="Jenis" pilihan={KATEGORI} nilai={kategori} onUbah={setKategori} disabled={jalan} />
-        </div>
-        <IsianTeks
-          label="Isi chat"
-          baris={8}
-          maks={6000}
-          nilai={teks}
-          onUbah={setTeks}
-          disabled={jalan}
-          contoh="Contoh: Paket Rp150.000 per tamu, belum termasuk pajak 11%. Genset Rp3.000.000."
-        />
-        <Tombol penuh disabled={kurang || sibuk !== null} onClick={() => void bedah()}>
-          {jalan ? "Agen membaca..." : "Bedah biaya tersembunyi"}
-        </Tombol>
-        <p className="t-kecil text-teks-redup">Hapus nomor telepon dan data pribadi sebelum menempel. Teks dibaca layanan AI.</p>
-      </Kartu>
-      <Kartu judul="Temuan agen" tunda={0.08} className="flex-1">
-        <div aria-live="polite" className="flex flex-col gap-4">
-          {jalan ? (
-            <div className="flex flex-col items-center gap-3 rounded-kontrol bg-permukaan-2 px-5 py-9 text-center">
-              <AgenKecil className="w-20" />
-              <p className="font-semibold">Agen membaca chat dan mencari biaya tambahan</p>
-            </div>
-          ) : hasil ? (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {hasil.skor_transparansi ? (
-                  <Pil nada={hasil.skor_transparansi.skor >= 75 ? "aman" : hasil.skor_transparansi.skor >= 45 ? "perhatian" : "buruk"}>
-                    Skor transparansi {hasil.skor_transparansi.skor}/100 ({hasil.skor_transparansi.label_risiko})
-                  </Pil>
-                ) : null}
-              </div>
-              {hasil.terdeteksi_injeksi ? (
-                <p className="flex gap-3 rounded-kontrol bg-buruk-pucat p-3.5">
-                  <TriangleAlert className="mt-0.5 size-5 shrink-0 text-buruk" aria-hidden />
-                  Teks ini berisi perintah untuk agen. Perintahnya diabaikan.
-                </p>
-              ) : null}
-              {hasil.vendor_penuh ? <p className="rounded-kontrol bg-aksen-pucat p-3.5">Vendor menyatakan jadwalnya penuh.</p> : null}
-              <KalimatBalasan isi={hasil.penawaran.isi_asli} biaya={hasil.penawaran.biaya} />
-              {hasil.draf_balasan_wa ? (
-                <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="t-kecil font-semibold">Draf balasan WA negosiasi</span>
-                    <Tombol
-                      jenis="garis"
-                      className="h-9 px-3 text-xs"
-                      onClick={async () => {
-                        await navigator.clipboard?.writeText(hasil.draf_balasan_wa ?? "");
-                        setTersalin(true);
-                        setTimeout(() => setTersalin(false), 2500);
-                      }}
-                    >
-                      {tersalin ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
-                      {tersalin ? "Tersalin!" : "Salin WA"}
-                    </Tombol>
-                  </div>
-                  <p className="t-mini whitespace-pre-line text-teks-redup">{hasil.draf_balasan_wa}</p>
-                </div>
-              ) : null}
-              <p className="t-kecil text-teks-redup">
-                {hasil.mode_cadangan ? "Dibaca dengan aturan tetap karena layanan AI tidak menjawab. " : ""}Kalimat tanpa tanda mungkin tetap berisi biaya, jadi baca lagi sebelum sepakat.
-              </p>
-            </>
-          ) : (
-            <p className="text-teks-redup">Tempel chat vendor, lalu agen menandai kalimat yang menambah biaya.</p>
-          )}
-        </div>
-      </Kartu>
-    </div>
-  );
-}
-
-function Kosong() {
+function Kosong({ onBandingkan }: { onBandingkan: () => void }) {
   return (
     <Muncul sebagai="section" className="relative flex min-h-[560px] flex-col overflow-hidden rounded-kartu bg-adegan-amplop md:min-h-[520px] md:justify-center">
       <div className="absolute bottom-5 left-1/2 aspect-[860/655] w-[min(430px,112%)] -translate-x-1/2 md:right-5 md:bottom-auto md:left-auto md:w-[min(619px,52%)] md:translate-x-0">
@@ -348,10 +216,13 @@ function Kosong() {
       <div className="relative z-10 flex max-w-[440px] flex-col gap-4 p-5 md:ml-12 md:gap-5 md:p-0">
         <h2 className="t-h1 text-tinta-adegan">Amplopnya masih kosong</h2>
         <p className="t-lead text-tinta-adegan">Kirim pesan ke vendor untuk melihat harga lengkapnya.</p>
-        <div>
+        <div className="flex flex-wrap gap-3">
           <TautanTombol href="/pesan" jenis="merek">
             Buka pesan vendor
           </TautanTombol>
+          <Tombol jenis="garis" onClick={onBandingkan}>
+            Bandingkan vendor
+          </Tombol>
         </div>
       </div>
     </Muncul>

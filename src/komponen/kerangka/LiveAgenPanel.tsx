@@ -4,6 +4,7 @@ import { Bot, Check, Copy, Cpu, Lock, RefreshCw, ShieldAlert, ShieldCheck, Spark
 import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { AcaraStreamAgen, AksiDisarankan, DewanAgen, JejakKoreksi, NamaSubAgen } from "@/data/tipe";
+import { tanpaIstilah } from "@/data/turunan";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
@@ -43,7 +44,7 @@ export function AliranLiveAgen({ acara, ringkas = false }: { acara: AcaraStreamA
             <li key={a.id} className="t-kecil flex items-start gap-2.5 rounded-kontrol bg-permukaan-2 px-3.5 py-2.5">
               <Bot className={`mt-0.5 size-4 shrink-0 ${selesai ? "text-aman" : "text-merek denyut"}`} aria-hidden />
               <div className="min-w-0 flex-1">
-                <span className="font-semibold">{String(d.judul ?? agenNama ?? "Sub-agen")}</span>{" "}
+                <span className="font-semibold">{tanpaIstilah(String(d.judul ?? agenNama ?? "Agen"))}</span>{" "}
                 <span className="text-teks-redup">· {selesai ? "selesai" : "sedang bekerja..."}</span>
                 {typeof d.ringkasan === "string" ? <p className="mt-0.5 text-teks-redup">{d.ringkasan}</p> : null}
               </div>
@@ -130,7 +131,7 @@ export function KartuDewanAgen({ dewan, kolom = 3 }: { dewan: DewanAgen; kolom?:
     <div className={`grid gap-3 ${kolom === 3 ? "md:grid-cols-3 md:gap-4" : "grid-cols-1"}`}>
       <section className="flex flex-col gap-2.5 rounded-kartu border border-garis bg-permukaan p-4 shadow-kertas">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="t-h3">{dewan.penjaga_hunian.judul}</h3>
+          <h3 className="t-h3">{tanpaIstilah(dewan.penjaga_hunian.judul)}</h3>
           <Pil nada={nadaHunian}>{labelHunian}</Pil>
         </div>
         <p className="t-kecil text-teks-redup">{dewan.penjaga_hunian.ringkasan}</p>
@@ -146,7 +147,7 @@ export function KartuDewanAgen({ dewan, kolom = 3 }: { dewan: DewanAgen; kolom?:
 
       <section className="flex flex-col gap-2.5 rounded-kartu border border-garis bg-permukaan p-4 shadow-kertas">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="t-h3">{dewan.mediator_pasangan.judul}</h3>
+          <h3 className="t-h3">{tanpaIstilah(dewan.mediator_pasangan.judul)}</h3>
           <Pil nada="aman">Privasi terjaga</Pil>
         </div>
         <p className="t-kecil text-teks-redup">{dewan.mediator_pasangan.ringkasan}</p>
@@ -165,7 +166,7 @@ export function KartuDewanAgen({ dewan, kolom = 3 }: { dewan: DewanAgen; kolom?:
 
       <section className="flex flex-col gap-2.5 rounded-kartu border border-garis bg-permukaan p-4 shadow-kertas">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="t-h3">{dewan.auditor_vendor.judul}</h3>
+          <h3 className="t-h3">{tanpaIstilah(dewan.auditor_vendor.judul)}</h3>
           {typeof dewan.auditor_vendor.skor_transparansi === "number" ? (
             <Pil nada={dewan.auditor_vendor.skor_transparansi >= 75 ? "aman" : dewan.auditor_vendor.skor_transparansi >= 45 ? "perhatian" : "buruk"}>
               Skor {dewan.auditor_vendor.skor_transparansi}/100

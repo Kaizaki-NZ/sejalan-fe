@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALAMAT_API } from "@/konfigurasi";
+import { rapikanChatVendor } from "@/lib/teks-vendor";
 import { GalatApi, buatKlienLangsung, type BuatRencanaBaru, type FilterKatalog, type Klien, type Masukan, type OpsiKirimPesan } from "./klien";
 import { klienTanpaNama } from "./nama-peran";
 import { sesiTamu } from "./sesi";
@@ -105,6 +106,9 @@ type NilaiRencana = {
   gantiPesan: (isi: string, opsi?: { saluran?: SaluranPesan; email_tujuan?: string; vendor_nama_bebas?: string }) => Promise<boolean>;
   buatDrafNego: (isi?: { penawaran_id?: string; nada?: NadaNegosiasi; catatan_tambahan?: string; saluran?: SaluranPesan; email_tujuan?: string }) => Promise<boolean>;
   kunci: () => Promise<boolean>;
+  /** Penawaran tempelan yang dihitung dengan angka rencana saat ini. Kosong lagi begitu rencana berubah versi. */
+  bandingan: HasilManual[];
+  hapusBandingan: (penawaranId: string) => void;
   bedahManual: (isi: { vendor_nama: string; kategori: Kategori; isi_chat_penawaran: string }) => Promise<HasilManual | null>;
   bukaVersiBaru: () => Promise<boolean>;
   aturUlang: () => Promise<boolean>;
@@ -153,6 +157,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [drafBalasanWa, setDrafBalasanWa] = useState<string | null>(null);
   const [infoPortal, setInfoPortal] = useState<InfoPortalVendor | null>(null);
   const [emailGagal, setEmailGagal] = useState<NilaiRencana["emailGagal"]>(null);
+  const [tempelan, setTempelan] = useState<{ kunci: string; hasil: HasilManual }[]>([]);
 
   const idRencana = useRef<string | null>(null);
   const terkini = useRef<{ data: DataRencana | null; peran: Calon }>({ data: null, peran: "calon_b" });
@@ -285,6 +290,8 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
   }, []);
 
   const modeNyata = data?.rencana.mode_demo === false;
+  const kunciHitungan = data ? `${data.rencana.id}-${data.rencana.versi}` : "";
+  const bandingan = useMemo(() => tempelan.filter((x) => x.kunci === kunciHitungan).map((x) => x.hasil), [tempelan, kunciHitungan]);
 
   const nilai = useMemo<NilaiRencana>(() => {
     const kirim = async (klien: Klien, pesanId: string, opsi?: OpsiKirimPesan) => {
@@ -410,6 +417,8 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
               setAcaraLive((lalu) => [...lalu.slice(-40), acara]);
             });
             terapkanHasilAgen(h);
+            // Skenario pertama dihitung ulang dari isian pasangan, supaya angka yang keliru ditulis AI tidak pernah tampil.
+            if (ALAMAT_API && d.rencana.status === "DRAF") await klien.hitungSkenario(d.rencana.id).catch(() => undefined);
           },
           setGalatAgen,
         );
@@ -504,12 +513,15 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
       bedahManual: async (isi) => {
         let hasil: HasilManual | null = null;
         await kerjakan("manual", async (klien, d) => {
-          hasil = await klien.penawaranManual(d.rencana.id, isi);
-          if (hasil.skor_transparansi) setSkorTransparansi(hasil.skor_transparansi);
-          if (hasil.draf_balasan_wa) setDrafBalasanWa(hasil.draf_balasan_wa);
+          const h = await klien.penawaranManual(d.rencana.id, { ...isi, isi_chat_penawaran: rapikanChatVendor(isi.isi_chat_penawaran) });
+          hasil = h;
+          const sama = (x: HasilManual) => x.penawaran.vendor_nama === h.penawaran.vendor_nama && x.penawaran.kategori === h.penawaran.kategori;
+          setTempelan((lalu) => [...lalu.filter((x) => !sama(x.hasil)), { kunci: `${d.rencana.id}-${d.rencana.versi}`, hasil: h }].slice(-8));
         });
         return hasil;
       },
+      bandingan,
+      hapusBandingan: (penawaranId) => setTempelan((lalu) => lalu.filter((x) => x.hasil.penawaran.id !== penawaranId)),
       bukaVersiBaru: () => kerjakan("versi", (klien, d) => klien.bukaVersiBaru(d.rencana.id)),
       aturUlang: () => {
         setGalatAgen(null);
@@ -547,6 +559,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     drafBalasanWa,
     infoPortal,
     emailGagal,
+    bandingan,
     mulai,
     segarkanDiam,
     kerjakan,

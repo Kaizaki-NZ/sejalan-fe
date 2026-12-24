@@ -122,7 +122,7 @@ function Isi() {
         <section className="flex flex-col gap-4">
           <div className="flex items-center gap-2">
             <Sparkles className="size-5 text-merek" aria-hidden />
-            <h2 className="t-h2">Ringkasan Dewan 3 Sub-Agen</h2>
+            <h2 className="t-h2">Pendapat tiga agen</h2>
           </div>
           {dewanAgen ? <KartuDewanAgen dewan={dewanAgen} /> : null}
           {aksiDisarankan.length ? (

@@ -1,4 +1,5 @@
 import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
+import { AdeganBukti } from "@/komponen/beranda/AdeganBukti";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
 import { AdeganPulang } from "@/komponen/beranda/AdeganPulang";
 import { AdeganRumah } from "@/komponen/beranda/AdeganRumah";
@@ -21,6 +22,7 @@ export default function Beranda() {
         <AdeganRumah />
         <AdeganFitur />
         <AdeganAmplop />
+        <AdeganBukti />
         <AdeganSetuju />
         <AdeganMalam />
       </main>

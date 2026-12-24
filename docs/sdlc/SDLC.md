@@ -5,6 +5,8 @@ Panduan tim untuk membangun, menguji, merilis, dan menjaga JanjiSama sampai lomb
 Software Development Life Cycle, draf 1, 20 Desember 2026. Mengacu pada PRD draf 3 dan guidebook Tech League 2026.  
 Disusun untuk empat peran: Produk, Backend, AI, dan Frontend.
 
+> **Pembaruan 24 Desember.** Gerbang G1 tidak lagi memakai wawancara. Buktinya diganti data publik di [PRD bagian 1](../prd/PRD.md). Susunan sistem terbaru juga ada di PRD bagian 8.
+
 ## 1. Cara kerja yang dipakai
 
 Kami memakai **pengembangan bertahap dengan gerbang keputusan**. Setiap tahap menghasilkan sesuatu yang bisa dijalankan, dan tahap berikutnya baru dimulai jika syaratnya terpenuhi. Cara ini cocok karena waktunya 17 hari dan karya dikunci setelah 6 Januari.

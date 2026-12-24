@@ -19,8 +19,8 @@ const GERBANG: Partial<Record<StatusRencana, string>> = {
 };
 
 const TAB = [
-  { nilai: "pantauan", label: "Pantauan & Dewan" },
-  { nilai: "kopilot", label: "Tanya Ko-Pilot" },
+  { nilai: "pantauan", label: "Pantauan" },
+  { nilai: "kopilot", label: "Tanya agen" },
 ] as const;
 
 const CONTOH_TANYA = [
@@ -39,7 +39,7 @@ const PILIHAN_NADA: { nilai: NadaNegosiasi; label: string }[] = [
 const jam = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const lama = (ms: number) => (ms < 1000 ? `${ms} md` : `${(ms / 1000).toFixed(1).replace(".", ",")} dtk`);
 
-/** Tombol dan panel samping berisi pantauan live SSE, Dewan 3 Sub-Agen, Ko-Pilot What-If, dan riwayat alat. */
+/** Tombol dan panel samping berisi pantauan langsung, pendapat tiga agen, tanya jawab, dan riwayat alat. */
 export function AktivitasAgen() {
   const { data, sibuk, modeCadangan, contoh, modeNyata, acaraLive, dewanAgen, aksiDisarankan, tanyaKopilot } = useRencana();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -69,19 +69,19 @@ export function AktivitasAgen() {
         className="t-kecil inline-flex h-11 items-center gap-2 rounded-full border border-garis-kuat bg-permukaan px-4 font-semibold transition-colors hover:bg-permukaan-2"
       >
         <Workflow className={`size-[18px] text-merek ${sedangKerja ? "denyut" : ""}`} aria-hidden />
-        Aktivitas & Ko-Pilot
+        Aktivitas agen
         <span className="tabular-nums text-teks-redup">{riwayat.length}</span>
       </button>
       <dialog
         ref={dialog}
-        aria-label="Aktivitas dan Ko-Pilot agen"
+        aria-label="Aktivitas agen"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         className="panel-samping fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-[540px] bg-permukaan text-teks shadow-kertas"
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-garis py-4 pr-3 pl-5 md:pl-7">
             <div>
-              <h2 className="t-h2">Aktivitas & Ko-Pilot</h2>
+              <h2 className="t-h2">Aktivitas agen</h2>
               <p className="t-mini text-teks-redup">{modeNyata ? "Mode Nyata · 2 Perangkat" : contoh ? "Rekaman contoh" : "Mode Contoh · 1 Perangkat"}</p>
             </div>
             <button type="button" onClick={() => dialog.current?.close()} aria-label="Tutup" className="inline-flex size-11 items-center justify-center rounded-full hover:bg-permukaan-2">
@@ -116,7 +116,7 @@ export function AktivitasAgen() {
                 ) : null}
                 {dewanAgen ? (
                   <div className="flex flex-col gap-2">
-                    <h3 className="t-h3">Dewan 3 Sub-Agen</h3>
+                    <h3 className="t-h3">Pendapat tiga agen</h3>
                     <KartuDewanAgen dewan={dewanAgen} kolom={1} />
                   </div>
                 ) : null}
@@ -128,12 +128,12 @@ export function AktivitasAgen() {
               </>
             ) : contoh ? (
               <p className="rounded-kontrol bg-merek-pucat p-4 text-teks">
-                Ko-Pilot interaktif membutuhkan koneksi backend aktif. Sambungkan backend untuk mencoba simulasi what-if, katalog rumah, dan draf negosiasi langsung.
+                Tanya jawab butuh backend. Website ini sedang memakai rekaman contoh.
               </p>
             ) : (
               <div className="flex flex-col gap-4">
                 <p className="t-kecil text-teks-redup">
-                  Tanyakan skenario what-if, cari rumah di katalog Jabodetabek, bandingkan KPR vs cash bertahap, atau minta draf balasan WA vendor. Semua hitungan tetap dari rumus pasti.
+                  Coba angka lain, cari rumah di Jabodetabek, bandingkan KPR dan cash bertahap, atau minta draf balasan untuk vendor. Angkanya dihitung rumus, bukan ditebak AI.
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {CONTOH_TANYA.map((c) => (
@@ -149,7 +149,7 @@ export function AktivitasAgen() {
                   ))}
                 </div>
                 <IsianTeks
-                  label="Pertanyaan untuk Ko-Pilot"
+                  label="Pertanyaan untuk agen"
                   baris={3}
                   maks={1500}
                   nilai={pertanyaan}
@@ -176,7 +176,7 @@ export function AktivitasAgen() {
                 {jawaban ? (
                   <div className="flex flex-col gap-3 rounded-kartu border border-garis bg-permukaan-2 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="t-mini font-semibold text-merek">Jawaban Ko-Pilot</span>
+                      <span className="t-mini font-semibold text-merek">Jawaban agen</span>
                       <div className="flex flex-wrap gap-1.5">
                         <Pil nada="merek">{jawaban.penyedia_ai === "cadangan_deterministik" ? "Aturan tetap" : `AI · ${jawaban.penyedia_ai}`}</Pil>
                         {jawaban.alat_dipanggil.length ? <Pil nada="aman">{jawaban.alat_dipanggil.length} alat dipanggil</Pil> : null}

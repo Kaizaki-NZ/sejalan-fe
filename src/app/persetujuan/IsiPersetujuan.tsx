@@ -84,7 +84,7 @@ function TombolRingkasanKeluarga() {
     <>
       <Tombol jenis="garis" penuh disabled={memuat} onClick={() => void buka()}>
         <Printer className="size-4" aria-hidden />
-        {memuat ? "Menyiapkan..." : "Cetak ringkasan keluarga (0% rahasia)"}
+        {memuat ? "Menyiapkan..." : "Cetak ringkasan keluarga"}
       </Tombol>
       <dialog
         ref={dialog}

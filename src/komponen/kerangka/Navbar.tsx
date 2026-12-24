@@ -71,7 +71,7 @@ export function Navbar() {
         <div className="relative justify-self-start">
           <Link
             href="/"
-            aria-label="Beranda"
+            aria-label="Sejalan, ke beranda"
             style={LETAK_LOGO}
             className="intro-logo inline-flex rounded-md [--besar:3.2] [--x:28px] lg:[--geser-tanda:45px] lg:[--x:max(32px,calc((100vw-1248px)/2))]"
           >
