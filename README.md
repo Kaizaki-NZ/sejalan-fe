@@ -1,98 +1,201 @@
+<div align="center">
+
+<img src="src/app/icon.svg" alt="" width="72" height="72">
+
 # Sejalan
 
-Vendor termurah di brosur belum tentu termurah sebenarnya. Sejalan membantu calon pengantin membongkar biaya vendor di luar brosur, menyepakati pesta yang sanggup dibayar, dan melihat dampaknya ke rencana keuangan, termasuk KPR bila mereka mempertimbangkannya. Cakupannya Jabodetabek. Sejalan menunjukkan pilihan dan akibatnya; membeli rumah atau tidak tetap keputusan pasangan.
+**Sepakati biaya nikah sebelum membayar.**
 
-Karya untuk Tech League 2026, cabang Software Development, GDGoC IPB University. Repo ini berisi **frontend**. Backend ada di [sejalan-be](https://github.com/masean24/sejalan-be).
+Sejalan membantu calon pengantin di Jabodetabek membongkar biaya vendor di luar brosur,<br>
+menyepakati pesta yang sanggup dibayar, dan melihat dampaknya ke rencana rumah.
 
-**Coba langsung:** <https://sejalan-fe.vercel.app>, tanpa akun. Tanpa alamat backend, website memutar rekaman contoh.
+[![Periksa](https://github.com/masean24/sejalan-fe/actions/workflows/periksa.yml/badge.svg)](https://github.com/masean24/sejalan-fe/actions/workflows/periksa.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
+![React 19](https://img.shields.io/badge/React-19-20232a?logo=react)
+![TypeScript 5](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
+
+[**Coba langsung**](https://sejalan-fe.vercel.app) · [Dokumen produk](docs/prd/PRD.md) · [Repo backend](https://github.com/masean24/sejalan-be)
+
+<img src="docs/gambar/beranda.webp" alt="Beranda Sejalan: pasangan pengantin berjalan dari pelaminan menuju rumah, dengan label biaya sebenarnya Rp135 juta dan sisa dana Rp15 juta" width="100%">
+
+</div>
+
+## Tentang proyek
+
+Harga di brosur vendor sering belum memuat pajak, layanan, listrik, atau lembur. Selisihnya baru terlihat setelah uang muka dibayar, saat posisi menawar sudah lemah.
+
+> Vendor termurah di brosur belum tentu termurah sebenarnya.
+
+Sejalan membaca chat vendor, menandai biaya tambahannya, lalu menghitung ulang rencana. Tidak ada pesan yang terkirim atau rencana yang terkunci sebelum kedua calon pengantin setuju. Membeli rumah atau tidak tetap keputusan pasangan.
+
+Proyek ini dibuat untuk **Tech League 2026**, cabang Software Development, GDGoC IPB University. Repo ini berisi website. API, basis data, rumus, dan agen AI ada di [sejalan-be](https://github.com/masean24/sejalan-be).
+
+## Daftar isi
+
+- [Fitur utama](#fitur-utama)
+- [Teknologi](#teknologi)
+- [Kebutuhan sistem](#kebutuhan-sistem)
+- [Variabel lingkungan](#variabel-lingkungan)
+- [Cara memulai](#cara-memulai)
+- [Contoh penggunaan](#contoh-penggunaan)
+- [Akun demo](#akun-demo)
+- [Struktur dan dokumentasi](#struktur-dan-dokumentasi)
+- [Lisensi dan penghargaan](#lisensi-dan-penghargaan)
 
 ## Fitur utama
 
-Rinciannya ada di [PRD](docs/prd/PRD.md). SDLC dan desain Figma masih memakai nama lama, JanjiSama.
+| Fitur | Kegunaan |
+| --- | --- |
+| **Skenario pesta** | Membandingkan tiga ukuran pesta: biayanya, sisa dana, dan waktu dana awal rumah siap |
+| **Pembongkar biaya** | Menemukan biaya di luar brosur dan menunjuk kalimat asalnya di balasan vendor |
+| **Perbandingan vendor** | Mengurutkan beberapa vendor dari total sebenarnya, cukup dengan menempel chatnya |
+| **Rencana rumah** | Membandingkan cicilan sebelum dan sesudah masa promo, serta memeriksa syarat awal KPR subsidi |
+| **Persetujuan berdua** | Batas pesta, pesan ke vendor, dan rencana akhir menunggu persetujuan kedua calon |
+| **Agen AI yang terbuka** | Menampilkan langkah agen, dan meminta konfirmasi sebelum sarannya mengubah rencana |
+| **Mode Nyata** | Tiap calon memakai perangkatnya sendiri. Keluarga dan vendor ikut lewat tautan, tanpa akun |
+| **Ringkasan keluarga** | Lembar siap cetak yang tidak memuat batas dana pribadi |
 
-- Menghitung biaya pesta, sisa dana, dan waktu dana awal KPR siap.
-- Membandingkan KPR biasa dan memeriksa syarat awal KPR subsidi.
-- Meminta penawaran ke vendor simulasi setelah disetujui pengguna.
-- Membongkar biaya tambahan dari balasan vendor, lalu menyusun ulang rencana.
-- Membandingkan chat beberapa vendor dari total sebenarnya, bukan dari harga brosurnya.
-- Menampilkan langkah nyata agen AI di panel "Aktivitas agen".
-- Mengirim pesan dan mengunci rencana hanya setelah kedua calon pengantin setuju.
+<table>
+  <tr>
+    <td width="50%"><img src="docs/gambar/skenario.webp" alt="Halaman skenario dengan pilihan 200, 250, dan 300 tamu"><br><b>Skenario.</b> Bandingkan ukuran pesta dan rumah yang masih terjangkau.</td>
+    <td width="50%"><img src="docs/gambar/pesan.webp" alt="Halaman pesan berisi draf untuk vendor yang menunggu persetujuan kedua calon"><br><b>Pesan.</b> Baca draf untuk vendor, lalu setujui berdua.</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/gambar/penawaran.webp" alt="Halaman penawaran yang menandai biaya layanan, listrik, dan lembur di balasan vendor"><br><b>Penawaran.</b> Lihat biaya di luar brosur dan kalimat asalnya.</td>
+    <td width="50%"><img src="docs/gambar/persetujuan.webp" alt="Halaman persetujuan dengan tiga pilihan akhir dan usulan agen"><br><b>Persetujuan.</b> Pilih rencana akhir dan kunci bersama.</td>
+  </tr>
+</table>
+
+Vendor dan angka di gambar adalah data contoh.
 
 ## Teknologi
 
 | Bagian | Teknologi |
 | --- | --- |
-| Website | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Kerangka | Next.js 16 (App Router), React 19, TypeScript |
+| Tampilan | Tailwind CSS 4, Motion, Lenis, Lucide |
 | Login tamu | Supabase Anonymous Sign-Ins |
-| Font | Plus Jakarta Sans lewat `next/font` |
-| Ikon | Lucide |
-| Pengujian | Vitest |
+| Pengujian | Vitest, ESLint, GitHub Actions |
 | Hosting | Vercel |
+
+```mermaid
+flowchart LR
+    B["Browser"] -->|halaman dan /api-sejalan| W["Website<br>Next.js"]
+    B -->|login tamu| S[("Supabase")]
+    W -->|diteruskan ke /api| A["Backend<br>sejalan-be"]
+    A --> S
+    A --> L["Layanan AI<br>Agnes AI, Google Gemini"]
+```
+
+**Aturan yang dijaga di seluruh kode:**
+
+- Website dan AI tidak menghitung uang. Angka berasal dari rumus di backend yang diuji.
+- Persetujuan hanya berlaku untuk satu versi rencana.
+- Batas dana pribadi tidak dikirim ke pasangan, vendor, atau layanan AI.
+- Balasan vendor dibaca sebagai data, bukan perintah untuk AI.
 
 ## Kebutuhan sistem
 
-- Node.js 24 atau lebih baru
-- npm
+- [Node.js](https://nodejs.org) 24 atau lebih baru
+- npm, sudah termasuk di Node.js
+
+Backend dan Supabase tidak wajib. Tanpa keduanya, website memutar rekaman contoh, sedangkan perbandingan vendor dan tanya jawab dengan agen tidak aktif.
 
 ## Variabel lingkungan
 
-Salin `.env.example` menjadi `.env.local`, lalu isi nilainya.
+Salin `.env.example` menjadi `.env.local`, lalu isi nilainya. Jangan commit `.env.local`.
 
 | Nama | Kegunaan |
 | --- | --- |
-| `NEXT_PUBLIC_API_URL` | Alamat backend `sejalan-be`, misalnya `https://sejalan-be.vercel.app`. Jika kosong, website memutar rekaman contoh |
+| `NEXT_PUBLIC_API_URL` | Alamat backend, misalnya `https://sejalan-be.vercel.app`. Kosongkan untuk memutar rekaman contoh |
 | `NEXT_PUBLIC_SUPABASE_URL` | URL proyek Supabase, untuk login tamu |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci publishable Supabase |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Kunci *publishable* Supabase. Jangan isi dengan kunci *secret* |
 
 ## Cara memulai
 
 ```bash
+git clone https://github.com/masean24/sejalan-fe.git
+cd sejalan-fe
 npm install
 npm run dev
 ```
 
-Buka <http://localhost:3000>. Setelah mengubah `.env.local`, jalankan ulang perintahnya.
-
-Browser memanggil `/api-sejalan/...` di website ini, lalu Next.js meneruskannya ke backend. Karena itu alamat website tidak perlu didaftarkan di CORS backend.
+Buka <http://localhost:3000>. Setelah mengubah `.env.local`, jalankan ulang `npm run dev`.
 
 | Perintah | Kegunaan |
 | --- | --- |
+| `npm run dev` | Menjalankan website untuk pengembangan |
+| `npm run build` | Membuat versi produksi |
+| `npm start` | Menjalankan versi produksi |
+| `npm test` | Menjalankan pengujian |
 | `npm run lint` | Memeriksa gaya kode |
 | `npm run typecheck` | Memeriksa tipe data |
-| `npm test` | Menjalankan pengujian |
-| `npm run build` | Membuat versi produksi |
+
+Lint, tipe data, pengujian, dan build juga diperiksa otomatis di setiap pull request.
 
 ## Contoh penggunaan
 
-Cara tercepat: buka **Penawaran**, pilih **Bandingkan vendor**, lalu tekan **Coba 3 vendor contoh**. Kalian juga bisa menempel chat vendor sendiri.
+**Cara tercepat.** Buka [Bandingkan vendor](https://sejalan-fe.vercel.app/penawaran?bandingkan), lalu tekan **Coba 3 vendor contoh**. Kalian juga bisa menempel chat vendor sendiri.
 
-Alur lengkap:
+**Alur lengkap:**
 
-1. Buka **Profil**, periksa angkanya, lalu tekan **Susun skenario**.
-2. Setujui batas pesta sebagai Laki-Laki, tekan **Lanjut sebagai Perempuan**, lalu setujui juga.
+1. Di **Profil**, periksa angkanya, lalu tekan **Susun skenario**.
+2. Di **Skenario**, setujui batas pesta sebagai Laki-Laki. Tekan **Lanjut sebagai Perempuan**, lalu setujui juga.
 3. Di **Pesan**, setujui pesan sebagai keduanya. Pesan terkirim ke vendor simulasi.
 4. Di **Penawaran**, lihat biaya di luar brosur dan usulan baru dari agen.
-5. Di **Persetujuan**, setujui pilihan yang sama sebagai keduanya. Rencana terkunci.
+5. Di **Persetujuan**, setujui pilihan yang sama sebagai keduanya. Rencana langsung terkunci.
 
-Di mode contoh, tombol **Skip** mencatat persetujuan keduanya sekaligus. Di Mode Nyata tombol ini tidak ada, karena tiap calon menyetujui dari perangkatnya sendiri.
+**Hasil pada data contoh, 300 tamu:**
 
-Kasus demo ada di [PRD bagian 3](docs/prd/PRD.md).
+| Tahap | Biaya pesta | Dana awal rumah siap |
+| --- | --- | --- |
+| Sesuai harga brosur | Rp120 juta | 20 bulan |
+| Setelah biaya tambahan Rp15 juta ditemukan | Rp135 juta | 23 bulan, lewat batas |
+| Usulan agen: 250 tamu, tanpa lembur | Rp120 juta | 20 bulan |
 
 ## Akun demo
 
-Tanpa pendaftaran. Sesi tamu dibuat otomatis saat membuka Profil, dan pengunjung bisa berpindah peran antara Laki-Laki dan Perempuan.
+Tidak perlu mendaftar. Sesi tamu dibuat otomatis saat Profil dibuka.
+
+| Mode | Cara memakai |
+| --- | --- |
+| **Contoh** | Satu perangkat, dan pengunjung berpindah peran antara Laki-Laki dan Perempuan. Tombol **Skip** mencatat persetujuan keduanya sekaligus. Data dihapus setelah 7 hari |
+| **Nyata** | Di Profil, tekan **Mulai rencana nyata**, lalu bagikan tautan ke pasangan. Tiap calon menyetujui dari perangkatnya sendiri |
+
+## Struktur dan dokumentasi
+
+```text
+sejalan-fe/
+├── src/
+│   ├── app/         Halaman dan tata letak
+│   ├── komponen/    Komponen tampilan
+│   ├── data/        Penghubung ke backend dan rekaman contoh
+│   └── lib/         Fungsi bantu, misalnya format rupiah
+├── public/gambar/   Ilustrasi mode terang dan gelap
+├── tests/           Pengujian
+└── docs/            Dokumen tim
+```
+
+| Dokumen | Isi |
+| --- | --- |
+| [PRD](docs/prd/PRD.md) | Masalah, bukti, fitur, dan batas yang diketahui |
+| [SDLC](docs/sdlc/SDLC.md) | Proses pengembangan. Masih memakai nama lama, JanjiSama |
+| [Struktur folder](docs/STRUKTUR.md) | Isi tiap folder dan batas antarfolder |
+| [Catatan keputusan](docs/KEPUTUSAN.md) | Keputusan teknis dan alasannya |
+| [Uji biaya vendor](docs/uji/UJI-BIAYA-VENDOR.md) | Uji ketepatan pembongkar biaya |
+| [Catatan penggunaan AI](docs/CATATAN-AI.md) | Bagian yang dikerjakan dengan bantuan AI |
 
 ## Lisensi dan penghargaan
 
-Lisensi proyek belum dipilih tim. Daftar pustaka beserta lisensinya dilengkapi sebelum pengumpulan.
+Lisensi proyek belum ditentukan. Sampai ada lisensi, hak cipta tetap pada tim Sejalan.
 
-## Dokumen tim
+Proyek ini memakai karya berikut:
 
-- [PRD](docs/prd/PRD.md) dan [SDLC](docs/sdlc/SDLC.md)
-- [Struktur folder](docs/STRUKTUR.md)
-- [Rencana backend](https://github.com/masean24/sejalan-be/blob/main/docs/rencana/00-MULAI-DI-SINI.md)
-- [Catatan keputusan](docs/KEPUTUSAN.md)
-- [Catatan penggunaan AI](docs/CATATAN-AI.md)
-- [Panduan wawancara](docs/wawancara/PANDUAN.md)
-- [Handoff frontend terbaru](docs/HANDOFF-FE-2026-12-24.md)
-- [Daftar periksa lomba](docs/lomba/DAFTAR-PERIKSA.md)
+| Karya | Lisensi |
+| --- | --- |
+| Next.js, React, Tailwind CSS, Motion, Lenis, Supabase JS, Vitest, ESLint | MIT |
+| TypeScript | Apache-2.0 |
+| Lucide | ISC |
+| Plus Jakarta Sans | SIL Open Font License 1.1 |
+
+Data survei di beranda berasal dari Populix, September 2024. Sumber lengkapnya ada di [PRD](docs/prd/PRD.md).
