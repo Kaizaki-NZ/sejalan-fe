@@ -13,7 +13,7 @@ Repo ini (`sejalan-fe`) berisi website Sejalan. Backend, basis data, rumus, dan 
 | `src/lib/` | Format rupiah, dan `teks-vendor.ts` yang merapikan tulisan harga di chat vendor sebelum dibaca backend, `baca-angka.ts` yang membaca angka tempelan, `salin.ts` untuk papan klip, serta `fokus.ts` yang menjaga fokus keyboard saat tombolnya hilang. Tidak ada rumus uang di sini |
 | `public/gambar/` | Ilustrasi kertas dalam format WebP, satu untuk tiap mode: `-terang` dan `-malam`. `pulang-1` sampai `pulang-4` adalah lapisan satu adegan, dan `elemen/` berisi benda satuan untuk pemandangan halaman |
 | `tests/` | Pengujian frontend |
-| `docs/` | Dokumen tim |
+| `docs/` | Dokumen tim. `gambar/` berisi tangkapan layar untuk README |
 
 ## Layar
 
