@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { Penawaran } from "@/data/tipe";
-import { balasanDihitung, biayaBerlaku, biayaTambahan, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { balasanDihitung, biayaBerlaku, biayaTambahanAktif, labelNilaiBiaya, namaBiaya, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
@@ -103,6 +103,7 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
   const h = target.detail_hitung;
   const lewat = h.lewat_batas_tunggu || !h.sanggup_dibayar;
   const adaUsulan = usulan !== undefined && usulan.id !== target.id;
+  const tambahanTampil = biayaTambahanAktif(balasan);
   const nadaSkor =
     !skorTransparansi ? "aman" : skorTransparansi.skor >= 75 ? "aman" : skorTransparansi.skor >= 45 ? "perhatian" : "buruk";
 
@@ -138,7 +139,11 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
               Pesan vendor ini berisi perintah tersembunyi untuk agen. Perintahnya diabaikan dan semua biaya tetap diperiksa.
             </p>
           ) : null}
-          {balasan.length > 1 ? <p className="t-kecil text-teks-redup">Vendor membalas {balasan.length} kali. Semuanya dihitung, dan angka terbaru menggantikan yang lama.</p> : null}
+          {balasan.length > 1 ? (
+            <p className="t-kecil text-teks-redup">
+              Vendor membalas {balasan.length} kali. Semuanya dihitung, angka terbaru menggantikan yang lama, dan biaya yang digratiskan tidak dihitung.
+            </p>
+          ) : null}
           {balasan.toReversed().map((b) => (
             <KalimatBalasan key={b.id} isi={b.isi_asli} biaya={biayaBerlaku(b)} />
           ))}
@@ -161,10 +166,14 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
           </div>
           <div className="flex flex-col gap-3.5">
             <BarisNilai label="Harga brosur" nilai={rupiahSingkat(h.biaya_brosur)} />
-            <Garis />
-            {balasan.toReversed().flatMap((b) => biayaTambahan(biayaBerlaku(b))).map((b) => (
-              <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={b.nilai === null ? "Tanyakan" : rupiahSingkat(b.nilai)} nada="tambahan" />
-            ))}
+            {tambahanTampil.length ? (
+              <>
+                <Garis />
+                {tambahanTampil.map((b) => (
+                  <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={labelNilaiBiaya(b.nilai)} nada="tambahan" />
+                ))}
+              </>
+            ) : null}
           </div>
           <p className={`t-kecil rounded-kontrol p-3.5 ${lewat ? "bg-buruk-pucat" : "bg-aman-pucat"}`}>{h.dampak_kausal.ringkasan}</p>
           {skorTransparansi?.pertanyaan_wajib.length ? (

@@ -12,11 +12,12 @@ export function Kartu({ children, className = "", judul, tunda }: { children: Re
   );
 }
 
-export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" | "buruk" }) {
+export function BarisNilai({ label, nilai, nada = "biasa" }: { label: string; nilai: string; nada?: "biasa" | "tambahan" | "buruk" | "aman" }) {
+  const warnaNilai = nada === "tambahan" ? "text-aksen-teks" : nada === "buruk" ? "text-buruk" : nada === "aman" ? "text-aman" : "text-teks";
   return (
     <div className="flex items-center justify-between gap-3">
       <span className={`min-w-0 wrap-anywhere ${nada === "tambahan" ? "text-teks" : "text-teks-redup"}`}>{label}</span>
-      <span className={`text-right font-semibold tabular-nums ${nada === "tambahan" ? "text-aksen-teks" : nada === "buruk" ? "text-buruk" : "text-teks"}`}>{nilai}</span>
+      <span className={`text-right font-semibold tabular-nums ${warnaNilai}`}>{nilai}</span>
     </div>
   );
 }

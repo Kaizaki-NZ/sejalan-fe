@@ -4,7 +4,7 @@ import { buatKlienLangsung, GalatApi } from "@/data/klien";
 import { buatKlienContoh } from "@/data/klien-contoh";
 import { galatSementara } from "@/data/sesi";
 import type { Biaya, Penawaran } from "@/data/tipe";
-import { balasanDihitung, biayaBerlaku } from "@/data/turunan";
+import { balasanDihitung, biayaBerlaku, biayaTambahanAktif, labelNilaiBiaya } from "@/data/turunan";
 import { bacaAngkaTempelan, posisiKursor } from "@/lib/baca-angka";
 
 describe("T2-05: angka yang ditempel", () => {
@@ -72,6 +72,45 @@ describe("T2-01: semua balasan yang dihitung tampil", () => {
   it("backend lama tanpa tanda tetap menampilkan balasan terbaru", () => {
     expect(balasanDihitung([p("m", "manual"), p("2", "simulasi"), p("1", "simulasi")]).map((x) => x.id)).toEqual(["2"]);
     expect(balasanDihitung([])).toEqual([]);
+  });
+
+  it("biaya yang digratiskan (nilai 0) disaring, sedangkan biaya bersyarat (nilai null) tetap ditanyakan", () => {
+    const b1: Penawaran = {
+      id: "b1",
+      sumber: "portal_vendor",
+      dihitung: true,
+      vendor_nama: "V",
+      kategori: "katering",
+      isi_asli: "Balasan 1",
+      biaya: [
+        { id: "k", jenis: "katering", nilai: 60_000_000, kutipan: "katering", perlu_ditanyakan: false },
+        { id: "g-lama", jenis: "genset", nilai: 5_000_000, kutipan: "genset lama", perlu_ditanyakan: false, digantikan: true },
+        { id: "l", jenis: "listrik", nilai: 2_500_000, kutipan: "listrik", perlu_ditanyakan: false },
+        { id: "o", jenis: "lembur", nilai: null, kutipan: "lembur", perlu_ditanyakan: true },
+      ],
+    };
+    const b2: Penawaran = {
+      id: "b2",
+      sumber: "portal_vendor",
+      dihitung: true,
+      vendor_nama: "V",
+      kategori: "katering",
+      isi_asli: "Balasan 2",
+      biaya: [
+        { id: "g-gratis", jenis: "genset", nilai: 0, kutipan: "genset jadi gratis", perlu_ditanyakan: false },
+        { id: "load-syarat", jenis: "loading", nilai: null, kutipan: "loading gratis jika 500 tamu", perlu_ditanyakan: true },
+      ],
+    };
+    // Urutan dari backend: terbaru lebih dulu
+    const daftar = [b2, b1];
+    expect(biayaTambahanAktif(balasanDihitung(daftar)).map((b) => [b.id, b.nilai])).toEqual([
+      ["l", 2_500_000],
+      ["o", null],
+      ["load-syarat", null],
+    ]);
+    expect(labelNilaiBiaya(0)).toBe("Gratis");
+    expect(labelNilaiBiaya(null)).toBe("Tanyakan");
+    expect(labelNilaiBiaya(2_500_000)).toBe("Rp2,5 juta");
   });
 });
 

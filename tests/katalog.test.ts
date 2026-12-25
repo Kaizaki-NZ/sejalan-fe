@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { PILIHAN_PESTA, RUMAH_CONTOH } from "@/data/contoh";
+import katalogRumahRaw from "@/data/katalog-rumah.json";
+import rumahContohRaw from "@/data/rumah-contoh.json";
 import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, saringKatalog } from "@/data/katalog";
 import { buatKlienContoh } from "@/data/klien-contoh";
+
+const BI_URL = "https://www.bi.go.id/id/publikasi/laporan/Pages/SHPR_Tw_III_2026.aspx";
+const CATATAN_BI = "; rentang harga perkiraan tim dan tautan hanya acuan tren harga BI";
 
 const semua = { wilayah: "", kondisi: "", mulaiDiBawah: 0 } as const;
 const cari = (tipe: string, wilayah: string) => {
@@ -15,6 +20,26 @@ describe("katalog rumah", () => {
     for (const w of WILAYAH) expect(saringKatalog(KATALOG_REKAMAN, { ...semua, wilayah: w }).length, w).toBeGreaterThan(0);
     expect(new Set(KATALOG_REKAMAN.map(kunciRumah)).size).toBe(KATALOG_REKAMAN.length);
     expect(KATALOG_REKAMAN.every((x) => WILAYAH.includes(x.kota_kab))).toBe(true);
+  });
+
+  it("tidak memuat tautan rumah123 dan sumber data mengikuti konvensi backend", () => {
+    expect(JSON.stringify(katalogRumahRaw)).not.toMatch(/rumah123/i);
+    expect(JSON.stringify(rumahContohRaw)).not.toMatch(/rumah123/i);
+
+    const semuaRumahContoh = [
+      ...rumahContohRaw.awal.pilihan.flatMap((p) => p.rumah),
+      ...rumahContohRaw.akhir.pilihan.flatMap((p) => p.rumah),
+    ];
+    for (const item of [...katalogRumahRaw, ...semuaRumahContoh]) {
+      if (item.status === "terverifikasi") {
+        expect(item.sumber_url).toBe("https://sikumbang.tapera.go.id/");
+        expect(item.diambil_pada).toBe("2026-12-23");
+      } else if (item.status === "perkiraan") {
+        expect(item.sumber_url).toBe(BI_URL);
+        expect(item.diambil_pada).toBe("2026-12-24");
+        expect(item.catatan.endsWith(CATATAN_BI)).toBe(true);
+      }
+    }
   });
 
   it("urut dari yang termurah dan mengikuti saringan", () => {

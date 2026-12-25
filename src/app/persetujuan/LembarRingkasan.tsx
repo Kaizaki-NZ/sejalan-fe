@@ -1,6 +1,6 @@
 import { Lock } from "lucide-react";
 import type { RingkasanKeluarga } from "@/data/tipe";
-import { namaBiaya } from "@/data/turunan";
+import { labelNilaiBiaya, namaBiaya } from "@/data/turunan";
 import { BarisNilai } from "@/komponen/ui/Kartu";
 import { rupiahSingkat } from "@/lib/format";
 
@@ -46,9 +46,16 @@ export function IsiRingkasan({ ringkasan }: { ringkasan: RingkasanKeluarga }) {
           {ringkasan.temuan_penawaran_vendor.map((v, idx) => (
             <div key={`${v.vendor_nama}-${idx}`} className={`${KARTU} flex flex-col gap-1.5 border border-garis`}>
               <p className="font-semibold wrap-anywhere">{v.vendor_nama}</p>
-              {v.biaya.map((b) => (
-                <BarisNilai key={b.id} label={namaBiaya(b.jenis)} nilai={b.nilai === null ? "Tanyakan" : rupiahSingkat(b.nilai)} />
-              ))}
+              {v.biaya
+                .filter((b) => !b.digantikan)
+                .map((b) => (
+                  <BarisNilai
+                    key={b.id}
+                    label={namaBiaya(b.jenis)}
+                    nilai={labelNilaiBiaya(b.nilai)}
+                    nada={b.nilai === 0 ? "aman" : "biasa"}
+                  />
+                ))}
             </div>
           ))}
         </div>
