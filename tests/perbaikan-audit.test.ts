@@ -4,7 +4,7 @@ import { KPR_KOSONG } from "@/data/katalog";
 import { KODE_TERPUTUS, buatKlienLangsung } from "@/data/klien";
 import { buatKlienContoh } from "@/data/klien-contoh";
 import type { Calon, PesanVendor, RuangPortalVendor } from "@/data/tipe";
-import { emailBelumSampai, isianLengkap, vendorDituju } from "@/data/turunan";
+import { emailBelumSampai, isianLengkap, keteranganBunga, vendorDituju } from "@/data/turunan";
 import { salinTeks } from "@/lib/salin";
 
 const jawab = (isi: unknown, status = 200) => new Response(JSON.stringify(isi), { status });
@@ -101,6 +101,23 @@ describe("T1-04 dan T1-08: isian profil", () => {
     expect(periksaIsian({ pesta, profil, kpr })).toEqual([]);
     const kosong = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
     expect(periksaIsian({ pesta, profil: kosong, kpr: KPR_KOSONG }).map((x) => x.pesan)).toEqual(["Isi tabungan atau setoran per bulan.", "Isi gaji gabungan.", "Isi harga rumah, atau pilih rumah dari katalog."]);
+  });
+
+  it("batas tenor mengikuti jenis KPR", () => {
+    const pesan = (jenis: "biasa" | "subsidi", tenor_tahun: number) => periksaIsian({ pesta, profil, kpr: { ...kpr, jenis, tenor_tahun } }).map((x) => x.pesan);
+    expect(pesan("subsidi", 40)).toEqual([]);
+    expect(pesan("subsidi", 41)).toEqual(["Isi tenor KPR antara 1 dan 40 tahun."]);
+    expect(pesan("biasa", 30)).toEqual([]);
+    expect(pesan("biasa", 31)).toEqual(["Isi tenor KPR antara 1 dan 30 tahun."]);
+  });
+
+  it("keterangan bunga subsidi tidak memakai isian bunga promo", () => {
+    expect(keteranganBunga({ ...kpr, jenis: "subsidi" })).toEqual({ judul: "Cicilan per bulan", bunga: "Bunga tetap 5% sampai lunas.", bisaNaik: false });
+    expect(keteranganBunga({ ...kpr, jenis: "biasa", bunga_promo_bp: 700, lama_promo_tahun: 3, bunga_lanjut_bp: 1100 })).toEqual({
+      judul: "Cicilan setelah promo",
+      bunga: "Asumsi bunga 7% selama 3 tahun, lalu 11%.",
+      bisaNaik: true,
+    });
   });
 
   it("menangkap nilai yang pasti ditolak backend", () => {

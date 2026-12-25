@@ -5,7 +5,7 @@ import { PILIHAN_PESTA, RUMAH_CONTOH } from "@/data/contoh";
 import katalogRumahRaw from "@/data/katalog-rumah.json";
 import rekaman from "@/data/rekaman.json";
 import rumahContohRaw from "@/data/rumah-contoh.json";
-import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, rentangHarga, saringKatalog } from "@/data/katalog";
+import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, gantiCaraBeli, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, rentangHarga, saringKatalog } from "@/data/katalog";
 import { buatKlienContoh } from "@/data/klien-contoh";
 import type { ItemKatalogRumah } from "@/data/tipe";
 import { RumahDipilih } from "@/komponen/rumah/RumahDipilih";
@@ -93,6 +93,24 @@ describe("katalog rumah", () => {
     expect(kprDariKatalog(bertahap, cari("36/60", "Kota Depok"), 1)).toMatchObject({ jenis: "cash_bertahap", tenor_bulan: 24 });
     expect(kprDariKatalog(bertahap, cari("36/72", "Kab. Bogor"), 1)).toMatchObject({ jenis: "biasa", tenor_bulan: null });
     expect(kprDariKatalog(KPR_KOSONG, cari("30/60", "Kab. Bogor"), 1).jenis).toBe("subsidi");
+  });
+
+  it("menurunkan tenor subsidi 40 tahun saat pindah ke KPR biasa, lewat cara apa pun", () => {
+    const subsidi = { ...KPR_KOSONG, jenis: "subsidi" as const, tenor_tahun: 40 };
+    const biasa = { jenis: "biasa", tenor_tahun: 30 };
+    expect(gantiCaraBeli(subsidi, "biasa")).toMatchObject(biasa);
+    expect(kprDariKatalog(subsidi, cari("36/72", "Kab. Bogor"), 1)).toMatchObject(biasa);
+    const x = RUMAH_CONTOH.pilihan[0].rumah.find((r) => r.skema === "biasa")!;
+    expect(kprDariRumahTerdekat(subsidi, x)).toMatchObject(biasa);
+  });
+
+  it("tidak mengubah tenor yang masih sah", () => {
+    const subsidi = { ...KPR_KOSONG, jenis: "subsidi" as const, tenor_tahun: 40 };
+    expect(kprDariKatalog(subsidi, cari("30/60", "Kab. Bogor"), 1)).toMatchObject({ jenis: "subsidi", tenor_tahun: 40 });
+    expect(gantiCaraBeli({ ...subsidi, tenor_tahun: 15 }, "biasa").tenor_tahun).toBe(15);
+    // cash tidak memakai tenor KPR, dan server menerima sisa nilainya
+    expect(gantiCaraBeli(subsidi, "cash_bertahap")).toMatchObject({ tenor_tahun: 40, tenor_bulan: 36 });
+    expect(gantiCaraBeli({ ...KPR_KOSONG, tenor_tahun: 0 }, "cash_keras").tenor_tahun).toBe(KPR_KOSONG.tenor_tahun);
   });
 });
 
