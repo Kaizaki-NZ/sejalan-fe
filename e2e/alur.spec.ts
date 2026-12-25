@@ -83,19 +83,22 @@ test("tenor 40 tahun hanya untuk KPR subsidi, dan turun saat pindah ke KPR biasa
   await expect(page.getByText("Kalau bunga naik lagi")).toBeVisible();
 });
 
-test("halaman Setujui tidak menyebut promo untuk KPR subsidi", async ({ page, browser, request }) => {
+test("halaman Setujui hanya menyebut promo untuk KPR biasa", async ({ page, browser, request }) => {
   const { tutup } = await duaPerangkat(browser, page);
   await tutup();
   const id = await idRencana(page);
   for (const [status, judul] of [["MENUNGGU_KUNCI", "Pilih, lalu setujui berdua"], ["TERKUNCI", "Rencana terkunci"]]) {
-    for (const subsidi of [true, false]) {
-      const jawaban = await request.post(`${BACKEND}/api/uji/${id}`, { data: { status, kpr: { jenis: subsidi ? "subsidi" : "biasa" } } });
+    for (const jenis of ["subsidi", "cash_bertahap", "cash_keras", "biasa"]) {
+      const biasa = jenis === "biasa";
+      const jawaban = await request.post(`${BACKEND}/api/uji/${id}`, { data: { status, kpr: { jenis } } });
       expect(jawaban.ok()).toBe(true);
       await page.goto("/persetujuan");
       await expect(page.getByRole("heading", { name: judul })).toBeVisible();
-      await expect(page.getByText("Cicilan per bulan", { exact: true })).toHaveCount(subsidi ? 1 : 0);
-      await expect(page.getByText("Cicilan setelah promo", { exact: true })).toHaveCount(subsidi ? 0 : 1);
-      await expect(page.getByText("Cicilan masa promo", { exact: true })).toHaveCount(!subsidi && status === "MENUNGGU_KUNCI" ? 1 : 0);
+      await expect(page.getByText("Cicilan per bulan", { exact: true })).toHaveCount(biasa ? 0 : 1);
+      await expect(page.getByText("Cicilan setelah promo", { exact: true })).toHaveCount(biasa ? 1 : 0);
+      await expect(page.getByText("Cicilan masa promo", { exact: true })).toHaveCount(biasa && status === "MENUNGGU_KUNCI" ? 1 : 0);
+      // cash keras dibayar penuh, jadi tidak punya uang muka
+      await expect(page.getByText("Uang muka rumah", { exact: true })).toHaveCount(status === "TERKUNCI" && jenis !== "cash_keras" ? 1 : 0);
     }
   }
 });
