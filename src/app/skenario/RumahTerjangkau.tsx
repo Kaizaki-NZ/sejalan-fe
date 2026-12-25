@@ -14,6 +14,18 @@ import { Tab } from "@/komponen/ui/Tab";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat, tanggalPendek } from "@/lib/format";
 
+/** Tempat daftar rumah selama masih dicari, supaya isi di bawahnya tidak melompat jauh saat daftarnya datang. */
+export function RumahDicari() {
+  return (
+    <section className="flex min-h-[1500px] flex-col gap-5 rounded-kartu border border-garis bg-permukaan p-[18px] shadow-kertas md:min-h-[640px] md:p-7">
+      <h2 className="t-h1">Rumah yang masih terjangkau</h2>
+      <p role="status" className="denyut text-teks-redup">
+        Mencari rumah yang masih terjangkau setelah pesta...
+      </p>
+    </section>
+  );
+}
+
 /** Rumah yang dicari agen dari budget nikah: masih terjangkau setelah pesta dibayar, dari yang harganya paling dekat dengan kemampuan. */
 export function RumahTerjangkau({ hasil, tamuTarget }: { hasil: HasilRumahTerdekat; tamuTarget: number }) {
   const { data, contoh, sibuk, simpan } = useDataRencana();

@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, HeartHandshake, Lock } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { barisMasukan, periksaMasukan } from "@/data/isian-profil";
 import { GalatApi } from "@/data/klien";
@@ -11,16 +10,17 @@ import { IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Pil } from "@/komponen/ui/Pil";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { lupakanKodeTautan, useKodeTautan } from "@/lib/kode-tautan";
 
 export function IsiKeluarga() {
-  const params = useSearchParams();
-  const [kode, setKode] = useState(params.get("kode") ?? "");
+  const kodeTautan = useKodeTautan("keluarga");
+  const [kode, setKode] = useState(kodeTautan);
   const [wajib, setWajib] = useState("");
   const [bisaDitawar, setBisaDitawar] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
   // kode dari tautan bisa salah atau terpotong, jadi harus bisa diperbaiki
-  const [perbaikiKode, setPerbaikiKode] = useState((params.get("kode") ?? "").trim().length < 16);
+  const [perbaikiKode, setPerbaikiKode] = useState(kodeTautan.trim().length < 16);
   const [terkirim, setTerkirim] = useState<string | null>(null);
 
   async function kirim() {
@@ -33,6 +33,7 @@ export function IsiKeluarga() {
     try {
       const klien = await ambilKlien();
       const res = await klien.kirimMasukanKeluarga(kode.trim(), masukan.wajib, masukan.bisa_ditawar);
+      lupakanKodeTautan("keluarga");
       setTerkirim(res.nama);
     } catch (e) {
       if (e instanceof GalatApi && [401, 403, 404, 410].includes(e.status)) setPerbaikiKode(true);

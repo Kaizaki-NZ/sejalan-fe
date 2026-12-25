@@ -68,7 +68,7 @@ Dua halaman bisa sama-sama menulis "harga paket", padahal isinya berbeda. Itulah
 
 **Jalur cepat.** Pengguna yang sudah punya chat vendor bisa langsung membuka **Bandingkan vendor** tanpa melewati langkah di atas.
 
-Agen berhenti di setiap persetujuan sampai ada jawaban. Tombol Skip hanya ada di mode contoh, untuk mencoba alur dengan satu perangkat. Skip mencatat persetujuan kedua calon. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri, dan backend menolak persetujuan atas nama pasangan.
+Agen berhenti di setiap persetujuan sampai ada jawaban. Tombol "Setujui untuk berdua" hanya ada di mode contoh, untuk mencoba alur dengan satu perangkat. Tombol itu mencatat persetujuan kedua calon. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri, dan backend menolak persetujuan atas nama pasangan.
 
 ### Contoh kasus 1: vendor termurah yang ternyata termahal
 

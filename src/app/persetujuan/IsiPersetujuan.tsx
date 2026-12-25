@@ -110,7 +110,7 @@ function TombolRingkasanKeluarga() {
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5 md:p-7">
+            <div role="region" aria-label="Isi ringkasan" tabIndex={0} className="flex flex-1 flex-col gap-5 overflow-y-auto p-5 md:p-7">
               <IsiRingkasan ringkasan={ringkasan} />
             </div>
             <div className="border-t border-garis p-4 md:px-7">

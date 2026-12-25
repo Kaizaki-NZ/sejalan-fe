@@ -83,9 +83,9 @@ export function ModeNyataKartu() {
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="t-h3 flex items-center gap-2">
               <Users className="size-5 shrink-0 text-merek" aria-hidden />
-              <span className="min-w-0 wrap-anywhere">{modeNyata ? `Rencana nyata · ${calonA.nama} & ${calonB.nama}` : "Mode contoh (1 perangkat)"}</span>
+              <span className="min-w-0 wrap-anywhere">{modeNyata ? `Rencana nyata · ${calonA.nama} & ${calonB.nama}` : "Mode contoh"}</span>
             </h2>
-            <Pil nada={modeNyata ? "aman" : "merek"}>{modeNyata ? "2 Perangkat" : "Demo Juri"}</Pil>
+            <Pil nada={modeNyata ? "aman" : "merek"}>{modeNyata ? "2 Perangkat" : "1 Perangkat"}</Pil>
           </div>
           <p className="t-kecil text-teks-redup">
             {modeNyata
