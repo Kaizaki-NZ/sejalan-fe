@@ -9,23 +9,47 @@ import { GalatApi, type Sesi } from "./klien";
 let klien: Promise<InstanceType<typeof AuthClient>> | null = null;
 let masuk: Promise<string> | null = null;
 
+const alamatLogin = () => new URL("auth/v1", URL_SUPABASE.endsWith("/") ? URL_SUPABASE : `${URL_SUPABASE}/`);
+/** Sama dengan nama bawaan `supabase-js`, supaya sesi yang sudah ada tetap terbaca. */
+export const kunciSesi = () => `sb-${alamatLogin().hostname.split(".")[0]}-auth-token`;
+
 /**
  * Website hanya memakai login Supabase, jadi yang dimuat hanya pustaka login-nya.
- * Nama penyimpanannya sama dengan bawaan `supabase-js`, supaya sesi yang sudah ada tetap terbaca.
  */
 function supabase() {
   // dimuat hanya saat dibutuhkan, supaya beranda tetap ringan
   klien ??= import("@supabase/auth-js").then((m) => {
-    const alamat = new URL("auth/v1", URL_SUPABASE.endsWith("/") ? URL_SUPABASE : `${URL_SUPABASE}/`);
     return new m.AuthClient({
-      url: alamat.href,
+      url: alamatLogin().href,
       headers: { Authorization: `Bearer ${KUNCI_SUPABASE}`, apikey: KUNCI_SUPABASE },
-      storageKey: `sb-${alamat.hostname.split(".")[0]}-auth-token`,
+      storageKey: kunciSesi(),
       // sesi tamu tidak pernah datang lewat alamat halaman
       detectSessionInUrl: false,
     });
   });
   return klien;
+}
+
+/** Sesi yang hampir habis diserahkan ke pustaka login untuk diperpanjang. Pustakanya sendiri memperpanjang 90 detik sebelum habis. */
+export const SISA_AMAN_MS = 120_000;
+
+/**
+ * Token dari sesi yang masih berlaku, dibaca langsung dari penyimpanan browser.
+ * Dengan begitu pengunjung lama tidak perlu menunggu pustaka login diunduh.
+ */
+export function tokenTersimpan(): string | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(kunciSesi()) ?? "null") as { access_token?: unknown; expires_at?: unknown } | null;
+    const berlaku = typeof s?.expires_at === "number" && s.expires_at * 1000 - Date.now() > SISA_AMAN_MS;
+    return berlaku && typeof s.access_token === "string" && s.access_token ? s.access_token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Mulai mengunduh pustaka login tanpa membuat sesi. Kegagalannya baru dilaporkan saat sesinya dibutuhkan. */
+export function siapkanPustakaLogin() {
+  supabase().catch(() => undefined);
 }
 
 /** Penanda bahwa browser ini pernah punya sesi. Isinya bukan data pribadi. */
@@ -65,6 +89,8 @@ function pastikanBukanGangguan(e: GalatSesi) {
   if (galatSementara(e)) throw new GalatApi("TIDAK_TERSAMBUNG", "Sesi kalian belum bisa diperiksa. Periksa internet, lalu coba lagi.", e?.status);
 }
 
+let baruMasuk = false;
+
 async function masukTamu(): Promise<string> {
   const { data, error } = await (await supabase()).signInAnonymously();
   if (error || !data.session) {
@@ -73,6 +99,7 @@ async function masukTamu(): Promise<string> {
   }
   if (bertanda(KUNCI_PERNAH)) tandai(KUNCI_BERGANTI, true);
   tandai(KUNCI_PERNAH, true);
+  baruMasuk = true;
   return data.session.access_token;
 }
 
@@ -104,6 +131,11 @@ async function lupakanSesi() {
 export const sesiTamu: Sesi = {
   token: () =>
     sekali(async () => {
+      const tersimpan = tokenTersimpan();
+      if (tersimpan) {
+        tandai(KUNCI_PERNAH, true);
+        return tersimpan;
+      }
       const { data, error } = await (await supabase()).getSession();
       if (!data.session) {
         pastikanBukanGangguan(error);
@@ -122,3 +154,11 @@ export const sesiTamu: Sesi = {
       throw new GalatApi("SESI_BERAKHIR", "Sesi di perangkat ini sudah berakhir, jadi perubahan terakhir belum tersimpan. Muat ulang halaman untuk mulai lagi.", 401);
     }),
 };
+
+/** Memastikan sesinya ada. true sekali saja bila sesi itu baru dibuat, jadi server pasti belum punya rencananya. */
+export async function tamuBaru(): Promise<boolean> {
+  await sesiTamu.token();
+  const ya = baruMasuk;
+  baruMasuk = false;
+  return ya;
+}

@@ -76,7 +76,7 @@ function jalankanAgen(s: Simpanan) {
   }
 }
 
-async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Promise<Jawaban> {
+async function jawab(metode: string, url: URL, isi: Isi, pengguna: string, kodePortal: string): Promise<Jawaban> {
   const [, , wilayah, id, ...sisa] = url.pathname.split("/");
   const aksi = `${metode} ${sisa.join("/")}`;
 
@@ -96,7 +96,7 @@ async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Prom
   if (wilayah === "rumah") return { data: await rekamanKlien.katalogRumah() };
 
   if (wilayah === "portal-vendor") {
-    const kode = String(metode === "GET" ? url.searchParams.get("kode") : isi.kode);
+    const kode = String(metode === "GET" ? kodePortal : isi.kode);
     const s = [...semua.values()].find((x) => x.portal && x.portal === kode);
     if (!s) return tolak(404, "TIDAK_DITEMUKAN", "Kode portal vendor tidak dikenal.");
     const r = s.rencana;
@@ -124,7 +124,10 @@ async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Prom
   if (wilayah !== "rencana") return tolak(404, "TIDAK_DITEMUKAN", "Alamat tidak dikenal.");
   if (!pengguna) return tolak(401, "BELUM_MASUK", "Sesi tidak dikenal.");
   if (!id) {
-    if (metode === "POST") return { data: { id: buat(pengguna, isi).rencana.id } };
+    if (metode === "POST") {
+      const baru = buat(pengguna, isi);
+      return { data: tampilan(baru, pengguna, baru.rencana.pihak.find((p) => p.peran === "calon_a")?.id ?? null) };
+    }
     const daftar = [...semua.values()].filter((s) => s.pemilik === pengguna || s.pasangan === pengguna).reverse();
     return { data: { daftar: daftar.map(({ rencana: r }) => ({ id: r.id, status: r.status, versi: r.versi, kota_kab: r.kota_kab, target_tamu: r.target_tamu, mode_demo: r.mode_demo })) } };
   }
@@ -242,7 +245,7 @@ async function layani(req: IncomingMessage, res: ServerResponse) {
 
   let teks = "";
   for await (const potongan of req) teks += String(potongan);
-  const j = await jawab(req.method ?? "GET", url, teks ? (JSON.parse(teks) as Isi) : {}, penggunaDari(req));
+  const j = await jawab(req.method ?? "GET", url, teks ? (JSON.parse(teks) as Isi) : {}, penggunaDari(req), String(req.headers["x-kode-portal"] ?? ""));
   if (j.acara) return res.writeHead(200, { "Content-Type": "text/event-stream" }).end(j.acara.map(([nama, data]) => `event: ${nama}\ndata: ${JSON.stringify(data)}\n\n`).join(""));
   if (j.kode) return json(j.status ?? 500, { ok: false, kode: j.kode, pesan: j.pesan });
   json(200, { ok: true, data: j.data });

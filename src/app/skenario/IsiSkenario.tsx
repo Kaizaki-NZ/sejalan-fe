@@ -68,7 +68,7 @@ function BelumLengkap() {
 function Isi() {
   const { data, peran, dewanAgen, aksiDisarankan } = useDataRencana();
   const router = useRouter();
-  const { rencana: r, komparasi, komparasiSkema, rumahTerdekat, rumahMenyusul, subsidi } = data;
+  const { rencana: r, komparasi, komparasiSkema, rumahTerdekat, rumahMenyusul, subsidi, hitunganMenyusul } = data;
   const target = skenarioTarget(r);
   const benturan = benturanUnik(target ? [target] : []);
   const setuju = setujuBerdua(r, "batas_pesta");
@@ -145,6 +145,7 @@ function Isi() {
         </section>
       ) : null}
 
+      {hitunganMenyusul ? <HitunganDicari /> : !komparasi && isianLengkap(r) ? <HitunganGagal /> : null}
       {komparasiSkema ? <KartuKomparasiSkema skema={komparasiSkema} aktif={r.rencana_kpr?.jenis} /> : null}
 
       <div className="flex flex-col gap-4 lg:flex-row lg:gap-5">
@@ -170,6 +171,31 @@ function Isi() {
         {bisaSkip ? <TombolSkip objek="batas_pesta" jenis="band" sesudah={() => router.push("/pesan")} /> : null}
       </Muncul>
     </>
+  );
+}
+
+/** Tingginya disiapkan mendekati hasilnya, supaya tombol di bawahnya tidak bergeser jauh. */
+function HitunganDicari() {
+  return (
+    <Kartu judul="Cicilan dan cara beli rumah" className="min-h-[2400px] md:min-h-[1530px] lg:min-h-[950px]">
+      <p role="status" className="denyut text-teks-redup">
+        Menghitung cicilan rumah kalian...
+      </p>
+    </Kartu>
+  );
+}
+
+function HitunganGagal() {
+  const { sibuk, segarkan } = useDataRencana();
+  return (
+    <Kartu judul="Cicilan dan cara beli rumah" className="items-start">
+      <p role="alert" className="text-teks-redup">
+        Hitungan cicilan belum bisa dimuat. Pilihan pesta di atas tetap bisa dipakai.
+      </p>
+      <Tombol onClick={() => void segarkan()} disabled={sibuk !== null}>
+        Coba lagi
+      </Tombol>
+    </Kartu>
   );
 }
 

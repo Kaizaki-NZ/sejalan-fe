@@ -20,6 +20,7 @@ import type {
   Penawaran,
   PengaturanPesta,
   ProfilDana,
+  Pihak,
   Rencana,
   RencanaKpr,
   RingkasanDaftarRencana,
@@ -65,7 +66,8 @@ export type FilterKatalog = {
 /** Semua yang dibutuhkan website dari backend. Dipenuhi oleh backend asli dan oleh data contoh. */
 export interface Klien {
   /** Rencana terakhir milik sesi ini, atau rencana contoh yang baru. `daftar` diisi bila sudah diambil. */
-  bukaRencana(daftar?: { id: string }[]): Promise<string>;
+  /** Rencana paling baru, atau rencana contoh yang dibuat bila belum ada. `pihakId` milik calon B, hanya diketahui saat rencananya baru dibuat. */
+  bukaRencana(daftar?: { id: string }[]): Promise<{ id: string; pihakId: string | null }>;
   daftarRencana(): Promise<RingkasanDaftarRencana[]>;
   buatRencanaBaru(isi: BuatRencanaBaru): Promise<{ id: string }>;
   undanganPasangan(id: string): Promise<UndanganPasangan>;
@@ -285,8 +287,9 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
   return {
     async bukaRencana(sudahAda) {
       const daftar = sudahAda ?? (await panggil<{ daftar: { id: string }[] }>("GET", "/rencana")).daftar;
-      if (daftar[0]) return daftar[0].id;
-      return (await panggil<{ id: string }>("POST", "/rencana", { contoh: true })).id;
+      if (daftar[0]) return { id: daftar[0].id, pihakId: null };
+      const baru = await panggil<{ id: string; pihak?: Pihak[] }>("POST", "/rencana", { contoh: true });
+      return { id: baru.id, pihakId: baru.pihak?.find((p) => p.peran === "calon_b")?.id ?? null };
     },
     daftarRencana: async () => (await panggil<{ daftar: RingkasanDaftarRencana[] }>("GET", "/rencana")).daftar,
     buatRencanaBaru: (isi) => panggil("POST", "/rencana", isi),
@@ -332,8 +335,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     emailAktif: async () =>
       Boolean((await panggil<{ email_resend?: { aktif?: boolean } }>("GET", "/kesehatan", undefined, {}, true, true)).email_resend?.aktif),
     buatKodePortalVendor: (id) => panggil("POST", r(id, "/portal-vendor/kode"), {}),
-    ambilRuangPortalVendor: (kode) =>
-      panggil("GET", `/portal-vendor/ruang?${new URLSearchParams({ kode })}`, undefined, {}, true, true),
+    // Kode lewat header, karena alamat permintaan tersimpan di log server. Disandikan, sebab header menolak huruf di luar Latin.
+    ambilRuangPortalVendor: (kode) => panggil("GET", "/portal-vendor/ruang", undefined, { "X-Kode-Portal": encodeURIComponent(kode) }, true, true),
     balasPortalVendor: (isi) => panggil("POST", "/portal-vendor/balas", isi, {}, true, true),
     penawaran: async (id) => (await panggil<{ daftar: Penawaran[] }>("GET", r(id, "/penawaran"))).daftar,
     penawaranManual: (id, isi) => panggil("POST", r(id, "/penawaran-manual"), isi),

@@ -6,7 +6,8 @@ import { rapikanChatVendor } from "@/lib/teks-vendor";
 import { isianDari, kolomBentrok, sasaranSaran, type UbahanIsian } from "./isian-profil";
 import { GalatApi, KODE_TERPUTUS, buatKlienLangsung, type BuatRencanaBaru, type FilterKatalog, type Klien, type Masukan } from "./klien";
 import { klienTanpaNama } from "./nama-peran";
-import { keluarSesi, sesiBaruSajaBerganti, sesiTamu } from "./sesi";
+import { KUNCI_RENCANA_AKTIF, PEMBUKA_TAMU_BARU, ambilDenganAwal, ambilIsi, buka, sasaranAwal, simpanSasaran, type Sasaran } from "./pembuka";
+import { keluarSesi, sesiBaruSajaBerganti, sesiTamu, siapkanPustakaLogin, tamuBaru, tokenTersimpan } from "./sesi";
 import type {
   AcaraStreamAgen,
   AksiDisarankan,
@@ -43,8 +44,6 @@ import { isianLengkap, kabarSetuju, pesanAktif, pihakDenganPeran, setujuBerdua, 
  * dimuat ulang dari server, jadi versi dan persetujuan di layar selalu yang terbaru.
  */
 
-const KUNCI_RENCANA_AKTIF = "sejalan.rencana_aktif";
-
 export type DataRencana = {
   rencana: Rencana;
   penawaran: Penawaran[];
@@ -57,9 +56,16 @@ export type DataRencana = {
   /** Daftar rumah masih dicari. Pencariannya paling lama, jadi isi lain tampil lebih dulu. */
   rumahMenyusul: boolean;
   subsidi: CekSubsidi | null;
+  /** Hitungan KPR masih diambil. Hanya saat rencana pertama dibuka, supaya isi utamanya tampil lebih dulu. */
+  hitunganMenyusul: boolean;
   /** Waktu data ini diambil dari server, dalam milidetik. */
   dimuat: number;
 };
+
+type Hitungan = Pick<DataRencana, "komparasi" | "komparasiSkema" | "subsidi" | "vendor">;
+const HITUNGAN_KOSONG: Hitungan = { komparasi: null, komparasiSkema: null, subsidi: null, vendor: [] };
+/** Sudut pandang rencana contoh setiap kali website dimuat. */
+const PERAN_AWAL: Calon = "calon_b";
 
 /** Hanya yang diubah pengguna. Sisanya diambil dari server saat menyimpan, supaya perubahan pasangan tidak tertimpa. */
 export type Perubahan = UbahanIsian & { masukan?: Masukan[] };
@@ -142,8 +148,16 @@ const pesanGalat = (e: unknown) => (e instanceof GalatApi ? e.message : "Ada ken
 let klienBersama: Promise<Klien> | null = null;
 /** Klien dan rencana dibuka sekali per kunjungan, termasuk saat React memasang komponen dua kali. */
 export function ambilKlien() {
-  klienBersama ??= (ALAMAT_API ? Promise.resolve(buatKlienLangsung(sesiTamu)) : import("./klien-contoh").then((m) => m.buatKlienContoh())).then(klienTanpaNama);
+  klienBersama ??= (ALAMAT_API ? Promise.resolve(buatKlienLangsung(sesiTamu, ambilDenganAwal)) : import("./klien-contoh").then((m) => m.buatKlienContoh())).then(klienTanpaNama);
   return klienBersama;
+}
+
+/**
+ * Dipanggil begitu kode halaman rencana selesai diunduh, sebelum React siap. Hanya pustaka login yang diunduh:
+ * sesi tamu tidak dibuat di sini, karena halamannya belum tentu jadi dibuka.
+ */
+export function siapkanSesi() {
+  if (typeof window !== "undefined" && ALAMAT_API && !tokenTersimpan()) siapkanPustakaLogin();
 }
 
 export function simpanRencanaAktifLokal(id: string) {
@@ -155,6 +169,7 @@ export function simpanRencanaAktifLokal(id: string) {
 }
 
 function lupakanRencanaAktifLokal() {
+  simpanSasaran(null);
   try {
     sessionStorage.removeItem(KUNCI_RENCANA_AKTIF);
   } catch {
@@ -180,7 +195,7 @@ function bacaRencanaAktifLokal(): string | null {
 export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [data, setData] = useState<DataRencana | null>(null);
   const [daftarRencana, setDaftarRencana] = useState<RingkasanDaftarRencana[]>([]);
-  const [peran, setPeran] = useState<Calon>("calon_b");
+  const [peran, setPeran] = useState<Calon>(PERAN_AWAL);
   const [sibuk, setSibuk] = useState<string | null>(null);
   const [galat, setGalat] = useState<string | null>(null);
   const [galatMuat, setGalatMuat] = useState<string | null>(null);
@@ -200,7 +215,7 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
   const [tempelan, setTempelan] = useState<{ kunci: string; hasil: HasilManual }[]>([]);
 
   const idRencana = useRef<string | null>(null);
-  const terkini = useRef<{ data: DataRencana | null; peran: Calon }>({ data: null, peran: "calon_b" });
+  const terkini = useRef<{ data: DataRencana | null; peran: Calon }>({ data: null, peran: PERAN_AWAL });
   const berjalan = useRef<Promise<unknown> | null>(null);
   const nomorMuat = useRef(0);
   const penghenti = useRef<AbortController | null>(null);
@@ -211,8 +226,23 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
 
   const muat = useCallback(async (klien: Klien, untuk: Calon, paksaId?: string): Promise<Rencana> => {
     const nomor = ++nomorMuat.current;
+
+    // Di Mode Nyata, perangkat otomatis terkunci pada peran miliknya sendiri.
+    const sudutPandang = (r: Rencana): { peran: Calon; pihakId: string | null } => {
+      const milik: Calon = r.mode_demo === false && r.peran_saya ? r.peran_saya : untuk;
+      return { peran: milik, pihakId: r.mode_demo === false ? null : pihakDenganPeran(r, milik).id };
+    };
+
+    // Isi rencana diminta bersamaan dengan daftarnya. Saat pertama dibuka, rencananya ditebak dari kunjungan terakhir.
+    const terbuka = terkini.current.data?.rencana;
+    const tujuan = paksaId ?? idRencana.current;
+    const pembuka = tujuan
+      ? buka(klien, { id: tujuan, pihakId: terbuka?.id === tujuan ? sudutPandang(terbuka).pihakId : null })
+      : ALAMAT_API && (await tamuBaru())
+        ? PEMBUKA_TAMU_BARU
+        : buka(klien, sasaranAwal());
     let galatDaftar: unknown = null;
-    const daftar = await klien.daftarRencana().catch((e: unknown) => {
+    const daftar = await pembuka.daftar.catch((e: unknown) => {
       galatDaftar = e;
       return null;
     });
@@ -220,22 +250,21 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
 
     // Rencana yang dituju baru menjadi rencana aktif setelah isinya berhasil dimuat
     let id = paksaId ?? idRencana.current;
+    let dibuat: Sasaran | null = null;
     if (!id) {
       const tersimpan = bacaRencanaAktifLokal();
       if (tersimpan && (!daftar || daftar.some((x) => x.id === tersimpan))) id = tersimpan;
       // tanpa daftar, rencana lain bisa terbuka tanpa disadari
       else if (!daftar) throw galatDaftar;
-      else id = await klien.bukaRencana(daftar);
+      else {
+        dibuat = await klien.bukaRencana(daftar);
+        id = dibuat.id;
+      }
     }
     const idTujuan = id;
 
-    // Di Mode Nyata, perangkat otomatis terkunci pada peran miliknya sendiri.
-    const sudutPandang = (r: Rencana): { peran: Calon; pihakId: string | null } => {
-      const milik: Calon = r.mode_demo === false && r.peran_saya ? r.peran_saya : untuk;
-      return { peran: milik, pihakId: r.mode_demo === false ? null : pihakDenganPeran(r, milik).id };
-    };
     /** Hitungan yang hanya berubah bila versi rencana berubah. */
-    const ambilHitungan = async (r: Rencana) => {
+    const ambilHitungan = async (r: Rencana): Promise<Hitungan> => {
       const lengkap = isianLengkap(r);
       const [komparasi, komparasiSkema, subsidi, vendor] = await Promise.all([
         lengkap ? klien.komparasi(idTujuan) : null,
@@ -247,16 +276,17 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     };
 
     const lama = terkini.current.data?.rencana.id === id ? terkini.current.data : null;
-    const [pertama, penawaran, riwayat] = await Promise.all([
-      klien.rencana(id, lama ? sudutPandang(lama.rencana).pihakId : null),
-      klien.penawaran(id),
-      klien.riwayat(id),
-    ]);
+    const tertebak = pembuka.sasaran?.id === id ? pembuka.isi : null;
+    const dilihat: Sasaran = (tertebak ? pembuka.sasaran : dibuat) ?? { id, pihakId: null };
+    const [pertama, penawaran, riwayat] = await (tertebak ?? ambilIsi(klien, dilihat));
     const { peran: peranEfektif, pihakId } = sudutPandang(pertama);
     const samaVersi = lama !== null && lama.rencana.versi === pertama.versi && lama.komparasi !== null;
-    // rencana yang baru dibuka belum memuat sudut pandang calon, jadi diambil lagi bersama hitungannya
-    const [rencana, hitungan] = await Promise.all([lama || !pihakId ? pertama : klien.rencana(id, pihakId), samaVersi ? lama : ambilHitungan(pertama)]);
-    const { komparasi, komparasiSkema, subsidi, vendor } = rencana.versi === pertama.versi ? hitungan : await ambilHitungan(rencana);
+    // sudut pandang yang belum pas tidak memuat batas dana milik sendiri, jadi rencananya diambil lagi
+    const sudahPas = dilihat.pihakId === pihakId;
+    // Saat pertama dibuka, hitungan menyusul. Nama vendor di draf pesan tidak boleh menyusul karena ikut disunting.
+    const susulkan = !lama && !pertama.pesan_vendor.some((p) => p.vendor_id && !p.vendor_nama_bebas);
+    const [rencana, awal] = await Promise.all([sudahPas ? pertama : klien.rencana(id, pihakId), susulkan ? HITUNGAN_KOSONG : samaVersi ? lama : ambilHitungan(pertama)]);
+    const { komparasi, komparasiSkema, subsidi, vendor } = susulkan || rencana.versi === pertama.versi ? awal : await ambilHitungan(rencana);
 
     // skenario bisa baru muncul tanpa versi berubah, yaitu setelah agen selesai menghitung
     const kunciRumah = (r: Rencana) => [r.id, r.versi, ...r.skenario.map((s) => s.id)].join();
@@ -271,10 +301,23 @@ export function PenyediaRencana({ children }: { children: ReactNode }) {
     const sebelumnya = terkini.current.data;
     idRencana.current = id;
     if (paksaId) simpanRencanaAktifLokal(id);
-    const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, rumahTerdekat, rumahMenyusul, subsidi, vendor, dimuat: Date.now() };
+    // setelah dimuat ulang, rencana contoh selalu dibuka lagi sebagai calon B
+    if (!lama) simpanSasaran({ id, pihakId: rencana.mode_demo === false ? null : pihakDenganPeran(rencana, PERAN_AWAL).id });
+    const baru: DataRencana = { rencana, penawaran, riwayat, komparasi, komparasiSkema, rumahTerdekat, rumahMenyusul, subsidi, vendor, hitunganMenyusul: susulkan, dimuat: Date.now() };
     terkini.current = { data: baru, peran: peranEfektif };
     setData(baru);
     setPeran(peranEfektif);
+    if (susulkan) {
+      const susul = (h: Partial<Hitungan>) => {
+        const d = terkini.current.data;
+        // rencana sudah berubah atau dimuat ulang, jadi hitungannya sudah diurus pemuatan yang lebih baru
+        if (!d?.hitunganMenyusul || d.rencana.id !== id || d.rencana.versi !== rencana.versi) return;
+        const lengkap: DataRencana = { ...d, ...h, hitunganMenyusul: false };
+        terkini.current = { ...terkini.current, data: lengkap };
+        setData(lengkap);
+      };
+      void ambilHitungan(rencana).then(susul, () => susul({}));
+    }
     if (perluRumah && cariRumah.current !== kunci) {
       cariRumah.current = kunci;
       void klien

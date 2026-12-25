@@ -118,6 +118,64 @@ test("isi skenario tampil walau daftar rumah lambat", async ({ page }) => {
   await expect(page.getByText("Mencari rumah yang masih terjangkau")).toBeHidden();
 });
 
+test("kunjungan pertama langsung membuat rencana contoh dan mengambil isinya sekali", async ({ page }) => {
+  const diminta: string[] = [];
+  page.on("request", (q) => {
+    const { pathname } = new URL(q.url());
+    if (/^\/api-sejalan\/rencana(\/[^/]+)?$/.test(pathname)) diminta.push(`${q.method()} ${pathname.split("/").length}`);
+  });
+  await page.goto("/profil");
+  await expect(page.getByLabel("Batas dana pribadi")).not.toHaveValue("");
+  // satu kali membuat rencana, lalu satu kali mengambilnya dari sudut pandang calon B
+  expect(diminta).toEqual(["POST 3", "GET 4"]);
+});
+
+test("muat ulang membuka rencana yang sama tanpa permintaan ganda, dengan batas dana sendiri", async ({ page }) => {
+  await page.goto("/profil");
+  await expect(page.getByRole("heading", { name: "Data kalian" })).toBeVisible();
+  const batas = page.getByLabel("Batas dana pribadi");
+  const semula = await batas.inputValue();
+  expect(semula).not.toBe("");
+
+  const diminta: string[] = [];
+  const pustakaLogin: string[] = [];
+  page.on("request", (q) => {
+    const { pathname, search } = new URL(q.url());
+    if (/^\/api-sejalan\/rencana/.test(pathname)) diminta.push(pathname.replace("/api-sejalan", "") + search);
+    if (pathname.startsWith("/auth/v1/")) pustakaLogin.push(pathname);
+  });
+  await page.reload();
+  await expect(batas).toHaveValue(semula);
+  await expect.poll(() => diminta.some((x) => x.endsWith("/komparasi-dp"))).toBe(true);
+  expect(diminta.filter((x) => x === "/rencana")).toHaveLength(1);
+  expect(diminta.filter((x) => /^\/rencana\/[^/]+$/.test(x))).toHaveLength(1);
+  expect(new Set(diminta).size).toBe(diminta.length);
+  expect(pustakaLogin).toEqual([]);
+});
+
+test("pilihan pesta tetap tampil saat hitungan cicilan lambat atau gagal", async ({ page }) => {
+  await page.goto("/skenario");
+  await expect(page.getByRole("heading", { name: "Perbandingan 4 cara beli rumah" }).or(page.getByRole("heading", { name: /^Cicilan / })).first()).toBeVisible();
+
+  let lepas = () => {};
+  const tahan = new Promise<void>((selesai) => (lepas = selesai));
+  await page.route("**/komparasi-dp", async (rute) => {
+    await tahan;
+    await rute.abort();
+  });
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "250 tamu" })).toBeVisible();
+  await expect(page.getByText("Menghitung cicilan rumah kalian...")).toBeVisible();
+  lepas();
+  await expect(page.getByText("Hitungan cicilan belum bisa dimuat.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "250 tamu" })).toBeVisible();
+
+  await page.unroute("**/komparasi-dp");
+  await tombol(page, "Coba lagi").click();
+  await expect(page.getByRole("heading", { name: "Cicilan setelah promo" })).toBeVisible();
+  await expect(page.getByText("Hitungan cicilan belum bisa dimuat.")).toHaveCount(0);
+});
+
 test("pesan dikirim setelah disetujui, lalu vendor membalas lewat portal", async ({ page, browser }) => {
   await page.goto("/skenario");
   await tombol(page, "Setujui untuk berdua").click();
@@ -143,6 +201,38 @@ test("pesan dikirim setelah disetujui, lalu vendor membalas lewat portal", async
   await expect(page.getByRole("heading", { name: "Vendor sudah membalas" })).toBeVisible();
   await page.goto("/penawaran");
   await expect(page.getByRole("heading", { name: "Katering Melati" })).toBeVisible();
+});
+
+test("ruang vendor tetap terbuka saat batas pemakaian habis, dan kodenya tidak ada di alamat permintaan", async ({ page }) => {
+  await page.goto("/profil");
+  await expect(page.getByLabel("Batas dana pribadi")).not.toHaveValue("");
+  const kode = await page.evaluate(async () => {
+    const kunci = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"))!;
+    const { access_token } = JSON.parse(localStorage.getItem(kunci)!) as { access_token: string };
+    const { id } = JSON.parse(localStorage.getItem("sejalan.rencana_terakhir")!) as { id: string };
+    const res = await fetch(`/api-sejalan/rencana/${id}/portal-vendor/kode`, { method: "POST", headers: { Authorization: `Bearer ${access_token}` } });
+    return ((await res.json()) as { data: { kode_portal: string } }).data.kode_portal;
+  });
+
+  const alamat: string[] = [];
+  page.on("request", (q) => {
+    if (q.url().includes("/api-sejalan/portal-vendor/")) alamat.push(q.url());
+  });
+  await page.clock.install();
+  await page.goto(`/portal-vendor?kode=${kode}`);
+  const ruang = page.getByRole("button", { name: "Kirim balasan" });
+  await expect(ruang).toBeVisible();
+
+  await page.route("**/portal-vendor/ruang", (rute) => rute.fulfill({ status: 429, json: { ok: false, kode: "BATAS_PEMAKAIAN", pesan: "Terlalu banyak permintaan." } }));
+  const sebelum = alamat.length;
+  // tiga kali giliran menyegarkan: jedanya tetap, dan galatnya tidak ditampilkan
+  for (let i = 1; i <= 3; i++) {
+    await page.clock.runFor(5000);
+    await expect.poll(() => alamat.length).toBe(sebelum + i);
+  }
+  await expect(ruang).toBeVisible();
+  await expect(page.getByText("Terlalu banyak permintaan.")).toHaveCount(0);
+  expect(alamat.join()).not.toContain(kode);
 });
 
 test("dua perangkat menyetujui pilihan yang sama, lalu rencana terkunci", async ({ page, browser, request }) => {
@@ -181,6 +271,7 @@ test("pembuat menghapus rencana, pasangan tidak bisa", async ({ page, browser })
   await expect(page.getByText("Ini rencana contoh.")).toBeVisible();
   expect(id).not.toBeNull();
   expect(await idRencana(page)).not.toBe(id);
+  expect(await page.evaluate(() => localStorage.getItem("sejalan.rencana_terakhir"))).not.toContain(id);
   await tutup();
 });
 

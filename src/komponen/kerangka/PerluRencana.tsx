@@ -2,12 +2,15 @@
 
 import { TriangleAlert } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
-import { usePantau, useRencana } from "@/data/rencana";
+import { siapkanSesi, usePantau, useRencana } from "@/data/rencana";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { MembukaRencana } from "./AgenBerjalan";
 import { IsiHalaman, KepalaHalaman } from "./KepalaHalaman";
 import type { Tema } from "./Pemandangan";
+
+// tidak menunggu komponen dipasang, karena di HP lambat React baru siap sekitar setengah detik kemudian
+siapkanSesi();
 
 /** Membuka rencana dari backend, dan menampilkan keadaan memuat atau gagal sampai datanya ada. */
 export function PerluRencana({ judul, kembali, tema, children }: { judul: string; kembali: string; tema: Tema; children: ReactNode }) {
