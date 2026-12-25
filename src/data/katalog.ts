@@ -50,6 +50,22 @@ export function gambarRumah(x: ItemKatalogRumah): GambarRumah {
   return x.luas_bangunan_m2 <= 45 ? "rumah-sedang" : "rumah-besar";
 }
 
+/** Tenor terpanjang dalam tahun, sama dengan batas backend. Tenor di atas 30 tahun hanya ada di KPR subsidi. */
+export const tenorMaks = (jenis: RencanaKpr["jenis"]) => (jenis === "subsidi" ? 40 : 30);
+
+/** Tenor panjang dari KPR subsidi diturunkan saat pindah ke KPR biasa, karena server menolaknya. */
+const tenorSah = (kpr: RencanaKpr): RencanaKpr => (kpr.jenis === "biasa" ? { ...kpr, tenor_tahun: Math.min(kpr.tenor_tahun, tenorMaks(kpr.jenis)) } : kpr);
+
+/** Isian rencana rumah setelah cara belinya diganti. */
+export const gantiCaraBeli = (lama: RencanaKpr, jenis: RencanaKpr["jenis"]): RencanaKpr =>
+  tenorSah({
+    ...lama,
+    jenis,
+    tenor_bulan: jenis === "cash_bertahap" ? (lama.tenor_bulan ?? 36) : null,
+    // isian tenor KPR tidak tampil di cara beli lain, jadi jangan tinggalkan nilai yang ditolak server
+    tenor_tahun: lama.tenor_tahun || KPR_KOSONG.tenor_tahun,
+  });
+
 /**
  * Isian rencana rumah setelah satu rumah dipilih. Cara beli yang sudah dipilih dipertahankan bila rumahnya mendukung.
  * Rumah seharga batas subsidi selalu memakai KPR subsidi.
@@ -57,7 +73,7 @@ export function gambarRumah(x: ItemKatalogRumah): GambarRumah {
 export function kprDariKatalog(lama: RencanaKpr, x: ItemKatalogRumah, harga: number): RencanaKpr {
   const utama = x.cocok_skema[0] ?? lama.jenis;
   const jenis = utama === "subsidi" || !x.cocok_skema.includes(lama.jenis) ? utama : lama.jenis;
-  return {
+  return tenorSah({
     ...lama,
     jenis,
     kondisi_rumah: x.kondisi,
@@ -65,10 +81,10 @@ export function kprDariKatalog(lama: RencanaKpr, x: ItemKatalogRumah, harga: num
     harga_rumah: harga,
     biaya_renovasi: x.estimasi_renovasi_min,
     tenor_bulan: jenis === "cash_bertahap" ? (lama.tenor_bulan ?? 36) : null,
-  };
+  });
 }
 
 /** Isian rencana rumah dari rumah yang ditemukan agen. Biaya awal dan caranya sudah dihitung backend. */
 export function kprDariRumahTerdekat(lama: RencanaKpr, x: RumahTerdekat): RencanaKpr {
-  return { ...kprDariKatalog(lama, x, x.harga_acuan), jenis: x.skema, biaya_awal: x.biaya_awal };
+  return tenorSah({ ...kprDariKatalog(lama, x, x.harga_acuan), jenis: x.skema, biaya_awal: x.biaya_awal });
 }

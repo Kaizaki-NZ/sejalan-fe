@@ -4,7 +4,7 @@ import { Building2, Check, CircleHelp, Sparkles, TriangleAlert, Users } from "lu
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
-import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, isianLengkap, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
+import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, benturanUnik, isianLengkap, keteranganBunga, pihakDenganPeran, setujuBerdua, skenarioTarget, sudahSetuju } from "@/data/turunan";
 import { AgenGagal } from "@/komponen/kerangka/AgenGagal";
 import { AgenBekerja } from "@/komponen/kerangka/AgenBerjalan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
@@ -228,8 +228,9 @@ function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaK
   // skala grafik diberi ruang supaya batang terpanjang tidak menempel di tepi
   const lebar = (bp: number) => `${Math.min(100, (bp * 85) / terbesar)}%`;
   const dipilih = komparasi.perbandingan.find((k) => k.uang_muka_bp === kpr.uang_muka_bp);
+  const { judul, bunga, bisaNaik } = keteranganBunga(kpr);
   return (
-    <Kartu judul="Cicilan setelah promo" className="lg:w-[65%] lg:shrink-0">
+    <Kartu judul={judul} className="lg:w-[65%] lg:shrink-0">
       <ul className="flex flex-col gap-4">
         {komparasi.perbandingan.map((k, i) => (
           <li key={k.uang_muka_bp} className="flex flex-col gap-2 md:flex-row md:items-center md:gap-5">
@@ -253,9 +254,9 @@ function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaK
       </ul>
       <p className="t-kecil flex items-center gap-2 text-teks-redup">
         <span aria-hidden className="h-4 w-[3px] shrink-0 rounded-full bg-teks" />
-        Batas {persenDariBp(batas)} gaji. Asumsi bunga {persenDariBp(kpr.bunga_promo_bp)} selama {kpr.lama_promo_tahun} tahun, lalu {persenDariBp(kpr.bunga_lanjut_bp)}.
+        Batas {persenDariBp(batas)} gaji. {bunga}
       </p>
-      {dipilih?.uji_kejut_bunga.length ? (
+      {bisaNaik && dipilih?.uji_kejut_bunga.length ? (
         <div className="flex flex-col gap-2 rounded-kontrol bg-permukaan-2 p-4">
           <h3 className="font-semibold">Kalau bunga naik lagi, uang muka {persenDariBp(dipilih.uang_muka_bp)}</h3>
           {dipilih.uji_kejut_bunga.map((u) => (

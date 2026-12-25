@@ -1,5 +1,5 @@
-import { rupiahSingkat } from "@/lib/format";
-import type { Benturan, Biaya, Calon, HasilKopilot, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
+import { persenDariBp, rupiahSingkat } from "@/lib/format";
+import type { Benturan, Biaya, Calon, HasilKopilot, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RencanaKpr, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -269,6 +269,16 @@ export const NAMA_ALAT: Record<string, string> = {
   susun_balasan_negosiasi: "Menyusun balasan negosiasi vendor",
   kunci_rencana: "Mengunci rencana",
 };
+
+/** Bunga yang dipakai backend untuk menghitung cicilan. KPR subsidi mengabaikan isian bunga, karena bunganya tetap. */
+export const keteranganBunga = (kpr: RencanaKpr) =>
+  kpr.jenis === "subsidi"
+    ? { judul: "Cicilan per bulan", bunga: "Bunga tetap 5% sampai lunas.", bisaNaik: false }
+    : {
+        judul: "Cicilan setelah promo",
+        bunga: `Asumsi bunga ${persenDariBp(kpr.bunga_promo_bp)} selama ${kpr.lama_promo_tahun} tahun, lalu ${persenDariBp(kpr.bunga_lanjut_bp)}.`,
+        bisaNaik: true,
+      };
 
 const adaIsi = (x: unknown) => Array.isArray(x) && x.length > 0;
 

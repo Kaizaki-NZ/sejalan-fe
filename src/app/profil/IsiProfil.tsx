@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { barisMasukan, isianDari, periksaIsian, ubahan } from "@/data/isian-profil";
-import { KPR_KOSONG, WILAYAH, kprDariKatalog } from "@/data/katalog";
+import { WILAYAH, gantiCaraBeli, kprDariKatalog, tenorMaks } from "@/data/katalog";
 import { useDataRencana, type Perubahan } from "@/data/rencana";
 import type { JenisHunian, KondisiRumah, ProfilDana } from "@/data/tipe";
 import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN, isianLengkap, sudahSampai } from "@/data/turunan";
@@ -212,15 +212,7 @@ function Formulir() {
                   pilihan={SKEMA_HUNIAN}
                   disabled={mati}
                   nilai={kpr.jenis}
-                  onUbah={(jenis) =>
-                    setKpr((s) => ({
-                      ...s,
-                      jenis,
-                      tenor_bulan: jenis === "cash_bertahap" ? (s.tenor_bulan ?? 36) : null,
-                      // isian tenor KPR tidak tampil di cara beli lain, jadi jangan tinggalkan nilai yang ditolak server
-                      tenor_tahun: s.tenor_tahun || KPR_KOSONG.tenor_tahun,
-                    }))
-                  }
+                  onUbah={(jenis) => setKpr((s) => gantiCaraBeli(s, jenis))}
                 />
                 <IsianPilihan
                   label="Kondisi rumah"
@@ -267,7 +259,7 @@ function Formulir() {
                       onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n }))}
                     />
                   ) : kpr.jenis !== "cash_keras" ? (
-                    <IsianAngka kolom="tenor_tahun" label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
+                    <IsianAngka kolom="tenor_tahun" label="Tenor KPR" satuan="tahun" maks={tenorMaks(kpr.jenis)} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
                   ) : null}
                 </div>
               </details>

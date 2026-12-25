@@ -1,5 +1,5 @@
 import { rupiahPenuh } from "@/lib/format";
-import { KPR_KOSONG } from "./katalog";
+import { KPR_KOSONG, tenorMaks } from "./katalog";
 import type { Masukan } from "./klien";
 import type { AksiDisarankan, PengaturanPesta, ProfilDana, Rencana, RencanaKpr } from "./tipe";
 import { LABEL_KONDISI_RUMAH, LABEL_SKEMA_HUNIAN } from "./turunan";
@@ -145,7 +145,7 @@ export function periksaIsian({ pesta, profil, kpr, masukan }: IsianServer & { ma
     [pesta.target_tamu === 0, "target_tamu", "Isi jumlah tamu."],
     [kpr.harga_rumah === 0, "harga_rumah", "Isi harga rumah, atau pilih rumah dari katalog."],
     [(kpr.tipe_rumah ?? "").trim().length < 2, "tipe_rumah", "Isi tipe atau ukuran rumah."],
-    [tahunan && (kpr.tenor_tahun < 1 || kpr.tenor_tahun > 30), "tenor_tahun", "Isi tenor KPR antara 1 dan 30 tahun."],
+    [tahunan && (kpr.tenor_tahun < 1 || kpr.tenor_tahun > tenorMaks(kpr.jenis)), "tenor_tahun", `Isi tenor KPR antara 1 dan ${tenorMaks(kpr.jenis)} tahun.`],
     [kpr.jenis === "cash_bertahap" && !kpr.tenor_bulan, "tenor_bulan", "Isi lama cicilan developer, minimal 1 bulan."],
   ];
   const salahMasukan = (masukan ?? []).flatMap((m) => [

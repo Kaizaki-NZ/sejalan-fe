@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDataRencana } from "@/data/rencana";
 import type { RingkasanKeluarga } from "@/data/tipe";
-import { pihakDenganPeran, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
+import { keteranganBunga, pihakDenganPeran, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
@@ -140,6 +140,7 @@ function Memilih() {
   const bisaSkip = useBisaSkip("rencana_akhir", s?.id ?? null);
   if (!s) return null;
   const usulan = skenarioUsulan(r);
+  const bunga = r.rencana_kpr ? keteranganBunga(r.rencana_kpr) : null;
   const danaKurang = !s.detail_hitung.sanggup_dibayar;
   const lain = pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a");
   const pilihanLain = r.persetujuan.findLast((x) => x.versi === r.versi && x.objek === "rencana_akhir" && x.keputusan === "setuju" && x.pihak_id === lain.id)?.objek_id;
@@ -203,8 +204,8 @@ function Memilih() {
               </p>
             ) : null}
             <Garis />
-            <BarisNilai label="Cicilan masa promo" nilai={rupiahSingkat(s.cicilan_awal)} />
-            <BarisNilai label="Setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
+            {bunga?.bisaNaik === false ? null : <BarisNilai label="Cicilan masa promo" nilai={rupiahSingkat(s.cicilan_awal)} />}
+            <BarisNilai label={bunga?.judul ?? "Cicilan setelah promo"} nilai={rupiahSingkat(s.cicilan_lanjut)} />
             {s.rasio_bp === null ? null : <BarisNilai label="Bagian dari gaji" nilai={persenDariBp(s.rasio_bp)} />}
             <div className="flex flex-col gap-2.5 pt-2">
               {setujuBerdua(r, "rencana_akhir", s.id) ? (
@@ -237,6 +238,7 @@ function Terkunci() {
   const router = useRouter();
   const r = data.rencana;
   const s = skenarioSepakat(r) ?? skenarioUsulan(r) ?? skenarioTarget(r);
+  const bunga = r.rencana_kpr ? keteranganBunga(r.rencana_kpr) : null;
 
   async function versiBaru() {
     if (await bukaVersiBaru()) router.push("/profil");
@@ -266,7 +268,7 @@ function Terkunci() {
                 <BarisNilai label="Pilihan" nilai={s.label} />
                 <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
                 {s.bulan_menunggu === null ? null : <BarisNilai label="Dana awal rumah siap" nilai={`${s.bulan_menunggu} bulan`} />}
-                <BarisNilai label="Cicilan setelah promo" nilai={rupiahSingkat(s.cicilan_lanjut)} />
+                <BarisNilai label={bunga?.judul ?? "Cicilan setelah promo"} nilai={rupiahSingkat(s.cicilan_lanjut)} />
               </>
             ) : null}
             {r.rencana_kpr ? <BarisNilai label="Uang muka rumah" nilai={persenDariBp(r.rencana_kpr.uang_muka_bp)} /> : null}

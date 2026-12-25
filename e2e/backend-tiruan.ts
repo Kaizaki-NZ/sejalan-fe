@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { buatKlienContoh } from "@/data/klien-contoh";
 import { KPR_KOSONG } from "@/data/katalog";
 import rekaman from "@/data/rekaman.json";
-import type { Penawaran, PesanVendor, Rencana, Skenario, StatusRencana } from "@/data/tipe";
+import type { Penawaran, PesanVendor, Rencana, RencanaKpr, Skenario, StatusRencana } from "@/data/tipe";
 
 /**
  * Pengganti `sejalan-be` dan login Supabase untuk pengujian E2E. Disimpan di memori, tanpa AI dan tanpa basis data.
@@ -87,7 +87,7 @@ async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Prom
     s.rencana.status = isi.status as StatusRencana;
     s.rencana.skenario = skenario(s.rencana, awal.skenarioAkhir);
     s.rencana.profil_dana = awal.rencana.profil_dana;
-    s.rencana.rencana_kpr = awal.rencana.rencana_kpr;
+    s.rencana.rencana_kpr = { ...KPR_KOSONG, ...awal.rencana.rencana_kpr, ...(isi.kpr as Partial<RencanaKpr> | undefined) };
     return { data: {} };
   }
   if (wilayah === "kesehatan") return { data: { email_resend: { aktif: false } } };
@@ -155,6 +155,7 @@ async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Prom
       naikVersi(r);
       return { data: {} };
     case "PUT kpr":
+      if (isi.jenis === "biasa" && Number(isi.tenor_tahun) > 30) return tolak(400, "DATA_TIDAK_VALID", "Tenor KPR biasa paling lama 30 tahun.");
       r.rencana_kpr = { ...KPR_KOSONG, ...isi };
       naikVersi(r);
       return { data: {} };

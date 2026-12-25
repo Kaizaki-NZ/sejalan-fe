@@ -54,6 +54,52 @@ test("isian diperiksa, disimpan, lalu skenario tampil", async ({ page }) => {
   await expect(page.getByRole("heading", { name: /^Batas pesta Rp/ })).toBeVisible();
 });
 
+test("tenor 40 tahun hanya untuk KPR subsidi, dan turun saat pindah ke KPR biasa", async ({ page }) => {
+  await page.goto("/profil");
+  const cara = page.getByLabel("Cara beli");
+  const tenor = page.getByLabel("Tenor KPR");
+  await page.getByText("Atur lebih rinci").click();
+  await tenor.fill("40");
+  await expect(tenor).toHaveValue("30");
+
+  await cara.selectOption("subsidi");
+  await tenor.fill("40");
+  await expect(tenor).toHaveValue("40");
+  await tombol(page, "Susun skenario").click();
+  await expect(page).toHaveURL(/\/skenario$/);
+  // bunga subsidi tetap, jadi tidak ada masa promo atau kenaikan bunga
+  await expect(page.getByRole("heading", { name: "Cicilan per bulan" })).toBeVisible();
+  await expect(page.getByText("Bunga tetap 5% sampai lunas.")).toBeVisible();
+  await expect(page.getByText("Kalau bunga naik lagi")).toHaveCount(0);
+
+  await page.goto("/profil");
+  await page.getByText("Atur lebih rinci").click();
+  await expect(tenor).toHaveValue("40");
+  await cara.selectOption("biasa");
+  await expect(tenor).toHaveValue("30");
+  await tombol(page, "Susun skenario").click();
+  await expect(page).toHaveURL(/\/skenario$/);
+  await expect(page.getByRole("heading", { name: "Cicilan setelah promo" })).toBeVisible();
+  await expect(page.getByText("Kalau bunga naik lagi")).toBeVisible();
+});
+
+test("halaman Setujui tidak menyebut promo untuk KPR subsidi", async ({ page, browser, request }) => {
+  const { tutup } = await duaPerangkat(browser, page);
+  await tutup();
+  const id = await idRencana(page);
+  for (const [status, judul] of [["MENUNGGU_KUNCI", "Pilih, lalu setujui berdua"], ["TERKUNCI", "Rencana terkunci"]]) {
+    for (const subsidi of [true, false]) {
+      const jawaban = await request.post(`${BACKEND}/api/uji/${id}`, { data: { status, kpr: { jenis: subsidi ? "subsidi" : "biasa" } } });
+      expect(jawaban.ok()).toBe(true);
+      await page.goto("/persetujuan");
+      await expect(page.getByRole("heading", { name: judul })).toBeVisible();
+      await expect(page.getByText("Cicilan per bulan", { exact: true })).toHaveCount(subsidi ? 1 : 0);
+      await expect(page.getByText("Cicilan setelah promo", { exact: true })).toHaveCount(subsidi ? 0 : 1);
+      await expect(page.getByText("Cicilan masa promo", { exact: true })).toHaveCount(!subsidi && status === "MENUNGGU_KUNCI" ? 1 : 0);
+    }
+  }
+});
+
 test("isi skenario tampil walau daftar rumah lambat", async ({ page }) => {
   let lepas = () => {};
   const ditahan = new Promise<void>((lanjut) => (lepas = lanjut));
