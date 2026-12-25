@@ -454,7 +454,7 @@ export function Pemandangan({ tema }: { tema: Tema }) {
         <div className="absolute right-[max(0px,calc(50%-720px))] bottom-0 h-0 w-[720px] origin-bottom-right scale-[0.6] md:scale-[0.72] lg:scale-90 xl:scale-100">
           <Tanah bukit={bukit} />
           {benda.map((b, i) => (
-            <BendaKertas key={i} benda={b} urutan={i} />
+            <BendaKertas key={i} benda={b} semua={benda} urutan={i} />
           ))}
           {depan ? <Tanah bukit={[depan]} depan /> : null}
         </div>
@@ -466,14 +466,24 @@ export function Pemandangan({ tema }: { tema: Tema }) {
   );
 }
 
-function BendaKertas({ benda: b, urutan }: { benda: Benda; urutan: number }) {
+/**
+ * Lebar gambar di layar, mengikuti `scale-*` panggung di atas. Benda yang dipakai beberapa kali
+ * memakai ukuran terbesarnya, supaya gambarnya cukup diunduh sekali.
+ */
+function ukuranGambar(nama: Benda["nama"], semua: Benda[]) {
+  const lebar = Math.max(...semua.filter((x) => x.nama === nama).map((x) => x.lebar));
+  const px = (skala: number) => `${Math.ceil(lebar * skala)}px`;
+  return `(max-width: 767px) ${px(0.6)}, (max-width: 1023px) ${px(0.72)}, (max-width: 1279px) ${px(0.9)}, ${px(1)}`;
+}
+
+function BendaKertas({ benda: b, semua, urutan }: { benda: Benda; semua: Benda[]; urutan: number }) {
   const [w, h] = UKURAN[b.nama];
   return (
     <div className="absolute" style={{ left: b.kiri, bottom: b.dasar, width: b.lebar, height: (b.lebar * h) / w, transform: b.miring ? `rotate(${b.miring}deg)` : undefined }}>
       <div className="benda-tumbuh absolute inset-0" style={{ "--tunda": `${180 + urutan * 80}ms` } as CSSProperties}>
         {b.melayang ? null : <span className="bayangan-kaki absolute -bottom-[4px] left-1/2 h-[10px] w-[96%] -translate-x-1/2" />}
         <div className={`absolute inset-0 ${b.gerak ? `gerak-${b.gerak}` : ""}`} style={{ "--fase": `${900 + urutan * 140}ms` } as CSSProperties}>
-          <Ilustrasi nama={`elemen/${b.nama}`} alt="" sizes={`${b.lebar}px`} className={`object-contain object-bottom ${b.balik ? "-scale-x-100" : ""}`} />
+          <Ilustrasi nama={`elemen/${b.nama}`} alt="" sizes={ukuranGambar(b.nama, semua)} className={`object-contain object-bottom ${b.balik ? "-scale-x-100" : ""}`} />
         </div>
       </div>
     </div>

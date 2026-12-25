@@ -73,7 +73,7 @@ export function buatKlienContoh(jeda = 900): Klien {
   };
 
   return {
-    bukaRencana: async () => r.id,
+    bukaRencana: async () => ({ id: r.id, pihakId: null }),
     daftarRencana: async () => [{ id: r.id, status: r.status, versi: r.versi, kota_kab: r.kota_kab, target_tamu: r.target_tamu, mode_demo: true }],
     buatRencanaBaru: tetap,
     undanganPasangan: tetap,

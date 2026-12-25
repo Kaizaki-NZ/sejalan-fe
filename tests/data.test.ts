@@ -23,7 +23,7 @@ describe("klien backend", () => {
       riwayat: async () => [{ ...rekaman.riwayat[0], sub_tugas: "Menunggu Dina dan Raka, bukan Dinasti" }] as Awaited<ReturnType<typeof asli.riwayat>>,
       kunci: async () => Promise.reject(new GalatApi("BELUM_DISETUJUI", "Raka belum setuju.", 409)),
     });
-    const id = await k.bukaRencana();
+    const { id } = await k.bukaRencana();
     await k.jalankanAgen(id);
     const r = await k.rencana(id, null);
     expect(r.pihak.filter((p) => p.peran !== "keluarga").map((p) => p.nama)).toEqual(["Perempuan", "Laki-Laki"]);
@@ -69,7 +69,7 @@ describe("klien backend", () => {
       jalur.push(`${init?.method} ${url}`);
       return jawab({ ok: true, data: { daftar: [{ id: "ada" }] } });
     });
-    expect(await k.bukaRencana()).toBe("ada");
+    expect(await k.bukaRencana()).toEqual({ id: "ada", pihakId: null });
     expect(jalur).toEqual(["GET /api-sejalan/rencana"]);
   });
 });

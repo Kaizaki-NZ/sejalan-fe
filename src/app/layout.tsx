@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
+import { SKRIP_RENCANA } from "@/data/pembuka";
 import { PenyediaRencana } from "@/data/rencana";
 import { Intro } from "@/komponen/beranda/Intro";
 import { Navbar } from "@/komponen/kerangka/Navbar";
@@ -30,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="id" data-theme="light" className={jakarta.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: SKRIP_AWAL }} />
+        <script dangerouslySetInnerHTML={{ __html: SKRIP_AWAL + SKRIP_RENCANA }} />
       </head>
       <body className="min-h-dvh antialiased">
         <PantauKecepatan />

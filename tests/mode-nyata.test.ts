@@ -83,4 +83,16 @@ describe("mode nyata, thread vendor, dan SSE streaming", () => {
     expect(ruang.nama_pasangan).toBe("Nadia & Raihan");
     expect(headersDipakai).toEqual([null]);
   });
+
+  it("T7-3: kode portal dikirim lewat header, bukan alamat, dan huruf aneh tidak dikira gangguan internet", async () => {
+    const minta = vi.fn<typeof fetch>(async () => jawab({ ok: true, data: {} }));
+    const k = buatKlienLangsung(sesi(), async (alamat, init) => {
+      new Headers(init?.headers);
+      return minta(alamat, init);
+    });
+    await k.ambilRuangPortalVendor("SJ-1234-5678-90AB");
+    await k.ambilRuangPortalVendor("SJ–1234“ABCD");
+    expect(minta.mock.calls.map(([alamat]) => alamat)).toEqual(["/api-sejalan/portal-vendor/ruang", "/api-sejalan/portal-vendor/ruang"]);
+    expect(new Headers(minta.mock.calls[0][1]?.headers).get("X-Kode-Portal")).toBe("SJ-1234-5678-90AB");
+  });
 });

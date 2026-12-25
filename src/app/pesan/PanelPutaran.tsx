@@ -106,7 +106,7 @@ export function KartuPortal({ pernahDibuat }: { pernahDibuat: boolean }) {
         <>
           <p className="t-kecil rounded-kontrol bg-merek-pucat p-3.5">
             {pernahDibuat
-              ? "Kode sudah pernah dibuat, tetapi demi keamanan tidak bisa ditampilkan lagi. Tautan yang sudah dikirim ke vendor tetap berlaku selama kalian tidak membuat kode baru."
+              ? "Kode sudah pernah dibuat, tetapi demi keamanan tidak bisa ditampilkan lagi. Tautan yang sudah dikirim ke vendor berlaku 30 hari sejak dibuat, atau sampai kalian membuat kode baru."
               : "Kalau kalian pernah membuat kode untuk rencana ini, kode lama tidak berlaku lagi."}
           </p>
           {pernahDibuat && !yakin ? (

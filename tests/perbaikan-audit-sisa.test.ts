@@ -59,11 +59,11 @@ describe("T11-3: penerima laporan", () => {
 
 describe("T6-1: daftar rencana tidak diminta dua kali", () => {
   it("memakai daftar yang sudah diambil", async () => {
-    const minta = vi.fn(async () => new Response(JSON.stringify({ ok: true, data: { id: "baru" } })));
+    const minta = vi.fn(async () => new Response(JSON.stringify({ ok: true, data: { id: "baru", pihak: [{ id: "a", peran: "calon_a" }, { id: "b", peran: "calon_b" }] } })));
     const klien = buatKlienLangsung(sesi(), minta);
-    expect(await klien.bukaRencana([{ id: "lama" }])).toBe("lama");
+    expect(await klien.bukaRencana([{ id: "lama" }])).toEqual({ id: "lama", pihakId: null });
     expect(minta).not.toHaveBeenCalled();
-    expect(await klien.bukaRencana([])).toBe("baru");
+    expect(await klien.bukaRencana([])).toEqual({ id: "baru", pihakId: "b" });
     expect(minta).toHaveBeenCalledOnce();
   });
 });

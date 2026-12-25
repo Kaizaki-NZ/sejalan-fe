@@ -186,7 +186,7 @@ function BendaPos({ pos, tengah, geser = false, aktif, urutan }: { pos: Pos; ten
       <div className="benda-tumbuh absolute inset-0" style={{ "--tunda": `${120 + urutan * 90}ms` } as CSSProperties}>
         <span className="bayangan-kaki absolute -bottom-[4px] left-[2%] h-[10px] w-[96%]" />
         <div className={`absolute inset-0 origin-bottom transition-transform duration-500 ${aktif ? "" : "scale-[0.86]"}`}>
-          <Ilustrasi nama={`elemen/${pos.benda}`} alt="" sizes={`${pos.lebar}px`} className="object-contain object-bottom" />
+          <Ilustrasi nama={`elemen/${pos.benda}`} alt="" sizes={`(max-width: 767px) ${pos.lebar / 2}px, ${pos.lebar}px`} className="object-contain object-bottom" />
         </div>
       </div>
     </div>
