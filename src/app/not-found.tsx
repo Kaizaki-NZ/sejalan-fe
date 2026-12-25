@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { TautanTombol } from "@/komponen/ui/Tombol";
+
+export const metadata: Metadata = { title: "Halaman tidak ditemukan" };
 
 export default function TidakDitemukan() {
   return (

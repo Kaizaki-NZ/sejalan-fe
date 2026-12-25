@@ -100,7 +100,7 @@ describe("T1-04 dan T1-08: isian profil", () => {
   it("isian lengkap lolos, isian kosong ditolak sebelum ada yang disimpan", () => {
     expect(periksaIsian({ pesta, profil, kpr })).toEqual([]);
     const kosong = { tabungan: 0, dana_darurat: 0, setoran_bulanan: 0, gaji_gabungan: 0, cicilan_lain: 0 };
-    expect(periksaIsian({ pesta, profil: kosong, kpr: KPR_KOSONG })).toEqual(["Isi tabungan atau setoran per bulan.", "Isi gaji gabungan.", "Isi harga rumah, atau pilih rumah dari katalog."]);
+    expect(periksaIsian({ pesta, profil: kosong, kpr: KPR_KOSONG }).map((x) => x.pesan)).toEqual(["Isi tabungan atau setoran per bulan.", "Isi gaji gabungan.", "Isi harga rumah, atau pilih rumah dari katalog."]);
   });
 
   it("menangkap nilai yang pasti ditolak backend", () => {

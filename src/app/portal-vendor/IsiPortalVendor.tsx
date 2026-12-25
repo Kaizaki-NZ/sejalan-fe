@@ -1,7 +1,6 @@
 "use client";
 
 import { Check, Lock, RefreshCw, Send, ShieldAlert, Sparkles, Store } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { GalatApi } from "@/data/klien";
 import { ambilKlien } from "@/data/rencana";
@@ -12,6 +11,7 @@ import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { useKodeTautan } from "@/lib/kode-tautan";
 
 const KATEGORI: { nilai: Kategori; label: string }[] = [
   { nilai: "katering", label: "Katering" },
@@ -63,8 +63,8 @@ const PRESET_BALASAN = [
 const ruangTertutup = (e: unknown) => e instanceof GalatApi && [400, 401, 403, 404, 410].includes(e.status);
 
 export function IsiPortalVendor() {
-  const params = useSearchParams();
-  const [kodeInput, setKodeInput] = useState(params.get("kode") ?? "");
+  const kodeTautan = useKodeTautan("portal");
+  const [kodeInput, setKodeInput] = useState(kodeTautan);
   // hanya terisi setelah kodenya terbukti benar
   const [kodeAktif, setKodeAktif] = useState("");
   const [ruang, setRuang] = useState<RuangPortalVendor | null>(null);
@@ -105,8 +105,8 @@ export function IsiPortalVendor() {
   }, []);
 
   useEffect(() => {
-    const awal = params.get("kode")?.trim().toUpperCase();
-    if (!awal || awal.length < 8) return;
+    const awal = kodeTautan.trim().toUpperCase();
+    if (awal.length < 8) return;
     let aktif = true;
     void ambilKlien()
       .then((k) => k.ambilRuangPortalVendor(awal))
@@ -123,7 +123,7 @@ export function IsiPortalVendor() {
     return () => {
       aktif = false;
     };
-  }, [params]);
+  }, [kodeTautan]);
 
   // pesan baru dari pasangan muncul sendiri selama ruangnya terbuka
   useEffect(() => {
@@ -223,7 +223,8 @@ export function IsiPortalVendor() {
                   Belum ada pesan dari pasangan. Pesannya muncul di sini setelah keduanya setuju dan mengirimnya.
                 </p>
               ) : (
-                <ol className="flex max-h-[520px] flex-col gap-3 overflow-y-auto pr-1">
+                <div role="region" aria-label="Percakapan dengan pasangan" tabIndex={0} className="max-h-[520px] overflow-y-auto pr-1">
+                <ol className="flex flex-col gap-3">
                   {ruang.pesan.map((p) => {
                     const dariVendor = p.arah === "masuk";
                     return (
@@ -244,6 +245,7 @@ export function IsiPortalVendor() {
                     );
                   })}
                 </ol>
+                </div>
               )}
             </Kartu>
 

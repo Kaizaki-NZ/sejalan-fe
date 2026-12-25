@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { AdeganAmplop } from "@/komponen/beranda/AdeganAmplop";
 import { AdeganBukti } from "@/komponen/beranda/AdeganBukti";
 import { AdeganFitur } from "@/komponen/beranda/AdeganFitur";
@@ -10,6 +11,8 @@ import { Transisi } from "@/komponen/kerangka/Transisi";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { TautanTombol } from "@/komponen/ui/Tombol";
 import { NAMA_PRODUK } from "@/konfigurasi";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const LANGKAH = ["Batas pesta", "Pesan ke vendor", "Rencana akhir"];
 

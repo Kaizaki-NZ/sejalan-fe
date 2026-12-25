@@ -49,17 +49,20 @@ export function Ilustrasi({
   alt,
   sizes = "100vw",
   preload = false,
+  segera = false,
   className = "object-cover object-bottom",
 }: {
   nama: string;
   alt: string;
   sizes?: string;
   preload?: boolean;
+  /** Gambar di layar pertama: diunduh tanpa menunggu tata letak, tetapi tidak didahulukan seperti `preload`. */
+  segera?: boolean;
   className?: string;
 }) {
   return (
     <>
-      <Image src={`/gambar/${nama}-terang.webp`} alt={alt} fill sizes={sizes} preload={preload} className={`hanya-terang ${className}`} />
+      <Image src={`/gambar/${nama}-terang.webp`} alt={alt} fill sizes={sizes} preload={preload} loading={segera && !preload ? "eager" : undefined} fetchPriority={segera && !preload ? "low" : undefined} className={`hanya-terang ${className}`} />
       <Image src={`/gambar/${nama}-malam.webp`} alt={alt} fill sizes={sizes} className={`hanya-gelap ${className}`} />
     </>
   );

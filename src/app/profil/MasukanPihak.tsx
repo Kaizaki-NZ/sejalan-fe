@@ -7,10 +7,12 @@ import type { Calon, Peran } from "@/data/tipe";
 import { pihakDenganPeran } from "@/data/turunan";
 import { IsianAngka, IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
-import { Tab } from "@/komponen/ui/Tab";
+import { Tab, panelTab } from "@/komponen/ui/Tab";
 import { Tombol } from "@/komponen/ui/Tombol";
 
 export type DrafMasukan = { pihakId: string; wajib: string; bisaDitawar: string; batas: number | null };
+
+export const PANEL_MASUKAN = "masukan-pihak";
 
 const PERAN: Peran[] = ["calon_a", "calon_b", "keluarga"];
 
@@ -38,12 +40,13 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: Record<string, Draf
         pilihan={PERAN.map((x) => ({ nilai: x, label: pihakDenganPeran(data.rencana, x).nama, catatan: x === peran ? "(kamu)" : undefined }))}
         nilai={aktif}
         onUbah={setDibuka}
+        panel={PANEL_MASUKAN}
       />
 
       {milikSendiri ? (
-        <div key={aktif} className="muncul flex flex-col gap-4 md:gap-5">
-          <IsianTeks label="Wajib ada, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.wajib} onUbah={(n) => onUbah({ ...isi, wajib: n })} />
-          <IsianTeks label="Bisa ditawar, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.bisaDitawar} onUbah={(n) => onUbah({ ...isi, bisaDitawar: n })} />
+        <div key={aktif} {...panelTab(PANEL_MASUKAN, aktif)} tabIndex={-1} className="muncul flex flex-col gap-4 md:gap-5">
+          <IsianTeks kolom={`wajib-${p.id}`} label="Wajib ada, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.wajib} onUbah={(n) => onUbah({ ...isi, wajib: n })} />
+          <IsianTeks kolom={`bisa_ditawar-${p.id}`} label="Bisa ditawar, satu per baris" baris={2} maks={1000} disabled={mati} nilai={isi.bisaDitawar} onUbah={(n) => onUbah({ ...isi, bisaDitawar: n })} />
           <div className="flex flex-col gap-3 rounded-kontrol bg-merek-pucat p-3.5">
             <IsianAngka label="Batas dana pribadi" satuan="rupiah" maks={100_000_000_000} disabled={mati} nilai={isi.batas ?? 0} onUbah={(n) => onUbah({ ...isi, batas: n || null })} />
             <p className="t-kecil flex items-center gap-2">
@@ -53,7 +56,7 @@ export function MasukanPihak({ draf, onUbah, mati }: { draf: Record<string, Draf
           </div>
         </div>
       ) : (
-        <div key={aktif} className="muncul flex flex-col gap-4 md:gap-5">
+        <div key={aktif} {...panelTab(PANEL_MASUKAN, aktif)} tabIndex={-1} className="muncul flex flex-col gap-4 md:gap-5">
           <dl className="flex flex-col gap-4">
             {[
               ["Wajib ada", m.wajib],

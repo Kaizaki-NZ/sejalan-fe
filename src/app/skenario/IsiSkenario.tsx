@@ -1,7 +1,6 @@
 "use client";
 
 import { Building2, Check, CircleHelp, Sparkles, TriangleAlert, Users } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useAgenOtomatis, useDataRencana } from "@/data/rencana";
 import type { CekSubsidi, Komparasi, KomparasiSkemaRumah, RencanaKpr } from "@/data/tipe";
@@ -15,11 +14,11 @@ import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { PilSetuju } from "@/komponen/kerangka/PilStatus";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { CATATAN_SKIP, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
-import { Muncul } from "@/komponen/ui/Muncul";
+import { BatangTumbuh, Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
-import { RumahTerjangkau } from "./RumahTerjangkau";
+import { RumahDicari, RumahTerjangkau } from "./RumahTerjangkau";
 
 const JUDUL = "Pilih besar pesta";
 
@@ -69,7 +68,7 @@ function BelumLengkap() {
 function Isi() {
   const { data, peran, dewanAgen, aksiDisarankan } = useDataRencana();
   const router = useRouter();
-  const { rencana: r, komparasi, komparasiSkema, rumahTerdekat, subsidi } = data;
+  const { rencana: r, komparasi, komparasiSkema, rumahTerdekat, rumahMenyusul, subsidi } = data;
   const target = skenarioTarget(r);
   const benturan = benturanUnik(target ? [target] : []);
   const setuju = setujuBerdua(r, "batas_pesta");
@@ -129,7 +128,7 @@ function Isi() {
         })}
       </ul>
 
-      {rumahTerdekat ? <RumahTerjangkau key={r.versi} hasil={rumahTerdekat} tamuTarget={target?.jumlah_tamu ?? r.target_tamu} /> : null}
+      {rumahTerdekat ? <RumahTerjangkau key={r.versi} hasil={rumahTerdekat} tamuTarget={target?.jumlah_tamu ?? r.target_tamu} /> : rumahMenyusul ? <RumahDicari /> : null}
 
       {dewanAgen || aksiDisarankan.length ? (
         <section className="flex flex-col gap-4">
@@ -209,8 +208,8 @@ function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; akt
               <Garis />
               <div className="t-kecil flex flex-col gap-1.5">
                 <BarisNilai label="Dana awal" nilai={rupiahSingkat(item.dana_awal_total)} />
-                <BarisNilai label="Siap dana awal" nilai={item.bulan_menunggu === null ? "Dana kurang" : `${item.bulan_menunggu} bln`} nada={item.lewat_batas_tunggu || item.bulan_menunggu === null ? "buruk" : "biasa"} />
-                <BarisNilai label="Cicilan / bln" nilai={item.cicilan_lanjut > 0 ? rupiahSingkat(item.cicilan_lanjut) : "Rp0 (lunas)"} nada={item.lewat_batas_rasio ? "buruk" : "biasa"} />
+                <BarisNilai label="Siap dana awal" nilai={item.bulan_menunggu === null ? "Dana kurang" : `${item.bulan_menunggu} bulan`} nada={item.lewat_batas_tunggu || item.bulan_menunggu === null ? "buruk" : "biasa"} />
+                <BarisNilai label="Cicilan per bulan" nilai={item.cicilan_lanjut > 0 ? rupiahSingkat(item.cicilan_lanjut) : "Rp0 (lunas)"} nada={item.lewat_batas_rasio ? "buruk" : "biasa"} />
                 <BarisNilai label="Total bunga" nilai={item.total_bunga_estimasi > 0 ? rupiahSingkat(item.total_bunga_estimasi) : "Rp0 (bebas bunga)"} />
               </div>
               {item.kelebihan[0] ? <p className="t-mini mt-auto rounded-kontrol bg-permukaan px-2.5 py-2 text-aman">+ {item.kelebihan[0]}</p> : null}
@@ -224,7 +223,6 @@ function KartuKomparasiSkema({ skema, aktif }: { skema: KomparasiSkemaRumah; akt
 }
 
 function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaKpr }) {
-  const diam = useReducedMotion();
   const batas = komparasi.batas_rasio_bp;
   const terbesar = Math.max(batas, ...komparasi.perbandingan.map((k) => k.rasio_setelah_promo_bp ?? 0));
   // skala grafik diberi ruang supaya batang terpanjang tidak menempel di tepi
@@ -240,17 +238,14 @@ function GrafikCicilan({ komparasi, kpr }: { komparasi: Komparasi; kpr: RencanaK
               <span className="t-kecil text-teks-redup">{k.bulan_menunggu === null ? "Dana tidak cukup" : `Siap ${k.bulan_menunggu} bulan`}</span>
             </div>
             <div className="relative h-11 rounded-xl bg-permukaan-2 md:flex-1">
-              <motion.div
-                initial={diam ? false : { clipPath: "inset(0 100% 0 0 round 12px)" }}
-                whileInView={{ clipPath: "inset(0 0% 0 0 round 12px)" }}
-                viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.15 + i * 0.12 }}
+              <BatangTumbuh
+                tunda={0.15 + i * 0.12}
+                lebar={lebar(k.rasio_setelah_promo_bp ?? 0)}
                 className={`flex h-full min-w-[168px] items-center gap-2.5 rounded-xl px-3.5 t-kecil font-semibold whitespace-nowrap ${k.lewat_batas_rasio ? "bg-buruk text-permukaan" : "bg-merek text-di-atas-merek"}`}
-                style={{ width: lebar(k.rasio_setelah_promo_bp ?? 0) }}
               >
                 <span>{rupiahSingkat(k.cicilan_setelah_promo)}</span>
                 {k.rasio_setelah_promo_bp === null ? null : <span>{persenDariBp(k.rasio_setelah_promo_bp)}</span>}
-              </motion.div>
+              </BatangTumbuh>
               <span aria-hidden className="absolute -top-1 h-[52px] w-[3px] rounded-full bg-teks" style={{ left: lebar(batas) }} />
             </div>
           </li>

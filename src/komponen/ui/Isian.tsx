@@ -1,19 +1,34 @@
 "use client";
 
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { bacaAngkaTempelan, posisiKursor } from "@/lib/baca-angka";
 import { rupiahPenuh } from "@/lib/format";
 
 const kelas =
-  "h-13 w-full rounded-kontrol border border-garis-kuat bg-permukaan px-3 md:px-4 text-base font-semibold text-teks outline-none focus-visible:border-merek disabled:opacity-70";
+  "h-13 w-full rounded-kontrol border border-garis-kuat bg-permukaan px-3 md:px-4 text-base font-semibold text-teks focus-visible:border-merek focus-visible:outline-offset-1 aria-invalid:border-buruk disabled:opacity-70";
 
-function Bingkai({ id, label, panjang, children }: { id: string; label: string; /** Isinya tidak muat di setengah layar ponsel. */ panjang?: boolean; children: ReactNode }) {
+/** Kesalahan yang ditemukan saat menyimpan, menurut `kolom`. Isian dengan `kolom` yang sama menampilkannya sendiri. */
+export const KesalahanKolom = createContext<Record<string, string>>({});
+export const idKolom = (kolom: string) => `isian-${kolom}`;
+
+function useKolom(kolom?: string) {
+  const acak = useId();
+  const salah = useContext(KesalahanKolom)[kolom ?? ""];
+  return { id: kolom ? idKolom(kolom) : acak, salah };
+}
+
+function Bingkai({ id, label, salah, panjang, children }: { id: string; label: string; salah?: string; /** Isinya tidak muat di setengah layar ponsel. */ panjang?: boolean; children: ReactNode }) {
   return (
     <div className={`flex min-w-0 flex-1 flex-col gap-2 ${panjang ? "max-md:col-span-full" : ""}`}>
       <label htmlFor={id} className="t-kecil text-teks-redup">
         {label}
       </label>
       {children}
+      {salah ? (
+        <p id={`${id}-galat`} className="t-mini text-buruk">
+          {salah}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -21,14 +36,14 @@ function Bingkai({ id, label, panjang, children }: { id: string; label: string; 
 /** Mulai angka ini, tulisan rupiah lebih lebar dari satu kolom `kisi-isian` di ponsel. */
 const SEPULUH_MILIAR = 10_000_000_000;
 
-type Angka = { label: string; nilai: number; onUbah: (n: number) => void; satuan: "rupiah" | "bulan" | "tahun" | "tamu" | "%"; maks: number; disabled?: boolean };
+type Angka = { kolom?: string; label: string; nilai: number; onUbah: (n: number) => void; satuan: "rupiah" | "bulan" | "tahun" | "tamu" | "%"; maks: number; disabled?: boolean };
 
 /**
  * Isian bilangan bulat. Saat mengetik, huruf dan tanda baca diabaikan, dan angka dibatasi `maks`.
  * Teks tempelan dibaca utuh dan menggantikan isinya, supaya "50.000.000,00" tidak menjadi Rp5 miliar.
  */
-export function IsianAngka({ label, nilai, onUbah, satuan, maks, disabled }: Angka) {
-  const id = useId();
+export function IsianAngka({ kolom, label, nilai, onUbah, satuan, maks, disabled }: Angka) {
+  const { id, salah } = useKolom(kolom);
   const rupiah = satuan === "rupiah";
   const [tempelanGagal, setTempelanGagal] = useState(false);
   const acuan = useRef<HTMLInputElement>(null);
@@ -62,7 +77,7 @@ export function IsianAngka({ label, nilai, onUbah, satuan, maks, disabled }: Ang
   }
 
   return (
-    <Bingkai id={id} label={label} panjang={rupiah && nilai >= SEPULUH_MILIAR}>
+    <Bingkai id={id} label={label} salah={tempelanGagal ? undefined : salah} panjang={rupiah && nilai >= SEPULUH_MILIAR}>
       <div className="relative">
         <input
           ref={acuan}
@@ -71,8 +86,8 @@ export function IsianAngka({ label, nilai, onUbah, satuan, maks, disabled }: Ang
           autoComplete="off"
           disabled={disabled}
           value={rupiah ? rupiahPenuh(nilai) : String(nilai)}
-          aria-invalid={tempelanGagal || undefined}
-          aria-describedby={tempelanGagal ? `${id}-galat` : undefined}
+          aria-invalid={tempelanGagal || salah !== undefined || undefined}
+          aria-describedby={tempelanGagal || salah ? `${id}-galat` : undefined}
           onChange={(e) => ubah(e.target)}
           onPaste={(e) => {
             e.preventDefault();
@@ -106,11 +121,11 @@ export function IsianPilihan<T extends string>({ label, nilai, pilihan, onUbah, 
   );
 }
 
-export function IsianTeks({ label, nilai, onUbah, baris, maks, contoh, disabled }: { label: string; nilai: string; onUbah: (n: string) => void; baris?: number; maks: number; contoh?: string; disabled?: boolean }) {
-  const id = useId();
-  const umum = { id, value: nilai, maxLength: maks, placeholder: contoh, disabled };
+export function IsianTeks({ kolom, label, nilai, onUbah, baris, maks, contoh, disabled }: { kolom?: string; label: string; nilai: string; onUbah: (n: string) => void; baris?: number; maks: number; contoh?: string; disabled?: boolean }) {
+  const { id, salah } = useKolom(kolom);
+  const umum = { id, value: nilai, maxLength: maks, placeholder: contoh, disabled, "aria-invalid": salah ? true : undefined, "aria-describedby": salah ? `${id}-galat` : undefined };
   return (
-    <Bingkai id={id} label={label}>
+    <Bingkai id={id} label={label} salah={salah}>
       {baris ? (
         <textarea {...umum} rows={baris} onChange={(e) => onUbah(e.target.value)} className={`${kelas} h-auto resize-y py-3 font-normal`} />
       ) : (

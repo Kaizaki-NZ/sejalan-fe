@@ -109,7 +109,7 @@ function Panggung() {
     <div className="panggung panggung-ponsel [--fokus:0.9] [--tinggi-maks:480px] md:panggung-tutup md:[--fokus:0.75]">
       {LAPISAN.map((n, i) => (
         <div key={n} className="intro-lapis absolute inset-0" style={{ "--i": i } as CSSProperties}>
-          <Ilustrasi nama={`pulang-${n}`} alt={i ? "" : "Pengantin berjalan pulang dari tenda pesta"} sizes="(min-width: 768px) 112vw, 860px" preload className="object-cover" />
+          <Ilustrasi nama={`pulang-${n}`} alt={i ? "" : "Pengantin berjalan pulang dari tenda pesta"} sizes="(min-width: 768px) 112vw, 600px" preload={i === 0} segera className="object-cover" />
         </div>
       ))}
       <div

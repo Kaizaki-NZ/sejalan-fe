@@ -11,15 +11,18 @@ import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { CatatanAi } from "@/komponen/ui/CatatanAi";
-import { IsianAngka, IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
+import { IsianAngka, IsianPilihan, IsianTeks, KesalahanKolom, idKolom } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { rupiahSingkat } from "@/lib/format";
 import { DataKalian } from "./DataKalian";
 import { KatalogRumahPanel } from "./KatalogRumahPanel";
-import { MasukanPihak, type DrafMasukan } from "./MasukanPihak";
+import { MasukanPihak, PANEL_MASUKAN, type DrafMasukan } from "./MasukanPihak";
 import { ModeNyataKartu } from "./ModeNyataKartu";
+
+/** Isian di bawah "Atur lebih rinci". Sudah punya nilai awal, jadi tidak wajib dibuka. */
+const KOLOM_RINCI = ["tipe_rumah", "tenor_tahun", "tenor_bulan"];
 
 const JUDUL = "Kondisi kalian";
 const MAKS_RUPIAH = 100_000_000_000;
@@ -92,6 +95,7 @@ function Formulir() {
   /** Satu draf per pihak, supaya ketikan peran sebelumnya ikut tersimpan setelah ganti peran. */
   const [draf, setDraf] = useState<Record<string, DrafMasukan>>({});
   const [dicoba, setDicoba] = useState(false);
+  const [rinci, setRinci] = useState(false);
 
   const terkunci = r.status === "TERKUNCI";
   const mati = terkunci || contoh || sibuk !== null;
@@ -123,7 +127,11 @@ function Formulir() {
 
   async function lanjut() {
     setDicoba(true);
-    if (berubah && periksaIsian({ pesta, profil, kpr, masukan: p.masukan }).length) return;
+    const salah = berubah ? periksaIsian({ pesta, profil, kpr, masukan: p.masukan }) : [];
+    if (salah.length) {
+      if (salah.some((k) => KOLOM_RINCI.includes(k.kolom))) setRinci(true);
+      return;
+    }
     // hitungan versi ini bisa belum ada bila penyimpanan sebelumnya terputus
     const belumDihitung = !contoh && r.status !== "DRAF" && !terkunci && !r.skenario.length;
     if ((berubah || belumDihitung) && !(await simpan(p))) return;
@@ -131,10 +139,28 @@ function Formulir() {
     router.push(berubah && sudahSampai(r, "MEMERIKSA_BIAYA") ? "/penawaran" : "/skenario");
   }
 
+  function keKolom(kolom: string) {
+    if (KOLOM_RINCI.includes(kolom)) setRinci(true);
+    requestAnimationFrame(() => {
+      // masukan milik peran lain tidak sedang tampil, jadi yang dituju pemilih pengisinya
+      const el = document.getElementById(idKolom(kolom)) ?? document.getElementById(PANEL_MASUKAN);
+      el?.scrollIntoView({ block: "center" });
+      el?.focus({ preventScroll: true });
+    });
+  }
+
+  const ringkasRinci = [
+    `Tipe ${kpr.tipe_rumah ?? "45/72"}`,
+    `biaya awal ${rupiahSingkat(kpr.biaya_awal)}`,
+    kpr.biaya_renovasi ? `renovasi ${rupiahSingkat(kpr.biaya_renovasi)}` : "",
+    kpr.jenis === "cash_bertahap" ? `cicilan developer ${kpr.tenor_bulan ?? 36} bulan` : kpr.jenis === "cash_keras" ? "" : `tenor ${kpr.tenor_tahun} tahun`,
+  ]
+    .filter(Boolean)
+    .join(", ");
   const rupiah = { satuan: "rupiah" as const, maks: MAKS_RUPIAH, disabled: mati };
-  const dana = (k: keyof ProfilDana) => ({ ...rupiah, nilai: profil[k], onUbah: (n: number) => setProfil((s) => ({ ...s, [k]: n })) });
+  const dana = (k: keyof ProfilDana) => ({ ...rupiah, kolom: k, nilai: profil[k], onUbah: (n: number) => setProfil((s) => ({ ...s, [k]: n })) });
   return (
-    <>
+    <KesalahanKolom value={Object.fromEntries(kurang.map((k) => [k.kolom, k.pesan]))}>
       <KepalaHalaman judul={JUDUL} kembali="/" tema="profil" pil={<AktivitasAgen />} />
       <IsiHalaman>
         {terkunci || contoh ? (
@@ -171,7 +197,7 @@ function Formulir() {
             </Kartu>
             <Kartu judul="Pesta">
               <div className="kisi-isian gap-x-3 gap-y-4 md:gap-x-5">
-                <IsianAngka label="Jumlah tamu" satuan="tamu" maks={5000} disabled={mati} nilai={pesta.target_tamu} onUbah={(n) => setPesta((s) => ({ ...s, target_tamu: n }))} />
+                <IsianAngka kolom="target_tamu" label="Jumlah tamu" satuan="tamu" maks={5000} disabled={mati} nilai={pesta.target_tamu} onUbah={(n) => setPesta((s) => ({ ...s, target_tamu: n }))} />
                 <IsianPilihan label="Lokasi" pilihan={PILIHAN_WILAYAH} disabled={mati} nilai={pesta.kota_kab} onUbah={(n) => setPesta((s) => ({ ...s, kota_kab: n }))} />
                 <IsianAngka label="Harga per tamu" {...rupiah} nilai={pesta.harga_per_tamu} onUbah={(n) => setPesta((s) => ({ ...s, harga_per_tamu: n }))} />
                 <IsianAngka label="Kebutuhan lain" {...rupiah} nilai={pesta.kebutuhan_lain} onUbah={(n) => setPesta((s) => ({ ...s, kebutuhan_lain: n }))} />
@@ -203,38 +229,48 @@ function Formulir() {
                   nilai={kpr.kondisi_rumah ?? "baru_developer"}
                   onUbah={(kondisi_rumah) => setKpr((s) => ({ ...s, kondisi_rumah }))}
                 />
-                <IsianTeks
-                  label="Tipe / ukuran"
-                  maks={60}
-                  disabled={mati}
-                  nilai={kpr.tipe_rumah ?? "45/72"}
-                  contoh="Mis. 45/72 atau Apartemen 2BR"
-                  onUbah={(tipe_rumah) => setKpr((s) => ({ ...s, tipe_rumah }))}
-                />
-                <IsianAngka label="Harga rumah" {...rupiah} nilai={kpr.harga_rumah} onUbah={(n) => setKpr((s) => ({ ...s, harga_rumah: n }))} />
-                <IsianAngka label="Biaya awal (BPHTB & akta)" {...rupiah} nilai={kpr.biaya_awal} onUbah={(n) => setKpr((s) => ({ ...s, biaya_awal: n }))} />
-                <IsianAngka
-                  label={kpr.kondisi_rumah === "rumah_second" ? "Estimasi biaya renovasi" : "Biaya renovasi (opsional)"}
-                  {...rupiah}
-                  nilai={kpr.biaya_renovasi ?? 0}
-                  onUbah={(n) => setKpr((s) => ({ ...s, biaya_renovasi: n }))}
-                />
+                <IsianAngka kolom="harga_rumah" label="Harga rumah" {...rupiah} nilai={kpr.harga_rumah} onUbah={(n) => setKpr((s) => ({ ...s, harga_rumah: n }))} />
                 {kpr.jenis !== "cash_keras" ? (
                   <IsianAngka label="Uang muka" satuan="%" maks={100} disabled={mati} nilai={Math.trunc(kpr.uang_muka_bp / 100)} onUbah={(n) => setKpr((s) => ({ ...s, uang_muka_bp: n * 100 }))} />
                 ) : null}
-                {kpr.jenis === "cash_bertahap" ? (
-                  <IsianAngka
-                    label="Lama cicilan developer"
-                    satuan="bulan"
-                    maks={120}
-                    disabled={mati}
-                    nilai={kpr.tenor_bulan ?? 36}
-                    onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n }))}
-                  />
-                ) : kpr.jenis !== "cash_keras" ? (
-                  <IsianAngka label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
-                ) : null}
               </div>
+              <details open={rinci} onToggle={(e) => setRinci(e.currentTarget.open)} className="rounded-kontrol border border-garis">
+                <summary className="flex min-h-13 cursor-pointer flex-col justify-center px-4 py-2.5">
+                  <span className="font-semibold">Atur lebih rinci</span>
+                  <span className="t-kecil text-teks-redup">{ringkasRinci}</span>
+                </summary>
+                <div className="kisi-isian gap-x-3 gap-y-4 p-4 pt-2 md:gap-x-5">
+                  <IsianTeks
+                    kolom="tipe_rumah"
+                    label="Tipe / ukuran"
+                    maks={60}
+                    disabled={mati}
+                    nilai={kpr.tipe_rumah ?? "45/72"}
+                    contoh="Mis. 45/72 atau Apartemen 2BR"
+                    onUbah={(tipe_rumah) => setKpr((s) => ({ ...s, tipe_rumah }))}
+                  />
+                  <IsianAngka label="Biaya awal (BPHTB & akta)" {...rupiah} nilai={kpr.biaya_awal} onUbah={(n) => setKpr((s) => ({ ...s, biaya_awal: n }))} />
+                  <IsianAngka
+                    label={kpr.kondisi_rumah === "rumah_second" ? "Estimasi biaya renovasi" : "Biaya renovasi (opsional)"}
+                    {...rupiah}
+                    nilai={kpr.biaya_renovasi ?? 0}
+                    onUbah={(n) => setKpr((s) => ({ ...s, biaya_renovasi: n }))}
+                  />
+                  {kpr.jenis === "cash_bertahap" ? (
+                    <IsianAngka
+                      kolom="tenor_bulan"
+                      label="Lama cicilan developer"
+                      satuan="bulan"
+                      maks={120}
+                      disabled={mati}
+                      nilai={kpr.tenor_bulan ?? 36}
+                      onUbah={(n) => setKpr((s) => ({ ...s, tenor_bulan: n }))}
+                    />
+                  ) : kpr.jenis !== "cash_keras" ? (
+                    <IsianAngka kolom="tenor_tahun" label="Tenor KPR" satuan="tahun" maks={30} disabled={mati} nilai={kpr.tenor_tahun} onUbah={(n) => setKpr((s) => ({ ...s, tenor_tahun: n }))} />
+                  ) : null}
+                </div>
+              </details>
             </Kartu>
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-4 md:gap-7">
@@ -251,9 +287,13 @@ function Formulir() {
             {kurang.length ? (
               <div role="alert" className="rounded-kontrol bg-buruk-pucat p-4">
                 <p className="font-semibold">Lengkapi dulu sebelum lanjut:</p>
-                <ul className="t-kecil list-disc pl-5">
+                <ul className="t-kecil">
                   {kurang.map((k) => (
-                    <li key={k}>{k}</li>
+                    <li key={k.kolom}>
+                      <button type="button" onClick={() => keKolom(k.kolom)} className="min-h-11 text-left underline underline-offset-2">
+                        {k.pesan}
+                      </button>
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -270,6 +310,6 @@ function Formulir() {
           </div>
         </div>
       </IsiHalaman>
-    </>
+    </KesalahanKolom>
   );
 }

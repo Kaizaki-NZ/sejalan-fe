@@ -5,10 +5,14 @@ import { useEffect } from "react";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
+import { laporkanGalat } from "@/lib/lapor";
 
 /** Galat tak terduga di satu halaman. Navigasi tetap tampil karena letaknya di layout. */
 export default function HalamanGalat({ error, retry }: { error: unknown; retry: () => void }) {
-  useEffect(() => console.error(error), [error]);
+  useEffect(() => {
+    console.error(error);
+    laporkanGalat(error);
+  }, [error]);
   return (
     <>
       <KepalaHalaman judul="Halaman ini bermasalah" kembali="/" tema="tersesat" />

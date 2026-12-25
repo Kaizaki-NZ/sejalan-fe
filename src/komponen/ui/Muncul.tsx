@@ -1,32 +1,33 @@
 "use client";
 
-import { MotionConfig, motion } from "motion/react";
-import type { ReactNode } from "react";
-
-/** Aturan gerak untuk semua komponen Motion di website. Mengikuti pilihan gerak dikurangi di perangkat. */
-export function PenyediaGerak({ children }: { children: ReactNode }) {
-  return (
-    <MotionConfig reducedMotion="user" transition={{ type: "spring", visualDuration: 0.4, bounce: 0.14 }}>
-      {children}
-    </MotionConfig>
-  );
-}
-
-const ELEMEN = { div: motion.div, section: motion.section, li: motion.li } as const;
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { tandaiSaatMasuk } from "@/lib/gerak-layar";
 
 /** Isi yang naik dan muncul sekali saat masuk layar. `tunda` dalam detik, untuk isi yang berjajar. */
-export function Muncul({ sebagai = "div", tunda = 0, className, children }: { sebagai?: keyof typeof ELEMEN; tunda?: number; className?: string; children: ReactNode }) {
-  const Elemen = ELEMEN[sebagai] as typeof motion.div;
+export function Muncul({ sebagai: Elemen = "div", tunda = 0, className, children }: { sebagai?: "div" | "section" | "li"; tunda?: number; className?: string; children: ReactNode }) {
+  const acuan = useRef<HTMLElement | null>(null);
+  useEffect(() => tandaiSaatMasuk(acuan.current, "5%"), []);
   return (
     <Elemen
+      ref={(el: HTMLElement | null) => {
+        acuan.current = el;
+      }}
       data-muncul
-      initial={{ opacity: 0, y: 22 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -5% 0px" }}
-      transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1], delay: tunda }}
+      style={tunda ? ({ "--tunda-muncul": `${tunda}s` } as CSSProperties) : undefined}
       className={className}
     >
       {children}
     </Elemen>
+  );
+}
+
+/** Batang grafik yang memanjang dari kiri sekali saat masuk layar. */
+export function BatangTumbuh({ tunda = 0, lebar, className, children }: { tunda?: number; lebar: string; className?: string; children: ReactNode }) {
+  const acuan = useRef<HTMLDivElement>(null);
+  useEffect(() => tandaiSaatMasuk(acuan.current, "10%"), []);
+  return (
+    <div ref={acuan} data-tumbuh style={{ width: lebar, "--tunda-muncul": `${tunda}s` } as CSSProperties} className={className}>
+      {children}
+    </div>
   );
 }

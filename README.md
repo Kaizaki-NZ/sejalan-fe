@@ -73,9 +73,9 @@ Vendor dan angka di gambar adalah data contoh.
 | Bagian | Teknologi |
 | --- | --- |
 | Kerangka | Next.js 16 (App Router), React 19, TypeScript |
-| Tampilan | Tailwind CSS 4, Motion, Lenis, Lucide |
+| Tampilan | Tailwind CSS 4, Lenis, Lucide |
 | Login tamu | Supabase Anonymous Sign-Ins |
-| Pengujian | Vitest, ESLint, GitHub Actions |
+| Pengujian | Vitest, Playwright, axe, ESLint, GitHub Actions |
 | Hosting | Vercel |
 
 ```mermaid
@@ -127,11 +127,16 @@ Buka <http://localhost:3000>. Setelah mengubah `.env.local`, jalankan ulang `npm
 | `npm run dev` | Menjalankan website untuk pengembangan |
 | `npm run build` | Membuat versi produksi |
 | `npm start` | Menjalankan versi produksi |
-| `npm test` | Menjalankan pengujian |
+| `npm test` | Menjalankan pengujian unit |
+| `npm run build:e2e`, lalu `npm run e2e` | Menguji alur utama dan aksesibilitas di browser, dengan backend tiruan |
 | `npm run lint` | Memeriksa gaya kode |
 | `npm run typecheck` | Memeriksa tipe data |
+| `npm run ukur-js` | Memeriksa batas ukuran JavaScript tiap halaman, setelah build |
+| `npm run cari-rahasia` | Mencari kunci rahasia yang ikut masuk Git |
 
-Lint, tipe data, pengujian, dan build juga diperiksa otomatis di setiap pull request.
+Pengujian browser memerlukan `npx playwright install chromium` satu kali. Setelah `npm run build:e2e`, jalankan `npm run build` lagi sebelum memakai website, karena hasilnya tersambung ke backend tiruan.
+
+Semua pemeriksaan ini, ditambah `npm audit`, berjalan otomatis di setiap pull request.
 
 ## Contoh penggunaan
 
@@ -143,7 +148,7 @@ Lint, tipe data, pengujian, dan build juga diperiksa otomatis di setiap pull req
 2. Di **Skenario**, setujui batas pesta sebagai Laki-Laki. Tekan **Lanjut sebagai Perempuan**, lalu setujui juga.
 3. Di **Pesan**, setujui pesan sebagai keduanya. Pesan terkirim ke vendor simulasi.
 4. Di **Penawaran**, lihat biaya di luar brosur dan usulan baru dari agen.
-5. Di **Persetujuan**, setujui pilihan yang sama sebagai keduanya. Rencana langsung terkunci.
+5. Di **Setujui**, setujui pilihan yang sama sebagai keduanya. Rencana langsung terkunci.
 
 **Hasil pada data contoh, 300 tamu:**
 
@@ -159,7 +164,7 @@ Tidak perlu mendaftar. Sesi tamu dibuat otomatis saat Profil dibuka.
 
 | Mode | Cara memakai |
 | --- | --- |
-| **Contoh** | Satu perangkat, dan pengunjung berpindah peran antara Laki-Laki dan Perempuan. Tombol **Skip** mencatat persetujuan keduanya sekaligus. Data dihapus setelah 7 hari |
+| **Contoh** | Satu perangkat, dan pengunjung berpindah peran antara Laki-Laki dan Perempuan. Tombol **Setujui untuk berdua** mencatat persetujuan keduanya sekaligus. Data dihapus setelah 7 hari |
 | **Nyata** | Di Profil, tekan **Mulai rencana nyata**, lalu bagikan tautan ke pasangan. Tiap calon menyetujui dari perangkatnya sendiri |
 
 ## Struktur dan dokumentasi
@@ -172,7 +177,9 @@ sejalan-fe/
 │   ├── data/        Penghubung ke backend dan rekaman contoh
 │   └── lib/         Fungsi bantu, misalnya format rupiah
 ├── public/gambar/   Ilustrasi mode terang dan gelap
-├── tests/           Pengujian
+├── tests/           Pengujian unit
+├── e2e/             Pengujian di browser dan backend tiruannya
+├── scripts/         Pemeriksaan untuk CI
 └── docs/            Dokumen tim
 ```
 
@@ -193,8 +200,9 @@ Proyek ini memakai karya berikut:
 
 | Karya | Lisensi |
 | --- | --- |
-| Next.js, React, Tailwind CSS, Motion, Lenis, Supabase JS, Vitest, ESLint | MIT |
-| TypeScript | Apache-2.0 |
+| Next.js, React, Tailwind CSS, Lenis, Supabase Auth JS, Vitest, ESLint | MIT |
+| TypeScript, Playwright | Apache-2.0 |
+| axe-core | MPL-2.0 |
 | Lucide | ISC |
 | Plus Jakarta Sans | SIL Open Font License 1.1 |
 

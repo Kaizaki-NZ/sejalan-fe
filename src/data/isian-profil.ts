@@ -129,21 +129,28 @@ export function ubahan<T extends object>(awal: T, kini: T): Partial<T> {
   return Object.fromEntries(Object.entries(kini).filter(([k, v]) => v !== awal[k as keyof T])) as Partial<T>;
 }
 
+/** `kolom` sama dengan `kolom` di komponen isian, supaya daftar kesalahan bisa mengantar ke isiannya. */
+export type KesalahanIsian = { kolom: string; pesan: string };
+
 /**
  * Yang perlu diperbaiki sebelum isian disimpan. Diperiksa sekaligus di depan karena tiap bagian
  * disimpan terpisah, jadi satu bagian yang ditolak server meninggalkan simpanan setengah jalan.
  * Batasnya mengikuti kontrak backend.
  */
-export function periksaIsian({ pesta, profil, kpr, masukan }: IsianServer & { masukan?: Masukan[] }): string[] {
+export function periksaIsian({ pesta, profil, kpr, masukan }: IsianServer & { masukan?: Masukan[] }): KesalahanIsian[] {
   const tahunan = kpr.jenis === "biasa" || kpr.jenis === "subsidi";
-  const periksa: [boolean, string][] = [
-    [profil.tabungan === 0 && profil.setoran_bulanan === 0, "Isi tabungan atau setoran per bulan."],
-    [profil.gaji_gabungan === 0, "Isi gaji gabungan."],
-    [pesta.target_tamu === 0, "Isi jumlah tamu."],
-    [kpr.harga_rumah === 0, "Isi harga rumah, atau pilih rumah dari katalog."],
-    [(kpr.tipe_rumah ?? "").trim().length < 2, "Isi tipe atau ukuran rumah."],
-    [tahunan && (kpr.tenor_tahun < 1 || kpr.tenor_tahun > 30), "Isi tenor KPR antara 1 dan 30 tahun."],
-    [kpr.jenis === "cash_bertahap" && !kpr.tenor_bulan, "Isi lama cicilan developer, minimal 1 bulan."],
+  const periksa: [boolean, string, string][] = [
+    [profil.tabungan === 0 && profil.setoran_bulanan === 0, "tabungan", "Isi tabungan atau setoran per bulan."],
+    [profil.gaji_gabungan === 0, "gaji_gabungan", "Isi gaji gabungan."],
+    [pesta.target_tamu === 0, "target_tamu", "Isi jumlah tamu."],
+    [kpr.harga_rumah === 0, "harga_rumah", "Isi harga rumah, atau pilih rumah dari katalog."],
+    [(kpr.tipe_rumah ?? "").trim().length < 2, "tipe_rumah", "Isi tipe atau ukuran rumah."],
+    [tahunan && (kpr.tenor_tahun < 1 || kpr.tenor_tahun > 30), "tenor_tahun", "Isi tenor KPR antara 1 dan 30 tahun."],
+    [kpr.jenis === "cash_bertahap" && !kpr.tenor_bulan, "tenor_bulan", "Isi lama cicilan developer, minimal 1 bulan."],
   ];
-  return [...periksa.flatMap(([salah, pesan]) => (salah ? [pesan] : [])), ...new Set((masukan ?? []).flatMap(periksaMasukan))];
+  const salahMasukan = (masukan ?? []).flatMap((m) => [
+    ...periksaMasukan({ wajib: m.wajib, bisa_ditawar: [] }).map((pesan) => ({ kolom: `wajib-${m.pihak_id}`, pesan })),
+    ...periksaMasukan({ wajib: [], bisa_ditawar: m.bisa_ditawar }).map((pesan) => ({ kolom: `bisa_ditawar-${m.pihak_id}`, pesan })),
+  ]);
+  return [...periksa.flatMap(([salah, kolom, pesan]) => (salah ? [{ kolom, pesan }] : [])), ...salahMasukan];
 }
