@@ -1,9 +1,14 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { PILIHAN_PESTA, RUMAH_CONTOH } from "@/data/contoh";
 import katalogRumahRaw from "@/data/katalog-rumah.json";
+import rekaman from "@/data/rekaman.json";
 import rumahContohRaw from "@/data/rumah-contoh.json";
-import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, saringKatalog } from "@/data/katalog";
+import { KATALOG_REKAMAN, KPR_KOSONG, WILAYAH, gambarRumah, kprDariKatalog, kprDariRumahTerdekat, kunciRumah, rentangHarga, saringKatalog } from "@/data/katalog";
 import { buatKlienContoh } from "@/data/klien-contoh";
+import type { ItemKatalogRumah } from "@/data/tipe";
+import { RumahDipilih } from "@/komponen/rumah/RumahDipilih";
 
 const BI_URL = "https://www.bi.go.id/id/publikasi/laporan/Pages/SHPR_Tw_III_2026.aspx";
 const CATATAN_BI = "; rentang harga perkiraan tim dan tautan hanya acuan tren harga BI";
@@ -22,24 +27,45 @@ describe("katalog rumah", () => {
     expect(KATALOG_REKAMAN.every((x) => WILAYAH.includes(x.kota_kab))).toBe(true);
   });
 
-  it("tidak memuat tautan rumah123 dan sumber data mengikuti konvensi backend", () => {
-    expect(JSON.stringify(katalogRumahRaw)).not.toMatch(/rumah123/i);
-    expect(JSON.stringify(rumahContohRaw)).not.toMatch(/rumah123/i);
+  it("setiap harga menunjuk sumber yang benar, tanpa Rumah123 dan aturan subsidi yang sudah dicabut", () => {
+    expect(JSON.stringify([katalogRumahRaw, rumahContohRaw])).not.toMatch(/rumah123|689\/KPTS/i);
 
-    const semuaRumahContoh = [
-      ...rumahContohRaw.awal.pilihan.flatMap((p) => p.rumah),
-      ...rumahContohRaw.akhir.pilihan.flatMap((p) => p.rumah),
-    ];
+    const semuaRumahContoh = [...rumahContohRaw.awal.pilihan, ...rumahContohRaw.akhir.pilihan].flatMap((p) => p.rumah);
     for (const item of [...katalogRumahRaw, ...semuaRumahContoh]) {
-      if (item.status === "terverifikasi") {
-        expect(item.sumber_url).toBe("https://sikumbang.tapera.go.id/");
-        expect(item.diambil_pada).toBe("2026-12-23");
-      } else if (item.status === "perkiraan") {
+      if (item.status === "perkiraan") {
         expect(item.sumber_url).toBe(BI_URL);
-        expect(item.diambil_pada).toBe("2026-12-24");
-        expect(item.catatan.endsWith(CATATAN_BI)).toBe(true);
+        expect(item.catatan).toContain(CATATAN_BI);
+      } else {
+        expect(item.status).toBe("terverifikasi");
+        // harga pengembang menunjuk halaman proyeknya, sedangkan batas harga subsidi berupa rentang
+        expect(item.sumber_url).toMatch(item.harga_min === item.harga_maks ? /^https:\/\/sikumbang\.tapera\.go\.id\/lokasi-perumahan\/\w+$/ : /^https:\/\/sikumbang\.tapera\.go\.id\/$/);
       }
     }
+  });
+
+  it("rumah di rekaman beranda sama dengan isi katalog", () => {
+    for (const x of [...rumahContohRaw.awal.pilihan, ...rumahContohRaw.akhir.pilihan].flatMap((p) => p.rumah)) {
+      const diKatalog = KATALOG_REKAMAN.find((r) => kunciRumah(r) === kunciRumah(x as unknown as ItemKatalogRumah));
+      expect(x).toMatchObject({ ...diKatalog });
+    }
+  });
+
+  it("rekaman cek subsidi menunjuk halaman FLPP yang berlaku", () => {
+    expect(rekaman.subsidi).toMatchObject({ sumberUrl: "https://www.tapera.go.id/kpr-flpp/", berlakuMulai: "2026-08-06" });
+  });
+
+  it("harga tunggal ditulis sekali, harga berentang ditulis dua", () => {
+    const tunggal = KATALOG_REKAMAN.find((x) => x.harga_min === 308_000_000 && x.harga_maks === 308_000_000);
+    expect(rentangHarga(tunggal!)).toBe("Rp308 juta");
+    expect(rentangHarga({ ...tunggal!, harga_maks: 320_000_000 })).toBe("Rp308 juta – Rp320 juta");
+  });
+
+  it("pilihan harga target hanya muncul bila harganya berentang", () => {
+    const tunggal = KATALOG_REKAMAN.find((x) => x.harga_min === x.harga_maks)!;
+    const tampil = (rumah: ItemKatalogRumah) => renderToStaticMarkup(createElement(RumahDipilih, { rumah, harga: rumah.harga_maks, onHarga: () => {} }));
+    expect(tampil(tunggal)).not.toContain("Harga yang dipakai sebagai target");
+    expect(tampil(tunggal)).toContain(rentangHarga(tunggal));
+    expect(tampil({ ...tunggal, harga_min: tunggal.harga_min - 10_000_000 })).toContain("Harga yang dipakai sebagai target");
   });
 
   it("urut dari yang termurah dan mengikuti saringan", () => {

@@ -2,7 +2,7 @@
 
 import { Check, ExternalLink } from "lucide-react";
 import { useState } from "react";
-import { KPR_KOSONG, kprDariRumahTerdekat, kunciRumah, namaTipe } from "@/data/katalog";
+import { KPR_KOSONG, kprDariRumahTerdekat, kunciRumah, namaTipe, rentangHarga } from "@/data/katalog";
 import { ubahan } from "@/data/isian-profil";
 import { useDataRencana } from "@/data/rencana";
 import type { HasilRumahTerdekat, RumahTerdekat } from "@/data/tipe";
@@ -82,7 +82,7 @@ export function RumahTerjangkau({ hasil, tamuTarget }: { hasil: HasilRumahTerdek
                   </p>
                 </div>
                 <p className="text-[1.25rem] leading-tight font-extrabold tracking-[-0.02em] text-merek tabular-nums">
-                  {rupiahSingkat(x.harga_min, 2)} – {rupiahSingkat(x.harga_maks, 2)}
+                  {rentangHarga(x)}
                 </p>
                 <Garis />
                 <BarisNilai label="Dana awal" nilai={rupiahSingkat(x.dana_awal)} />

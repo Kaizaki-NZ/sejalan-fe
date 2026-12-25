@@ -2,7 +2,7 @@
 
 import { Bath, BedDouble, Check, ExternalLink, Ruler } from "lucide-react";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { KATALOG_REKAMAN, WILAYAH, kunciRumah, namaTipe, saringKatalog, type Saringan } from "@/data/katalog";
+import { KATALOG_REKAMAN, WILAYAH, kunciRumah, namaTipe, rentangHarga, saringKatalog, type Saringan } from "@/data/katalog";
 import { useRencana } from "@/data/rencana";
 import type { ItemKatalogRumah, KondisiRumah } from "@/data/tipe";
 import { LABEL_KONDISI_RUMAH } from "@/data/turunan";
@@ -89,7 +89,7 @@ function KartuRumah({ rumah: x, mati, dipilih, onPilih }: { rumah: ItemKatalogRu
           </p>
         </div>
         <p className="text-[1.25rem] leading-tight font-extrabold tracking-[-0.02em] text-merek tabular-nums">
-          {rupiahSingkat(x.harga_min, 2)} – {rupiahSingkat(x.harga_maks, 2)}
+          {rentangHarga(x)}
         </p>
         <ul className="t-kecil flex flex-wrap gap-x-4 gap-y-1 font-semibold">
           <Ciri ikon={BedDouble}>{x.kamar_tidur} kamar tidur</Ciri>
