@@ -4,7 +4,7 @@ import { KPR_KOSONG } from "@/data/katalog";
 import { KODE_TERPUTUS, buatKlienLangsung } from "@/data/klien";
 import { buatKlienContoh } from "@/data/klien-contoh";
 import type { Calon, PesanVendor, RuangPortalVendor } from "@/data/tipe";
-import { emailBelumSampai, isianLengkap, keteranganBunga, vendorDituju } from "@/data/turunan";
+import { barisCicilan, emailBelumSampai, isianLengkap, keteranganBunga, vendorDituju } from "@/data/turunan";
 import { salinTeks } from "@/lib/salin";
 
 const jawab = (isi: unknown, status = 200) => new Response(JSON.stringify(isi), { status });
@@ -118,6 +118,18 @@ describe("T1-04 dan T1-08: isian profil", () => {
       bunga: "Asumsi bunga 7% selama 3 tahun, lalu 11%.",
       bisaNaik: true,
     });
+  });
+
+  it("hanya KPR biasa yang menampilkan cicilan masa promo", () => {
+    const baris = (jenis: typeof kpr.jenis, cicilan_awal: number, cicilan_lanjut: number) => barisCicilan({ ...kpr, jenis }, { cicilan_awal, cicilan_lanjut });
+    const promo = [
+      { label: "Cicilan masa promo", nilai: "Rp3 juta" },
+      { label: "Cicilan setelah promo", nilai: "Rp4 juta" },
+    ];
+    expect(baris("biasa", 3_000_000, 4_000_000)).toEqual(promo);
+    expect(barisCicilan(null, { cicilan_awal: 3_000_000, cicilan_lanjut: 4_000_000 })).toEqual(promo);
+    for (const jenis of ["subsidi", "cash_bertahap"] as const) expect(baris(jenis, 4_000_000, 4_000_000)).toEqual([{ label: "Cicilan per bulan", nilai: "Rp4 juta" }]);
+    expect(baris("cash_keras", 0, 0)).toEqual([{ label: "Cicilan per bulan", nilai: "Rp0 (lunas)" }]);
   });
 
   it("menangkap nilai yang pasti ditolak backend", () => {

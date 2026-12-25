@@ -280,6 +280,15 @@ export const keteranganBunga = (kpr: RencanaKpr) =>
         bisaNaik: true,
       };
 
+/** Baris cicilan sebuah pilihan. Hanya KPR biasa yang punya masa promo; cara beli lain cicilannya sama setiap bulan. */
+export function barisCicilan(kpr: RencanaKpr | null, s: Pick<Skenario, "cicilan_awal" | "cicilan_lanjut">): { label: string; nilai: string }[] {
+  if (kpr && kpr.jenis !== "biasa") return [{ label: "Cicilan per bulan", nilai: s.cicilan_lanjut > 0 ? rupiahSingkat(s.cicilan_lanjut) : "Rp0 (lunas)" }];
+  return [
+    { label: "Cicilan masa promo", nilai: rupiahSingkat(s.cicilan_awal) },
+    { label: "Cicilan setelah promo", nilai: rupiahSingkat(s.cicilan_lanjut) },
+  ];
+}
+
 const adaIsi = (x: unknown) => Array.isArray(x) && x.length > 0;
 
 /**
