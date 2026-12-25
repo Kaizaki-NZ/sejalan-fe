@@ -1,5 +1,5 @@
 import { rupiahSingkat } from "@/lib/format";
-import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, HasilKopilot, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -269,6 +269,27 @@ export const NAMA_ALAT: Record<string, string> = {
   susun_balasan_negosiasi: "Menyusun balasan negosiasi vendor",
   kunci_rencana: "Mengunci rencana",
 };
+
+const adaIsi = (x: unknown) => Array.isArray(x) && x.length > 0;
+
+/**
+ * Asal daftar sumber di jawaban agen. Penandanya dari hasil pencarian itu sendiri, karena
+ * `mode_cadangan` di jawaban hanya menandai apakah kalimatnya ditulis AI.
+ */
+export function asalSumber(j: Pick<HasilKopilot, "alat_dipanggil" | "data_simulasi">): { label: string; dariWeb: boolean } {
+  const catatan = { label: "Dari catatan Sejalan", dariWeb: false };
+  if (!j.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live")) return catatan;
+
+  const pencarian = j.data_simulasi?.cari_referensi_pasar_live as { mode_cadangan?: unknown; topik?: unknown } | undefined;
+  if (pencarian?.mode_cadangan === true) return catatan;
+  if (pencarian?.mode_cadangan !== false) return { label: "Dari web atau catatan Sejalan", dariWeb: false };
+
+  // backend selalu menaruh daftar bank Sejalan di depan hasil web untuk bunga KPR, dan menambahkan katalog rumah bila dibaca
+  const katalog = j.data_simulasi.cari_katalog_rumah as { daftar?: unknown } | undefined;
+  const digabung = pencarian.topik === "bunga_kpr" || adaIsi(katalog?.daftar);
+  return digabung ? { label: "Dari web dan catatan Sejalan", dariWeb: false } : { label: "Dari pencarian web", dariWeb: true };
+}
+
 /** Kalimat dari backend dipakai, kecuali yang terlalu teknis untuk pengguna. */
 export const kalimatLangkah = (l: { sub_tugas: string; alat: string }) =>
   l.sub_tugas.includes("(input manual)") ? "Membongkar chat vendor yang ditempel" : l.sub_tugas.startsWith("Eksekusi alat") ? (NAMA_ALAT[l.alat] ?? l.sub_tugas) : l.sub_tugas;
