@@ -154,6 +154,11 @@ test("jawaban agen bisa dihentikan, tetap ada setelah pindah halaman, dan bisa d
   await tanya("Jawabannya kosong");
   await expect(panel.getByText("Agen tidak menemukan jawaban")).toBeVisible();
 
+  await tanya("Berapa harga katering?");
+  await expect(panel.getByText("Dari pencarian web")).toBeVisible();
+  await tanya("Cek promo bunga KPR");
+  await expect(panel.getByText("Dari catatan Sejalan")).toBeVisible();
+
   await tanya("Berapa batas aman kami?");
   await expect(panel.getByText("Batas aman kalian 250 tamu.")).toBeVisible();
   await panel.getByRole("button", { name: "Tutup", exact: true }).click();

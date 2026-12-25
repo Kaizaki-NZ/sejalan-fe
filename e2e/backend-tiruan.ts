@@ -201,6 +201,12 @@ async function jawab(metode: string, url: URL, isi: Isi, pengguna: string): Prom
       const pertanyaan = String(isi.pertanyaan);
       // pertanyaan ini sengaja tidak pernah selesai, untuk menguji tombol berhenti
       await jeda(pertanyaan.includes("lama") ? 60_000 : 200);
+      // pencarian web berhasil untuk "katering", dan gagal untuk "bunga" walau AI tetap menjawab
+      if (/katering|bunga/.test(pertanyaan)) {
+        const gagal = pertanyaan.includes("bunga");
+        const alat = "cari_referensi_pasar_live";
+        return { acara: [["selesai", { jawaban: "Ini kisaran harganya.", aksi_disarankan: [], alat_dipanggil: [{ alat, durasi_ms: 12 }], penyedia_ai: "gemini", mode_cadangan: false, versi: r.versi, sumber_referensi: [{ judul: "Contoh sumber", url: "https://contoh.test/harga", domain: "contoh.test" }], data_simulasi: { [alat]: { topik: gagal ? "bunga_kpr" : "vendor_pesta", mode_cadangan: gagal } } }]] };
+      }
       return { acara: [["selesai", { jawaban: pertanyaan.includes("kosong") ? " " : "Batas aman kalian 250 tamu.", aksi_disarankan: [], alat_dipanggil: [{ alat: "hitung_skenario", durasi_ms: 12 }], penyedia_ai: "gemini", mode_cadangan: false, versi: r.versi }]] };
     }
     default:

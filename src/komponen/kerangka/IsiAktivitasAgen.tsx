@@ -4,7 +4,7 @@ import { Check, ExternalLink, Flag, Send, Sparkles, Square, TriangleAlert } from
 import { useState } from "react";
 import { useDataRencana } from "@/data/rencana";
 import type { HasilKopilot, LangkahAgen, NadaNegosiasi, StatusRencana } from "@/data/tipe";
-import { NAMA_ALAT, kalimatLangkah } from "@/data/turunan";
+import { NAMA_ALAT, asalSumber, kalimatLangkah } from "@/data/turunan";
 import { CatatanAi } from "@/komponen/ui/CatatanAi";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { Pil } from "@/komponen/ui/Pil";
@@ -149,7 +149,7 @@ export default function IsiAktivitasAgen({ tab }: { tab: "pantauan" | "kopilot" 
 function KartuJawaban({ pertanyaan, jawaban, versi }: { pertanyaan: string; jawaban: HasilKopilot; versi: number }) {
   const [dilaporkan, setDilaporkan] = useState(false);
   const sumber = (jawaban.sumber_referensi ?? []).filter((s) => s.url.startsWith("https://"));
-  const dariWeb = jawaban.alat_dipanggil.some((a) => a.alat === "cari_referensi_pasar_live") && !jawaban.mode_cadangan;
+  const asal = asalSumber(jawaban);
   const pakaiAi = jawaban.penyedia_ai !== "cadangan_deterministik";
   const isi = jawaban.jawaban.trim();
 
@@ -165,7 +165,7 @@ function KartuJawaban({ pertanyaan, jawaban, versi }: { pertanyaan: string; jawa
         <div className="flex flex-col gap-1.5 border-t border-garis pt-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="t-mini font-semibold text-teks">Sumber</span>
-            <Pil nada={dariWeb ? "aman" : "merek"}>{dariWeb ? "Dari pencarian web" : "Dari katalog Sejalan"}</Pil>
+            <Pil nada={asal.dariWeb ? "aman" : "merek"}>{asal.label}</Pil>
           </div>
           <ul className="flex flex-col gap-1">
             {sumber.map((s) => (
