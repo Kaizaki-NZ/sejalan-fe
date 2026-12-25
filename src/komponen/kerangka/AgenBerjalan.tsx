@@ -1,11 +1,11 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { posisiAgen, type KerjaAgen } from "@/data/langkah-agen";
 import { useRencana } from "@/data/rencana";
 import { Ilustrasi } from "@/komponen/beranda/bagian";
+import { gerakDikurangi } from "@/lib/gerak-layar";
 import type { Tema } from "./Pemandangan";
 
 /** `lebar` dalam piksel layar lebar, `rasio` tinggi dibagi lebar gambar aslinya. */
@@ -29,6 +29,9 @@ const TENGAH_POS = [100 / 6, 50, 500 / 6];
 const TEMPAT_AGEN = [6, 39, 71];
 const LAJU = 95; // piksel per detik
 const MUNDUR = 30; // piksel saat mondar-mandir
+
+const LETAK_AWAL = -14;
+const geser = (x: number) => `translateX(${x}%)`;
 
 const jeda = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -82,29 +85,42 @@ export function AgenKecil({ className = "w-11" }: { className?: string }) {
 function Panggung({ tema, pos, aktif = 0 }: { tema: Tema; pos?: Pos[]; aktif?: number }) {
   const panggung = useRef<HTMLDivElement>(null);
   const tokoh = useRef<HTMLDivElement>(null);
-  const x = useMotionValue(-14);
-  const geser = useTransform(x, (v) => `translateX(${v}%)`);
-  const kurangiGerak = useReducedMotion();
+  const jalur = useRef<HTMLDivElement>(null);
+  /** Letak agen dalam persen lebar panggung. */
+  const letak = useRef(LETAK_AWAL);
   const berpos = pos !== undefined;
 
   useEffect(() => {
-    if (kurangiGerak) {
-      x.set(berpos ? TEMPAT_AGEN[aktif] : 45);
-      return;
-    }
+    const taruh = (x: number) => {
+      letak.current = x;
+      if (jalur.current) jalur.current.style.transform = geser(x);
+    };
+    if (gerakDikurangi()) return taruh(berpos ? TEMPAT_AGEN[aktif] : 45);
     let lanjut = true;
-    let gerak: ReturnType<typeof animate> | undefined;
+    let berhenti: (() => void) | undefined;
     const persen = (px: number) => (px / (panggung.current?.clientWidth || 800)) * 100;
 
     async function jalanKe(tujuan: number, paling = Infinity) {
-      const jarak = tujuan - x.get();
+      const asal = letak.current;
+      const jarak = tujuan - asal;
       const t = tokoh.current;
-      if (!lanjut || !t || Math.abs(jarak) < 0.2) return;
+      const j = jalur.current;
+      if (!lanjut || !t || !j || Math.abs(jarak) < 0.2) return;
       t.dataset.jalan = "";
       t.style.setProperty("--arah", jarak > 0 ? "1" : "-1");
-      gerak = animate(x, tujuan, { duration: Math.min(paling, Math.abs(jarak) / persen(LAJU)), ease: "linear" });
-      await gerak;
-      if (lanjut) delete t.dataset.jalan;
+      const lama = Math.min(paling, Math.abs(jarak) / persen(LAJU)) * 1000;
+      const gerak = j.animate([{ transform: geser(asal) }, { transform: geser(tujuan) }], { duration: lama, fill: "forwards" });
+      // pos berikutnya bisa datang di tengah jalan, jadi agen melanjutkan dari letaknya saat itu
+      berhenti = () => {
+        taruh(asal + jarak * Math.min(1, Number(gerak.currentTime ?? 0) / lama));
+        gerak.cancel();
+      };
+      await gerak.finished.catch(() => undefined);
+      if (!lanjut) return;
+      berhenti = undefined;
+      taruh(tujuan);
+      gerak.cancel();
+      delete t.dataset.jalan;
     }
 
     async function mulai() {
@@ -128,9 +144,9 @@ function Panggung({ tema, pos, aktif = 0 }: { tema: Tema; pos?: Pos[]; aktif?: n
     void mulai();
     return () => {
       lanjut = false;
-      gerak?.stop();
+      berhenti?.();
     };
-  }, [aktif, berpos, kurangiGerak, x]);
+  }, [aktif, berpos]);
 
   return (
     <div ref={panggung} aria-hidden className="relative h-[178px] overflow-hidden rounded-kontrol md:h-[232px]" style={{ background: `var(--langit-${tema})` }}>
@@ -148,14 +164,14 @@ function Panggung({ tema, pos, aktif = 0 }: { tema: Tema; pos?: Pos[]; aktif?: n
           <BendaPos pos={{ label: "", benda: "rumah", lebar: 176, rasio: 382 / 640 }} tengah={86} aktif urutan={2} />
         </>
       )}
-      <motion.div className="absolute inset-0" style={{ transform: geser }}>
+      <div ref={jalur} className="absolute inset-0" style={{ transform: geser(LETAK_AWAL) }}>
         <div ref={tokoh} className="absolute bottom-[14px] left-[-4%] w-[46px] md:bottom-[17px] md:left-0 md:w-[78px]">
           <span className="bayangan-kaki absolute -bottom-[3px] left-[8%] h-[9px] w-[84%]" />
           <div className="arah-agen">
             <TokohAgen className="relative w-full" />
           </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

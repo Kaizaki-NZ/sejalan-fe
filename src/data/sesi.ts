@@ -1,4 +1,4 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AuthClient } from "@supabase/auth-js";
 import { KUNCI_SUPABASE, URL_SUPABASE } from "@/konfigurasi";
 import { GalatApi, type Sesi } from "./klien";
 
@@ -6,12 +6,25 @@ import { GalatApi, type Sesi } from "./klien";
  * Sesi tamu Supabase tanpa pendaftaran. Sesi disimpan di browser dan dipakai ulang,
  * karena Supabase membatasi login tamu baru sekitar 30 kali per jam per alamat IP.
  */
-let klien: Promise<SupabaseClient> | null = null;
+let klien: Promise<InstanceType<typeof AuthClient>> | null = null;
 let masuk: Promise<string> | null = null;
 
+/**
+ * Website hanya memakai login Supabase, jadi yang dimuat hanya pustaka login-nya.
+ * Nama penyimpanannya sama dengan bawaan `supabase-js`, supaya sesi yang sudah ada tetap terbaca.
+ */
 function supabase() {
   // dimuat hanya saat dibutuhkan, supaya beranda tetap ringan
-  klien ??= import("@supabase/supabase-js").then((m) => m.createClient(URL_SUPABASE, KUNCI_SUPABASE));
+  klien ??= import("@supabase/auth-js").then((m) => {
+    const alamat = new URL("auth/v1", URL_SUPABASE.endsWith("/") ? URL_SUPABASE : `${URL_SUPABASE}/`);
+    return new m.AuthClient({
+      url: alamat.href,
+      headers: { Authorization: `Bearer ${KUNCI_SUPABASE}`, apikey: KUNCI_SUPABASE },
+      storageKey: `sb-${alamat.hostname.split(".")[0]}-auth-token`,
+      // sesi tamu tidak pernah datang lewat alamat halaman
+      detectSessionInUrl: false,
+    });
+  });
   return klien;
 }
 
@@ -53,7 +66,7 @@ function pastikanBukanGangguan(e: GalatSesi) {
 }
 
 async function masukTamu(): Promise<string> {
-  const { data, error } = await (await supabase()).auth.signInAnonymously();
+  const { data, error } = await (await supabase()).signInAnonymously();
   if (error || !data.session) {
     const penuh = error?.status === 429;
     throw new GalatApi("GAGAL_MASUK", penuh ? "Terlalu banyak pengunjung baru dari jaringan ini. Coba lagi beberapa menit lagi." : "Sesi tamu gagal dibuat. Coba lagi.", error?.status);
@@ -82,7 +95,7 @@ export async function keluarSesi() {
 }
 
 async function lupakanSesi() {
-  const { error } = await (await supabase()).auth.signOut({ scope: "local" });
+  const { error } = await (await supabase()).signOut({ scope: "local" });
   if (!error) return;
   // server tidak menjawab: sesi di browser tetap harus hilang
   for (const kunci of Object.keys(localStorage)) if (/^sb-.+-auth-token/.test(kunci)) localStorage.removeItem(kunci);
@@ -91,7 +104,7 @@ async function lupakanSesi() {
 export const sesiTamu: Sesi = {
   token: () =>
     sekali(async () => {
-      const { data, error } = await (await supabase()).auth.getSession();
+      const { data, error } = await (await supabase()).getSession();
       if (!data.session) {
         pastikanBukanGangguan(error);
         return masukTamu();
@@ -101,7 +114,7 @@ export const sesiTamu: Sesi = {
     }),
   segarkan: () =>
     sekali(async () => {
-      const { data, error } = await (await supabase()).auth.refreshSession();
+      const { data, error } = await (await supabase()).refreshSession();
       if (data.session) return data.session.access_token;
       pastikanBukanGangguan(error);
       // Sesi tamu baru tidak bisa membuka rencana lama, jadi permintaan ini tidak diulang diam-diam

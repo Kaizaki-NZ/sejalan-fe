@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Lock, Users } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { GalatApi } from "@/data/klien";
 import { ambilKlien, simpanRencanaAktifLokal, useRencana } from "@/data/rencana";
@@ -10,13 +10,14 @@ import { IsianTeks } from "@/komponen/ui/Isian";
 import { Kartu } from "@/komponen/ui/Kartu";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { lupakanKodeTautan, useKodeTautan } from "@/lib/kode-tautan";
 
 export function IsiGabung() {
-  const params = useSearchParams();
   const router = useRouter();
   const { pilihRencana } = useRencana();
 
-  const [kode, setKode] = useState(params.get("kode") ?? "");
+  const kodeTautan = useKodeTautan("gabung");
+  const [kode, setKode] = useState(kodeTautan);
   const [nama, setNama] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function IsiGabung() {
     try {
       const klien = await ambilKlien();
       const res = await klien.gabungPasangan(kode.trim(), nama.trim() || undefined);
+      lupakanKodeTautan("gabung");
       simpanRencanaAktifLokal(res.rencana_id);
       setBerhasil({ nama: res.nama, rencanaId: res.rencana_id });
       await pilihRencana(res.rencana_id).catch(() => undefined);

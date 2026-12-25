@@ -1,12 +1,13 @@
 "use client";
 
-import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { Logo, LogoTanda } from "@/komponen/ui/Logo";
+import { PilGeser } from "@/komponen/ui/PilGeser";
 import { SakelarTema } from "./SakelarTema";
 import { MENU, aktif } from "./menu";
+import { useSiapPrapemuatan } from "./prapemuatan";
 import { KUERI_DIAM, SIAPKAN, sedangLanjut } from "./skrip-awal";
 
 /** Letak logo di layar, supaya intro beranda bisa menaruhnya di tengah lebih dulu. */
@@ -37,6 +38,7 @@ function titikKapsul() {
  */
 export function Navbar() {
   const pathname = usePathname();
+  const prefetch = useSiapPrapemuatan() ? null : false;
   // `langsung`: kapsul sudah ada sebelum halaman dimuat ulang, jadi tidak perlu muncul lagi
   const [{ kapsul, langsung }, setKapsul] = useState({ kapsul: false, langsung: false });
 
@@ -61,12 +63,9 @@ export function Navbar() {
   return (
     <header data-kapsul={kapsul} style={{ viewTransitionName: "kepala-situs" }} className="pointer-events-none fixed inset-x-7 top-6 z-50 hidden justify-center pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] md:flex lg:inset-x-8 print:hidden">
       <div className="pointer-events-auto relative grid h-[68px] w-full max-w-[1248px] grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <motion.span
+        <span
           aria-hidden
-          initial={false}
-          animate={kapsul ? { opacity: 1, scaleX: 1, scaleY: 1 } : { opacity: 0, scaleX: 0.96, scaleY: 0.8 }}
-          {...(langsung ? { transition: { duration: 0 } } : null)}
-          className="absolute -inset-x-4 inset-y-0 rounded-full border border-garis bg-permukaan shadow-kertas lg:-inset-x-5"
+          className={`absolute -inset-x-4 inset-y-0 rounded-full border border-garis bg-permukaan shadow-kertas ease-[cubic-bezier(0.3,1.15,0.4,1)] lg:-inset-x-5 ${langsung ? "" : "transition-[opacity,scale] duration-[420ms]"} ${kapsul ? "" : "scale-x-[0.96] scale-y-[0.8] opacity-0"}`}
         />
         <div className="relative justify-self-start">
           <Link
@@ -89,13 +88,14 @@ export function Navbar() {
                 <li key={m.href}>
                   <Link
                     href={m.href}
+                    prefetch={prefetch}
                     aria-current={ya ? "page" : undefined}
                     className={`t-kecil relative inline-flex h-11 items-center px-3 transition-colors hover:text-merek lg:px-4 ${
                       ya ? "font-semibold text-merek" : "text-teks"
                     }`}
                   >
                     {m.label}
-                    {ya ? <motion.span layoutId="menu-aktif" aria-hidden className="absolute inset-x-2 bottom-0 h-[3px] bg-aksen" style={{ borderRadius: 9999 }} /> : null}
+                    {ya ? <PilGeser grup="menu-aktif" className="inset-x-2 bottom-0 h-[3px] bg-aksen" /> : null}
                   </Link>
                 </li>
               );

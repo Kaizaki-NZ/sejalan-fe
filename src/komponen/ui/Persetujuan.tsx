@@ -79,13 +79,13 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false 
   );
 }
 
-/** Skip hanya ada di mode contoh. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri. */
+/** "Setujui untuk berdua" hanya ada di mode contoh. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri. */
 export function useBisaSkip(objek: Objek, objekId: string | null = null) {
   const { data, modeNyata } = useDataRencana();
   return !modeNyata && !setujuBerdua(data.rencana, objek, objekId);
 }
 
-export const CATATAN_SKIP = "Sedang mencoba? Skip mencatat persetujuan untuk kalian berdua.";
+export const CATATAN_SKIP = "Mencoba sendirian? Tombol Setujui untuk berdua mencatat persetujuan kedua calon sekaligus.";
 
 /** Untuk demo satu perangkat: mencatat persetujuan kedua calon sekaligus, lalu melanjutkan seperti biasa. */
 export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, sesudah }: { objek: Objek; objekId?: string | null; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; sesudah?: () => void }) {
@@ -100,7 +100,7 @@ export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati
         if (await lewatiPersetujuan(objek, objekId)) sesudah?.();
       }}
     >
-      {sibuk === "lewati" ? "Menyimpan..." : "Skip"}
+      {sibuk === "lewati" ? "Menyimpan..." : "Setujui untuk berdua"}
       <ChevronsRight className="size-5" aria-hidden />
     </Tombol>
   );

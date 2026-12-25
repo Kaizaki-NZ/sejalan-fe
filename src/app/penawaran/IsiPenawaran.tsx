@@ -16,7 +16,7 @@ import { PerluRencana } from "@/komponen/kerangka/PerluRencana";
 import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { Pil } from "@/komponen/ui/Pil";
-import { Tab } from "@/komponen/ui/Tab";
+import { Tab, panelTab } from "@/komponen/ui/Tab";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
@@ -83,8 +83,10 @@ function Muatan() {
         }
       />
       <IsiHalaman>
-        <Tab label="Sumber penawaran" pilihan={TAB} nilai={tab} onUbah={setTab} className="max-w-[460px]" />
-        {isi}
+        <Tab label="Sumber penawaran" pilihan={TAB} nilai={tab} onUbah={setTab} panel="isi-penawaran" className="max-w-[460px]" />
+        <div {...panelTab("isi-penawaran", tab)} className="flex min-w-0 flex-col gap-4 md:gap-7">
+          {isi}
+        </div>
       </IsiHalaman>
     </>
   );

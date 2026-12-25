@@ -5,7 +5,7 @@ import { useId, useState } from "react";
 import { perubahanSaran } from "@/data/isian-profil";
 import { useDataRencana } from "@/data/rencana";
 import type { AcaraStreamAgen, AksiDisarankan, DewanAgen, JejakKoreksi, NamaSubAgen } from "@/data/tipe";
-import { tanpaIstilah } from "@/data/turunan";
+import { NAMA_ALAT, tanpaIstilah } from "@/data/turunan";
 import { Pil } from "@/komponen/ui/Pil";
 import { Tombol } from "@/komponen/ui/Tombol";
 import { TombolSalin } from "@/komponen/ui/TombolSalin";
@@ -69,14 +69,13 @@ export function AliranLiveAgen({ acara, ringkas = false }: { acara: AcaraStreamA
 
         if (a.tipe === "panggil_alat" || a.tipe === "hasil_alat") {
           const hasil = a.tipe === "hasil_alat";
-          const ms = typeof d.durasi_ms === "number" ? `${d.durasi_ms} md` : null;
           const pemicu = d.sumber_pemicu === "tool_call_llm" ? "Dipilih AI" : "Aturan tetap";
           return (
             <li key={a.id} className="t-kecil flex items-center gap-2.5 rounded-kontrol bg-permukaan-2 px-3.5 py-2">
               {hasil ? <Check className="size-4 shrink-0 text-aman" strokeWidth={2.5} aria-hidden /> : <Wrench className="size-4 shrink-0 text-merek" aria-hidden />}
-              <span className="min-w-0 flex-1 truncate">
-                <code className="font-mono font-semibold">{String(d.alat ?? "")}</code>
-                {hasil ? <span className="text-teks-redup"> · {pemicu}{ms ? ` · ${ms}` : ""}</span> : <span className="text-teks-redup"> sedang dipanggil...</span>}
+              <span className="min-w-0 flex-1">
+                <span className="font-semibold">{NAMA_ALAT[String(d.alat)] ?? "Memakai alat hitung"}</span>
+                <span className="text-teks-redup">{hasil ? ` · selesai · ${pemicu}` : "..."}</span>
               </span>
             </li>
           );
@@ -291,7 +290,7 @@ export function TimelineKoreksiMandiri({ jejak }: { jejak: JejakKoreksi[] }) {
               <p className="t-kecil text-teks-redup">
                 Biaya {rupiahSingkat(j.biaya_sebelum)} → <strong>{rupiahSingkat(j.biaya_sesudah)}</strong>
                 {j.bulan_sebelum !== null || j.bulan_sesudah !== null
-                  ? ` · Siap rumah ${j.bulan_sebelum ?? "-"} bln → ${j.bulan_sesudah ?? "-"} bln`
+                  ? ` · Siap rumah ${j.bulan_sebelum ?? "-"} bulan → ${j.bulan_sesudah ?? "-"} bulan`
                   : ""}
               </p>
             </div>

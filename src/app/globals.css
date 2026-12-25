@@ -661,9 +661,33 @@ html[data-intro] .intro-susul {
 html[data-lanjut]:not([data-siap]) body {
   opacity: 0;
 }
+[data-muncul] {
+  transition:
+    opacity 550ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda-muncul, 0s),
+    transform 550ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda-muncul, 0s);
+}
+[data-muncul]:not([data-masuk]) {
+  opacity: 0;
+  transform: translateY(22px);
+}
 [data-muncul][data-langsung] {
   opacity: 1 !important;
   transform: none !important;
+  transition: none;
+}
+[data-tumbuh] {
+  clip-path: inset(0 0 0 0 round 12px);
+  transition: clip-path 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--tunda-muncul, 0s);
+}
+[data-tumbuh]:not([data-masuk]) {
+  clip-path: inset(0 100% 0 0 round 12px);
+}
+/* Tanpa JavaScript tidak ada yang menandai isi sudah masuk layar. */
+@media (scripting: none) {
+  [data-muncul] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
 /* Judul digerakkan JudulBerubah. Bila skripnya gagal dimuat, judul tetap muncul sendiri. */
 html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
@@ -692,6 +716,12 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
     transform: none;
   }
 }
+@keyframes hilang {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
 @keyframes denyut {
   50% {
     opacity: 0.55;
@@ -710,6 +740,9 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
 }
 .muncul {
   animation: muncul 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hilang {
+  animation: hilang 220ms ease-in both;
 }
 .denyut {
   animation: denyut 1.4s ease-in-out infinite;
@@ -812,6 +845,7 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
   ::view-transition-old(*),
@@ -825,7 +859,9 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
 /* Kontras tinggi Windows menghapus warna latar, jadi pilihan aktif ditandai dengan warna sistem dan garis. */
 @media (forced-colors: active) {
   [role="tab"][aria-selected="true"],
-  [role="tab"][aria-selected="true"] > * {
+  [role="tab"][aria-selected="true"] > *,
+  [role="radio"][aria-checked="true"],
+  [role="radio"][aria-checked="true"] > * {
     forced-color-adjust: none;
     background: Highlight !important;
     color: HighlightText !important;
@@ -845,6 +881,9 @@ html[data-intro] :not([data-berubah]) > [data-teks="akhir"] {
   [data-muncul] {
     opacity: 1 !important;
     transform: none !important;
+  }
+  [data-tumbuh] {
+    clip-path: none !important;
   }
   /* Selama panel ringkasan terbuka, hanya lembarnya yang tercetak. */
   body:has(> .lembar-cetak) > :not(.lembar-cetak) {

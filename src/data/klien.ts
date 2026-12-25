@@ -64,8 +64,8 @@ export type FilterKatalog = {
 
 /** Semua yang dibutuhkan website dari backend. Dipenuhi oleh backend asli dan oleh data contoh. */
 export interface Klien {
-  /** Rencana terakhir milik sesi ini, atau rencana contoh yang baru. */
-  bukaRencana(): Promise<string>;
+  /** Rencana terakhir milik sesi ini, atau rencana contoh yang baru. `daftar` diisi bila sudah diambil. */
+  bukaRencana(daftar?: { id: string }[]): Promise<string>;
   daftarRencana(): Promise<RingkasanDaftarRencana[]>;
   buatRencanaBaru(isi: BuatRencanaBaru): Promise<{ id: string }>;
   undanganPasangan(id: string): Promise<UndanganPasangan>;
@@ -116,6 +116,7 @@ export interface Klien {
     pertanyaan: string,
     opsi?: { sebagai_pihak_id?: string | null; nada_negosiasi?: NadaNegosiasi },
     onAcara?: (a: AcaraStreamAgen) => void,
+    hentikan?: AbortSignal,
   ): Promise<HasilKopilot>;
   jalankanMutasiMentah(method: "PUT" | "POST", endpointApi: string, payload?: Record<string, unknown>): Promise<unknown>;
   riwayat(id: string): Promise<LangkahAgen[]>;
@@ -130,6 +131,18 @@ export const KODE_TERPUTUS = "SAMBUNGAN_TERPUTUS";
 const terputus = () => new GalatApi(KODE_TERPUTUS, "Sambungan terputus saat agen bekerja.");
 
 export type Sesi = { token: () => Promise<string>; segarkan: () => Promise<string> };
+
+/** Batas waktu, digabung dengan tombol berhenti bila ada. `AbortSignal.any` belum ada di sebagian browser yang didukung. */
+function batasWaktu(hentikan?: AbortSignal): AbortSignal {
+  const batas = AbortSignal.timeout(BATAS_WAKTU_MS);
+  if (!hentikan) return batas;
+  const gabungan = new AbortController();
+  for (const s of [batas, hentikan]) {
+    if (s.aborted) gabungan.abort(s.reason);
+    else s.addEventListener("abort", () => gabungan.abort(s.reason), { once: true });
+  }
+  return gabungan.signal;
+}
 
 /** Pembaca SSE generik dari Response.body (menangani potongan chunk dan CRLF/LF). */
 async function bacaStreamSse<T>(res: Response, onAcara?: (a: AcaraStreamAgen) => void): Promise<T | null> {
@@ -231,6 +244,7 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     isi: unknown,
     fallbackJalur: string,
     onAcara?: (a: AcaraStreamAgen) => void,
+    hentikan?: AbortSignal,
     ulang = true,
   ): Promise<T> {
     const token = ulang ? await sesi.token() : await sesi.segarkan();
@@ -244,13 +258,13 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
           Accept: "text/event-stream",
         },
         body: JSON.stringify(isi),
-        signal: AbortSignal.timeout(BATAS_WAKTU_MS),
+        signal: batasWaktu(hentikan),
       });
     } catch {
       // permintaan bisa sudah sampai di server, jadi tidak dikirim ulang otomatis
       throw terputus();
     }
-    if (res.status === 401 && ulang) return panggilStream<T>(jalur, isi, fallbackJalur, onAcara, false);
+    if (res.status === 401 && ulang) return panggilStream<T>(jalur, isi, fallbackJalur, onAcara, hentikan, false);
     const tipe = res.headers.get("content-type") ?? "";
     if (!res.ok || !tipe.includes("text/event-stream")) {
       const j = (await res.json().catch(() => null)) as { ok?: boolean; data?: T; kode?: string; pesan?: string } | null;
@@ -269,8 +283,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
 
   const r = (id: string, akhir = "") => `/rencana/${id}${akhir}`;
   return {
-    async bukaRencana() {
-      const { daftar } = await panggil<{ daftar: { id: string }[] }>("GET", "/rencana");
+    async bukaRencana(sudahAda) {
+      const daftar = sudahAda ?? (await panggil<{ daftar: { id: string }[] }>("GET", "/rencana")).daftar;
       if (daftar[0]) return daftar[0].id;
       return (await panggil<{ id: string }>("POST", "/rencana", { contoh: true })).id;
     },
@@ -331,8 +345,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     jalankanAgen: (id) => panggil("POST", r(id, "/agen/jalankan"), {}),
     jalankanAgenStream: (id, onAcara) => panggilStream(r(id, "/agen/stream"), {}, r(id, "/agen/jalankan"), onAcara),
     tanyaKopilot: (id, pertanyaan, opsi) => panggil("POST", r(id, "/agen/tanya"), { pertanyaan, ...opsi }),
-    tanyaKopilotStream: (id, pertanyaan, opsi, onAcara) =>
-      panggilStream(r(id, "/agen/tanya/stream"), { pertanyaan, ...opsi }, r(id, "/agen/tanya"), onAcara),
+    tanyaKopilotStream: (id, pertanyaan, opsi, onAcara, hentikan) =>
+      panggilStream(r(id, "/agen/tanya/stream"), { pertanyaan, ...opsi }, r(id, "/agen/tanya"), onAcara, hentikan),
     jalankanMutasiMentah: (method, endpointApi, payload) => {
       const bersih = endpointApi.startsWith("/api/") ? endpointApi.slice(4) : endpointApi;
       return panggil(method, bersih, payload ?? {});
