@@ -160,6 +160,23 @@ describe("balasan vendor", () => {
     expect(["Charge katering luar", "Pajak", "Listrik tambahan", "Biaya lembur"].map(jumlah)).toEqual([1, 1, 1, 1]);
   });
 
+  it("menyamakan 6 jenis biaya pokok backend dan tidak menyembunyikan biaya tambahan", () => {
+    const jumlah = (jenis: string) => biayaTambahan([{ id: "1", jenis, nilai: 1, kutipan: "", perlu_ditanyakan: false }]).length;
+    const pokok = ["katering", "sewa_gedung", "paket_wo", "dekorasi", "dokumentasi", "rias_pengantin", " SEWA_GEDUNG "];
+    expect(pokok.map(jumlah)).toEqual(pokok.map(() => 0));
+
+    const tambahan = [
+      "transport_dekorasi",
+      "kebersihan_gedung",
+      "makan_kru_katering",
+      "bongkar_pasang_dekorasi",
+      "parkir_gedung",
+      "sewa_sound",
+      "dekorasi_mobil",
+    ];
+    expect(tambahan.map(jumlah)).toEqual(tambahan.map(() => 1));
+  });
+
   it("dua biaya di satu kalimat tetap tampil keduanya", () => {
     const b = (id: string, kutipan: string) => ({ id, jenis: id, nilai: 1000, kutipan, perlu_ditanyakan: false });
     const p = pecahBalasan("Genset Rp1.000 dan parkir Rp1.000.", [b("genset", "Genset Rp1.000"), b("parkir", "parkir Rp1.000")]);

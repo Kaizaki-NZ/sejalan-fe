@@ -1,3 +1,4 @@
+import { rupiahSingkat } from "@/lib/format";
 import type { Benturan, Biaya, Calon, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
@@ -115,11 +116,41 @@ export function benturanUnik(daftar: Skenario[]): Benturan[] {
   return [...peta.values()];
 }
 
-/** Harga paket utama, bukan biaya tambahan. AI bebas menamai jenis, misalnya "Biaya katering per tamu". */
-const biayaPokok = (b: Biaya) =>
-  /(paket|katering|prasmanan|sewa|gedung|dekorasi|dokumentasi|rias)/i.test(b.jenis) &&
-  !/(pajak|layanan|service|lembur|overtime|listrik|genset|charge|luar|corkage|tambahan|loading)/i.test(b.jenis);
+/** Harga paket utama vendor sesuai sejalan-be. Jenis lain dihitung sebagai biaya tambahan di luar brosur. */
+const JENIS_BIAYA_POKOK = new Set([
+  "katering",
+  "sewa_gedung",
+  "paket_wo",
+  "dekorasi",
+  "dokumentasi",
+  "rias_pengantin",
+]);
+
+/** Harga paket utama, bukan biaya tambahan. Mengecek daftar resmi backend dulu, lalu fallback nama bebas. */
+const biayaPokok = (b: Biaya) => {
+  const jenis = b.jenis.trim().toLowerCase();
+  if (JENIS_BIAYA_POKOK.has(jenis)) return true;
+  return (
+    /(paket|katering|prasmanan|sewa|gedung|dekorasi|dokumentasi|rias)/i.test(jenis) &&
+    !/(pajak|layanan|service|lembur|overtime|listrik|genset|charge|luar|corkage|tambahan|loading|kebersihan|transport|ongkir|parkir|kru|crew|bongkar|pasang|sound|musik|mc|retouch|akomodasi|mobil)/i.test(jenis)
+  );
+};
 export const biayaTambahan = (daftar: Biaya[]) => daftar.filter((b) => !biayaPokok(b));
+
+/** Biaya tambahan yang masih berlaku dan tidak digratiskan dari seluruh balasan yang dihitung, dari balasan terlama. */
+export function biayaTambahanAktif(balasan: Penawaran[]): Biaya[] {
+  return balasan
+    .toReversed()
+    .flatMap((b) => biayaTambahan(biayaBerlaku(b)))
+    .filter((b) => b.nilai !== 0);
+}
+
+/** Format satu butir biaya untuk tampilan: angka rupiah, "Gratis" bila nol, atau "Tanyakan" bila belum pasti. */
+export function labelNilaiBiaya(nilai: number | null): string {
+  if (nilai === null) return "Tanyakan";
+  if (nilai === 0) return "Gratis";
+  return rupiahSingkat(nilai);
+}
 
 const NAMA_BIAYA: Record<string, string> = { layanan_pajak: "Layanan dan pajak", sewa_gedung: "Sewa gedung", paket_wo: "Paket WO", rias_pengantin: "Rias pengantin" };
 export function namaBiaya(jenis: string): string {

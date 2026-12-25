@@ -71,6 +71,7 @@ export function IsiPortalVendor() {
   const [memuat, setMemuat] = useState(false);
   const [mengirim, setMengirim] = useState(false);
   const [galat, setGalat] = useState<string | null>(null);
+  const [galatKirim, setGalatKirim] = useState<string | null>(null);
   const [sukses, setSukses] = useState<string | null>(null);
 
   const [vendorDiketik, setVendorNama] = useState<string | null>(null);
@@ -78,7 +79,7 @@ export function IsiPortalVendor() {
   const [isiBalasan, setIsiBalasan] = useState("");
 
   const uji = ruang?.mode_demo === true;
-  const vendorNama = vendorDiketik ?? (ruang ? (vendorDituju(ruang) ?? "") : "");
+  const vendorNama = ruang?.vendor_nama ?? vendorDiketik ?? (ruang ? (vendorDituju(ruang) ?? "") : "");
 
   const muatRuang = useCallback(async (kode: string, diam = false) => {
     const bersih = kode.trim().toUpperCase();
@@ -86,13 +87,15 @@ export function IsiPortalVendor() {
     if (!diam) {
       setMemuat(true);
       setGalat(null);
+      setGalatKirim(null);
+      setSukses(null);
     }
     try {
       const klien = await ambilKlien();
       const data = await klien.ambilRuangPortalVendor(bersih);
       setRuang(data);
       setKodeAktif(bersih);
-      setGalat(null);
+      if (!diam) setGalat(null);
     } catch (e) {
       // gangguan sesaat saat menyegarkan otomatis diabaikan
       if (diam && !ruangTertutup(e)) return;
@@ -135,9 +138,9 @@ export function IsiPortalVendor() {
   }, [kodeAktif, muatRuang]);
 
   async function kirimBalasan() {
-    if (!kodeAktif || isiBalasan.trim().length < 5 || vendorNama.trim().length < 2 || mengirim) return;
+    if (!kodeAktif || !ruang?.pesan.length || isiBalasan.trim().length < 5 || vendorNama.trim().length < 2 || mengirim) return;
     setMengirim(true);
-    setGalat(null);
+    setGalatKirim(null);
     setSukses(null);
     try {
       const klien = await ambilKlien();
@@ -151,7 +154,7 @@ export function IsiPortalVendor() {
       setSukses("Balasan terkirim ke pasangan.");
       await muatRuang(kodeAktif, true);
     } catch (e) {
-      setGalat(e instanceof GalatApi ? e.message : "Gagal mengirim balasan vendor.");
+      setGalatKirim(e instanceof GalatApi ? e.message : "Gagal mengirim balasan vendor.");
     } finally {
       setMengirim(false);
     }
@@ -260,10 +263,11 @@ export function IsiPortalVendor() {
                         key={preset.id}
                         type="button"
                         onClick={() => {
-                          setVendorNama(preset.vendor);
+                          if (!ruang.vendor_nama) setVendorNama(preset.vendor);
                           setKategori(preset.kategori);
                           setIsiBalasan(preset.teks);
                           setSukses(null);
+                          setGalatKirim(null);
                         }}
                         className="flex flex-col gap-0.5 rounded-kontrol border border-garis bg-permukaan-2 p-3 text-left transition-colors hover:border-merek"
                       >
@@ -293,6 +297,12 @@ export function IsiPortalVendor() {
               />
               <p className="t-kecil text-teks-redup">Pasangan membaca balasanmu dengan bantuan AI yang mencari biaya di dalamnya.</p>
 
+              {galatKirim ? (
+                <p role="alert" className="t-kecil rounded-kontrol bg-buruk-pucat p-3.5 text-buruk">
+                  {galatKirim}
+                </p>
+              ) : null}
+
               {sukses ? (
                 <p role="status" className="t-kecil flex items-center gap-2 rounded-kontrol bg-aman-pucat p-3.5 text-aman">
                   <Check className="size-4 shrink-0" aria-hidden />
@@ -300,7 +310,11 @@ export function IsiPortalVendor() {
                 </p>
               ) : null}
 
-              <Tombol penuh disabled={mengirim || isiBalasan.trim().length < 5 || vendorNama.trim().length < 2} onClick={() => void kirimBalasan()}>
+              {!ruang.pesan.length ? (
+                <p className="t-kecil text-teks-redup">Tunggu pesan pertama dari pasangan sebelum mengirim balasan.</p>
+              ) : null}
+
+              <Tombol penuh disabled={mengirim || !ruang.pesan.length || isiBalasan.trim().length < 5 || vendorNama.trim().length < 2} onClick={() => void kirimBalasan()}>
                 <Send className="size-4" aria-hidden />
                 {mengirim ? "Mengirim balasan..." : "Kirim balasan"}
               </Tombol>

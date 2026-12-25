@@ -146,6 +146,18 @@ describe("T1-06: portal vendor", () => {
     expect(vendorDituju(ruang({ pesan: [keluar] }))).toBe("Katering Melati");
     expect(vendorDituju(ruang({}))).toBeNull();
   });
+
+  it("meneruskan pesan galat 409 dan 429 dari backend secara utuh", async () => {
+    const klien409 = buatKlienLangsung(sesi(), async () => jawab({ ok: false, kode: "STATUS_TIDAK_SAH", pesan: "Belum ada pesan dari pasangan untuk dibalas." }, 409));
+    await expect(
+      klien409.balasPortalVendor({ kode: "SJ-1234-5678", vendor_nama: "V", kategori: "katering", isi_balasan: "Halo Kak" }),
+    ).rejects.toMatchObject({ status: 409, message: "Belum ada pesan dari pasangan untuk dibalas." });
+
+    const klien429 = buatKlienLangsung(sesi(), async () => jawab({ ok: false, kode: "BATAS_PEMAKAIAN", pesan: "Batas 10 balasan per pesan tercapai." }, 429));
+    await expect(
+      klien429.balasPortalVendor({ kode: "SJ-1234-5678", vendor_nama: "V", kategori: "katering", isi_balasan: "Halo Kak" }),
+    ).rejects.toMatchObject({ status: 429, message: "Batas 10 balasan per pesan tercapai." });
+  });
 });
 
 describe("T1-11: hapus rencana", () => {
