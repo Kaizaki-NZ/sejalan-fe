@@ -1,4 +1,5 @@
 import rekaman from "./katalog-rumah.json";
+import { rupiahSingkat } from "@/lib/format";
 import type { ItemKatalogRumah, KondisiRumah, RencanaKpr, RumahTerdekat } from "./tipe";
 
 /** Rekaman jawaban `/rumah/katalog` dari backend. Tampil lebih dulu, lalu diganti jawaban terbaru. */
@@ -34,6 +35,11 @@ export function saringKatalog(daftar: ItemKatalogRumah[], s: Saringan): ItemKata
 export const kunciRumah = (x: ItemKatalogRumah) => [x.kota_kab, x.kecamatan_contoh, x.tipe_rumah, x.kondisi].join("|");
 
 export const namaTipe = (x: ItemKatalogRumah) => (x.tipe_rumah.startsWith("Apartemen") ? "Apartemen 2BR" : `Tipe ${x.tipe_rumah}`);
+
+/** Harga dari pengembang hanya satu angka, jadi tidak ditulis sebagai rentang. */
+export const hargaTunggal = (x: ItemKatalogRumah) => x.harga_min === x.harga_maks;
+
+export const rentangHarga = (x: ItemKatalogRumah) => (hargaTunggal(x) ? rupiahSingkat(x.harga_maks, 2) : `${rupiahSingkat(x.harga_min, 2)} – ${rupiahSingkat(x.harga_maks, 2)}`);
 
 export type GambarRumah = "rumah-kecil" | "rumah-sedang" | "rumah-besar" | "apartemen";
 
