@@ -85,6 +85,10 @@ export function sasaranSaran(aksi: AksiDisarankan, rencanaId: string): keyof Isi
   return (["pesta", "profil", "kpr"] as const).find((x) => aksi.endpoint === `/api/rencana/${rencanaId}/${x}`) ?? null;
 }
 
+/** Saran menawar vendor terpilih. Hasilnya draf pesan, jadi tidak ada angka rencana yang berubah. */
+export const saranTawar = (aksi: AksiDisarankan, rencanaId: string): boolean =>
+  aksi.jenis === "api_mutasi" && aksi.method === "POST" && aksi.endpoint === `/api/rencana/${rencanaId}/pesan/nego`;
+
 function tulisNilai(kolom: string, v: unknown): string {
   if (v === null || v === undefined || v === "") return "belum diisi";
   if (typeof v !== "number") return { ...LABEL_SKEMA_HUNIAN, ...LABEL_KONDISI_RUMAH }[String(v)] ?? String(v);

@@ -122,6 +122,9 @@ export function buatKlienContoh(jeda = 900): Klien {
       r.status = "MEMERIKSA_BIAYA";
       return {};
     },
+    kirimKelompok: tetap,
+    perbandinganKatering: async () => null,
+    pilihKatering: tetap,
     buatKodePortalVendor: tetap,
     ambilRuangPortalVendor: tetap,
     balasPortalVendor: tetap,

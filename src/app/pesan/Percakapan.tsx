@@ -35,7 +35,7 @@ function Giliran({ dari, nama, keterangan, children }: { dari: "kami" | "vendor"
 
 const gayaIsi = "rounded-kartu p-4 whitespace-pre-line wrap-break-word";
 
-export function PesanKeluar({ pesan, proses = false, gagal = false }: { pesan: PesanVendor; proses?: boolean; gagal?: boolean }) {
+export function PesanKeluar({ pesan, untuk, proses = false, gagal = false }: { pesan: PesanVendor; untuk?: string[]; proses?: boolean; gagal?: boolean }) {
   const waktu = pesan.dikirim_pada ?? pesan.dibuat;
   return (
     <Giliran
@@ -54,7 +54,10 @@ export function PesanKeluar({ pesan, proses = false, gagal = false }: { pesan: P
         )
       }
     >
-      <p className={`${gayaIsi} bg-merek-pucat`}>{pesan.isi}</p>
+      <div className={`${gayaIsi} flex flex-col gap-3 bg-merek-pucat`}>
+        <p>{pesan.isi}</p>
+        {untuk ? <p className="t-kecil border-t border-garis pt-3">Dikirim ke {untuk.join(", ")}.</p> : null}
+      </div>
     </Giliran>
   );
 }
@@ -115,7 +118,7 @@ export function DaftarPercakapan({ acuan, baris, cek, emailGagal, children }: { 
         const cekIni = b.id === terakhir ? cek : { memeriksa: false, skor: null };
         return [
           b.putaran !== baris[i - 1]?.putaran ? <BatasPutaran key={`p${b.putaran}`} putaran={b.putaran} /> : null,
-          b.jenis === "keluar" ? <PesanKeluar key={b.id} pesan={b.pesan} gagal={emailGagal(b.pesan)} /> : <PesanMasuk key={b.id} baris={b} cek={cekIni} />,
+          b.jenis === "keluar" ? <PesanKeluar key={b.id} pesan={b.pesan} untuk={b.untuk} gagal={emailGagal(b.pesan)} /> : <PesanMasuk key={b.id} baris={b} cek={cekIni} />,
         ];
       })}
       {children}

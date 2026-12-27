@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useDataRencana } from "@/data/rencana";
-import type { RingkasanKeluarga } from "@/data/tipe";
+import type { PerbandinganKatering, RingkasanKeluarga } from "@/data/tipe";
 import { barisCicilan, pihakDenganPeran, setujuBerdua, skenarioSepakat, skenarioTarget, skenarioUsulan, sudahSampai } from "@/data/turunan";
 import { AktivitasAgen } from "@/komponen/kerangka/AktivitasAgen";
 import { IsiHalaman, KepalaHalaman } from "@/komponen/kerangka/KepalaHalaman";
@@ -17,7 +17,7 @@ import { BarisNilai, Garis, Kartu } from "@/komponen/ui/Kartu";
 import { CATATAN_SKIP, DaftarSetuju, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Muncul } from "@/komponen/ui/Muncul";
 import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
-import { persenDariBp, rupiahSingkat } from "@/lib/format";
+import { persenDariBp, rupiahPenuh, rupiahSingkat } from "@/lib/format";
 import { IsiRingkasan, KepalaRingkasan, LembarCetak } from "./LembarRingkasan";
 
 export function IsiPersetujuan() {
@@ -143,6 +143,9 @@ function Memilih() {
   const danaKurang = !s.detail_hitung.sanggup_dibayar;
   const lain = pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a");
   const pilihanLain = r.persetujuan.findLast((x) => x.versi === r.versi && x.objek === "rencana_akhir" && x.keputusan === "setuju" && x.pihak_id === lain.id)?.objek_id;
+  // backend menolak persetujuan akhir selama katering yang dipakai belum jelas
+  const belumPilihKatering = data.banding !== null && data.banding.vendor_terpilih === null;
+  const mati = danaKurang || belumPilihKatering;
   const bedaPilihan = pilihanLain === s.id ? undefined : r.skenario.find((x) => x.id === pilihanLain);
   return (
     <>
@@ -197,6 +200,7 @@ function Memilih() {
               {rupiahSingkat(s.biaya_pesta)}, {s.jumlah_tamu} tamu
             </h2>
             <DaftarSetuju objek="rencana_akhir" objekId={s.id} />
+            {data.banding ? <KateringDipakai banding={data.banding} /> : null}
             {bedaPilihan ? (
               <p role="status" className="t-kecil rounded-kontrol bg-merek-pucat p-3.5">
                 {lain.nama} menyetujui pilihan lain: {bedaPilihan.label} ({rupiahSingkat(bedaPilihan.biaya_pesta)}).
@@ -213,9 +217,9 @@ function Memilih() {
                   Kunci rencana
                 </Tombol>
               ) : (
-                <TombolSetuju objek="rencana_akhir" objekId={s.id} kata="Setujui" penuh mati={danaKurang} />
+                <TombolSetuju objek="rencana_akhir" objekId={s.id} kata="Setujui" penuh mati={mati} />
               )}
-              <TombolSkip objek="rencana_akhir" objekId={s.id} penuh mati={danaKurang} />
+              <TombolSkip objek="rencana_akhir" objekId={s.id} penuh mati={mati} />
               <TombolRingkasanKeluarga />
               <Tombol jenis="garis" penuh disabled={sibuk !== null} onClick={() => router.push("/profil")}>
                 Ubah syarat
@@ -224,12 +228,36 @@ function Memilih() {
             <p className={`t-kecil ${danaKurang ? "rounded-kontrol bg-buruk-pucat p-3.5" : "text-teks-redup"}`}>
               {danaKurang
                 ? "Pilihan ini memakai dana darurat, jadi belum bisa disetujui. Ubah syarat dulu."
-                : `Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama.${bisaSkip ? ` ${CATATAN_SKIP}` : ""}`}
+                : belumPilihKatering
+                  ? "Persetujuan dibuka setelah kalian memilih katering."
+                  : `Rencana terkunci setelah kalian berdua menyetujui pilihan yang sama.${bisaSkip ? ` ${CATATAN_SKIP}` : ""}`}
             </p>
           </Kartu>
         </div>
       </IsiHalaman>
     </>
+  );
+}
+
+function KateringDipakai({ banding }: { banding: PerbandinganKatering }) {
+  const dipakai = banding.daftar.find((v) => v.terpilih);
+  return (
+    <div className={`flex flex-col items-start gap-3 rounded-kontrol p-3.5 ${dipakai ? "bg-permukaan-2" : "bg-aksen-pucat"}`}>
+      <div className="min-w-0">
+        <p className="t-kecil text-teks-redup">Katering yang dipakai</p>
+        <p className="font-semibold wrap-break-word">{dipakai?.vendor_nama ?? "Belum dipilih"}</p>
+        <p className="t-kecil">
+          {!dipakai
+            ? "Agen tidak mengusulkan katering karena harganya belum cukup jelas. Pilih dulu sebelum menyetujui rencana."
+            : dipakai.total === null
+              ? null
+              : `Total ${rupiahPenuh(dipakai.total)} untuk ${banding.jumlah_tamu} tamu${dipakai.status === "pasti" ? "" : ", belum pasti"}.`}
+        </p>
+      </div>
+      <TautanTombol href="/penawaran" jenis={dipakai ? "garis" : "merek"} className="px-4 text-sm">
+        {dipakai ? "Ganti katering" : "Pilih katering"}
+      </TautanTombol>
+    </div>
   );
 }
 
@@ -267,6 +295,7 @@ function Terkunci() {
             {s ? (
               <>
                 <BarisNilai label="Pilihan" nilai={s.label} />
+                {data.banding?.vendor_terpilih ? <BarisNilai label="Katering" nilai={data.banding.vendor_terpilih} /> : null}
                 <BarisNilai label="Biaya pesta" nilai={rupiahSingkat(s.biaya_pesta)} />
                 {s.bulan_menunggu === null ? null : <BarisNilai label="Dana awal rumah siap" nilai={`${s.bulan_menunggu} bulan`} />}
                 {cicilan ? <BarisNilai {...cicilan} /> : null}

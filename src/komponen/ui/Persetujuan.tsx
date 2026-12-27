@@ -3,7 +3,7 @@
 import { ChevronsRight, RefreshCw } from "lucide-react";
 import { useDataRencana } from "@/data/rencana";
 import type { Calon, Objek } from "@/data/tipe";
-import { pihakDenganPeran, setujuBerdua, sudahSetuju } from "@/data/turunan";
+import { pihakDenganPeran, setujuBerdua, sudahSetuju, type Dituju } from "@/data/turunan";
 import { Avatar } from "./Kartu";
 import { Pil } from "./Pil";
 import { Tombol } from "./Tombol";
@@ -11,7 +11,7 @@ import { Tombol } from "./Tombol";
 const CALON: Calon[] = ["calon_a", "calon_b"];
 
 /** Baris status persetujuan kedua calon untuk satu objek pada versi yang tampil. */
-export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?: string | null }) {
+export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?: Dituju }) {
   const { data, modeNyata } = useDataRencana();
   return (
     <ul className="flex flex-col gap-3">
@@ -44,7 +44,7 @@ export function DaftarSetuju({ objek, objekId = null }: { objek: Objek; objekId?
  * - Mode contoh: setelah satu calon setuju, tombol berubah menjadi ajakan berpindah peran.
  * - Mode nyata 2 perangkat: menunggu perangkat pasangan dan statusnya disegarkan otomatis oleh PerluRencana.
  */
-export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false }: { objek: Objek; objekId?: string | null; kata: string; penuh?: boolean; mati?: boolean }) {
+export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false }: { objek: Objek; objekId?: Dituju; kata: string; penuh?: boolean; mati?: boolean }) {
   const { data, peran, modeNyata, sibuk, setujui, gantiPeran, segarkan } = useDataRencana();
   const r = data.rencana;
   const sudahSemua = setujuBerdua(r, objek, objekId);
@@ -80,7 +80,7 @@ export function TombolSetuju({ objek, objekId = null, kata, penuh, mati = false 
 }
 
 /** "Setujui untuk berdua" hanya ada di mode contoh. Di Mode Nyata, tiap calon menyetujui dari perangkatnya sendiri. */
-export function useBisaSkip(objek: Objek, objekId: string | null = null) {
+export function useBisaSkip(objek: Objek, objekId: Dituju = null) {
   const { data, modeNyata } = useDataRencana();
   return !modeNyata && !setujuBerdua(data.rencana, objek, objekId);
 }
@@ -88,7 +88,7 @@ export function useBisaSkip(objek: Objek, objekId: string | null = null) {
 export const CATATAN_SKIP = "Mencoba sendirian? Tombol Setujui untuk berdua mencatat persetujuan kedua calon sekaligus.";
 
 /** Untuk demo satu perangkat: mencatat persetujuan kedua calon sekaligus, lalu melanjutkan seperti biasa. */
-export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, sesudah }: { objek: Objek; objekId?: string | null; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; sesudah?: () => void }) {
+export function TombolSkip({ objek, objekId = null, jenis = "garis", penuh, mati = false, sesudah }: { objek: Objek; objekId?: Dituju; jenis?: "garis" | "band"; penuh?: boolean; mati?: boolean; sesudah?: () => void }) {
   const { sibuk, lewatiPersetujuan } = useDataRencana();
   if (!useBisaSkip(objek, objekId)) return null;
   return (
