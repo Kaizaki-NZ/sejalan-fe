@@ -110,6 +110,8 @@ export type PesanVendor = {
   vendor_nama_bebas?: string | null;
   /** Nomor dari layanan email. null berarti layanan email tidak pernah menerima pesannya. */
   email_message_id?: string | null;
+  /** Sama untuk pesan-pesan yang ditanyakan bersama ke beberapa vendor simulasi. */
+  kelompok_id?: string | null;
   dibuat?: string;
   dikirim_pada?: string | null;
 };
@@ -119,6 +121,8 @@ export type Rencana = PengaturanPesta & {
   status: StatusRencana;
   versi: number;
   jumlah_susun_ulang: number;
+  /** Vendor yang dipakai di hitungan setelah beberapa vendor dibandingkan. */
+  vendor_terpilih?: string | null;
   mode_demo?: boolean;
   peran_saya?: Calon | null;
   pihak: Pihak[];
@@ -172,6 +176,51 @@ export type Penawaran = {
 };
 
 export type Vendor = { id: string; nama: string; kategori: Kategori };
+
+export type StatusKatering = "pasti" | "belum_pasti" | "mencurigakan" | "tanpa_harga" | "penuh";
+
+/** Satu katering di perbandingan. Semua angka dan urutannya dari backend. */
+export type KateringDibandingkan = {
+  /** Pesan permintaan harganya. Dipakai saat memilih katering ini. */
+  pesan_id: string;
+  vendor_nama: string;
+  penawaran_id: string | null;
+  status: StatusKatering;
+  bisa_dipilih: boolean;
+  harga_per_tamu: number | null;
+  harga_paket: number | null;
+  biaya_tambahan: number;
+  total: number | null;
+  /** Kutipan biaya yang disebut vendor tanpa angka. */
+  belum_jelas: string[];
+  catatan: string[];
+  terpilih: boolean;
+  diusulkan: boolean;
+};
+
+/** Harga usaha sungguhan di kota yang sama. Mereka tidak ikut ditanyai. */
+export type AcuanHargaKatering = {
+  kota_kab: string;
+  min_per_tamu: number;
+  maks_per_tamu: number;
+  sumber: { nama_item: string; harga_min: number; harga_maks: number; status: string; sumber_url: string | null; diambil_pada: string | null }[];
+  catatan: string;
+};
+
+/** Balasan beberapa katering simulasi yang ditanyai bersama. Berbeda dari chat vendor yang ditempel sendiri. */
+export type PerbandinganKatering = {
+  ada_perbandingan: true;
+  kelompok_id: string;
+  jumlah_tamu: number;
+  kota_kab: string;
+  versi: number;
+  vendor_terpilih: string | null;
+  vendor_diusulkan: string | null;
+  alasan_usulan: string;
+  daftar: KateringDibandingkan[];
+  acuan_harga: AcuanHargaKatering | null;
+  draf_tawaran: string | null;
+};
 
 export type Komparasi = {
   batas_rasio_bp: number;
@@ -374,6 +423,8 @@ export type HasilAgen = {
   aksi_disarankan?: AksiDisarankan[];
   data?: {
     jejak_koreksi?: JejakKoreksi[];
+    /** Alasan agen hanya menyiapkan satu pesan, walau diminta menanyai beberapa vendor. */
+    catatan?: string | null;
     audit_vendor?: { skor_transparansi?: SkorTransparansi | null; terdeteksi_injeksi?: boolean; draf_balasan_wa?: string | null };
     [k: string]: unknown;
   };

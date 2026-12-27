@@ -4,10 +4,11 @@ import { Lock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ambilKlien, useDataRencana } from "@/data/rencana";
 import type { PesanVendor, SaluranPesan } from "@/data/tipe";
-import { setujuBerdua } from "@/data/turunan";
+import { kateringBersama, setujuBerdua } from "@/data/turunan";
 import { IsianPilihan, IsianTeks } from "@/komponen/ui/Isian";
 import { CATATAN_SKIP, DaftarSetuju, TombolSetuju, TombolSkip, useBisaSkip } from "@/komponen/ui/Persetujuan";
 import { Tombol } from "@/komponen/ui/Tombol";
+import { sebutKatering } from "./KartuKelompok";
 import { NAMA_SALURAN, PesanKeluar, ProsesKirim } from "./Percakapan";
 
 const PILIHAN: { nilai: SaluranPesan; label: string }[] = [
@@ -21,7 +22,7 @@ const PILIHAN: { nilai: SaluranPesan; label: string }[] = [
  * Tujuannya ikut disetujui, jadi mengganti isi atau penerima selalu menjadi draf baru.
  */
 export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
-  const { data, contoh, modeNyata, sibuk, gantiPesan, kirimPesan } = useDataRencana();
+  const { data, contoh, modeNyata, sibuk, catatanVendor, gantiPesan, kirimPesan, jalankanAgen } = useDataRencana();
   const bisaSkip = useBisaSkip("pesan_vendor", pesan.id);
   const awal = {
     isi: pesan.isi,
@@ -54,6 +55,8 @@ export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
   }
 
   const berdua = setujuBerdua(data.rencana, "pesan_vendor", pesan.id);
+  // tawaran lanjutan tetap untuk vendor yang sama
+  const katering = contoh || (pesan.putaran ?? 1) > 1 ? [] : kateringBersama(data.rencana, data.vendor);
   const kini = ubah ?? awal;
   const lewatEmail = kini.saluran === "email_resend";
   const emailSalah = lewatEmail && !/^\S+@\S+\.\S+$/.test(kini.email.trim());
@@ -83,6 +86,12 @@ export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
           {awal.saluran === "email_resend" && awal.email ? ` ${awal.email}` : ""}. Belum terkirim.
         </p>
       </div>
+
+      {catatanVendor ? (
+        <p role="status" className="t-kecil rounded-kontrol bg-aksen-pucat p-3.5 text-aksen-teks">
+          {catatanVendor}
+        </p>
+      ) : null}
 
       {ubah === null ? (
         <p className="rounded-kontrol bg-merek-pucat p-4 whitespace-pre-line wrap-break-word">{pesan.isi}</p>
@@ -142,6 +151,11 @@ export function KartuDraf({ pesan }: { pesan: PesanVendor }) {
                 Ubah pesan atau tujuan
               </Tombol>
             )}
+            {katering.length ? (
+              <Tombol jenis="garis" disabled={sibuk !== null} onClick={() => void jalankanAgen(katering.length)}>
+                Tanya {sebutKatering(katering.length)}
+              </Tombol>
+            ) : null}
           </div>
           <p className="t-kecil text-teks-redup">
             {awal.saluran === "simulasi" && !modeNyata ? "Pesan langsung terkirim begitu kalian berdua setuju." : "Setelah kalian berdua setuju, tombol kirim muncul di sini."}

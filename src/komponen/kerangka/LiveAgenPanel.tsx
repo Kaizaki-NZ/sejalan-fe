@@ -2,7 +2,7 @@
 
 import { Bot, Check, Cpu, Lock, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, Wrench } from "lucide-react";
 import { useId, useState } from "react";
-import { perubahanSaran } from "@/data/isian-profil";
+import { perubahanSaran, saranTawar } from "@/data/isian-profil";
 import { useDataRencana } from "@/data/rencana";
 import type { AcaraStreamAgen, AksiDisarankan, DewanAgen, JejakKoreksi, NamaSubAgen } from "@/data/tipe";
 import { NAMA_ALAT, tanpaIstilah } from "@/data/turunan";
@@ -208,12 +208,13 @@ export function DaftarAksiDisarankan({ aksi }: { aksi: AksiDisarankan[] }) {
   const yakin = aksi.find((a) => a.id === idYakin);
   if (yakin) {
     const perubahan = perubahanSaran(yakin, r);
+    const tawar = saranTawar(yakin, r.id);
     const adaSetuju = r.persetujuan.some((s) => s.versi === r.versi && s.keputusan === "setuju");
     return (
       <div key="yakin" ref={tampakkan} role="group" aria-labelledby={`${awalan}-judul`} aria-describedby={`${awalan}-isi`} className="flex scroll-mt-28 scroll-mb-[calc(var(--ruang-tab)+16px)] flex-col gap-4 rounded-kontrol border border-garis-kuat bg-permukaan p-4 text-teks">
         <div className="flex flex-col gap-2">
           <p id={`${awalan}-judul`} className="font-semibold">
-            Terapkan saran ini?
+            {tawar ? "Siapkan pesan ini?" : "Terapkan saran ini?"}
           </p>
           <div id={`${awalan}-isi`} className="t-kecil flex flex-col gap-2">
             <p>{yakin.deskripsi}</p>
@@ -226,12 +227,12 @@ export function DaftarAksiDisarankan({ aksi }: { aksi: AksiDisarankan[] }) {
                 ))}
               </ul>
             ) : null}
-            <p className="text-teks-redup">{adaSetuju ? "Persetujuan yang sudah ada perlu diulang, karena angkanya berubah." : "Angkanya masih bisa kalian ubah lagi di Profil."}</p>
+            <p className="text-teks-redup">{tawar ? "Drafnya muncul di halaman Pesan, dan rencana menunggu izin kirim lagi." : adaSetuju ? "Persetujuan yang sudah ada perlu diulang, karena angkanya berubah." : "Angkanya masih bisa kalian ubah lagi di Profil."}</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <Tombol jenis="merek" disabled={sibuk !== null} onClick={async () => (await terapkanAksi(yakin)) && setIdYakin(null)}>
-            {sibuk === "aksi" ? "Menerapkan..." : "Ya, terapkan"}
+            {sibuk === "aksi" ? (tawar ? "Menyiapkan..." : "Menerapkan...") : tawar ? "Ya, siapkan" : "Ya, terapkan"}
           </Tombol>
           <Tombol
             jenis="garis"

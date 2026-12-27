@@ -1,5 +1,5 @@
 import { persenDariBp, rupiahSingkat } from "@/lib/format";
-import type { Benturan, Biaya, Calon, HasilKopilot, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RencanaKpr, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana } from "./tipe";
+import type { Benturan, Biaya, Calon, HasilKopilot, HasilManual, JenisHunian, Kategori, KondisiRumah, Objek, Penawaran, PesanVendor, Pihak, Rencana, RencanaKpr, RuangPortalVendor, Skenario, SkorTransparansi, StatusRencana, Vendor } from "./tipe";
 
 /** Pembacaan data rencana untuk tampilan. Tidak ada hitungan uang di sini. */
 
@@ -22,17 +22,30 @@ export function pihakDenganPeran(r: Rencana, peran: Pihak["peran"]): Pihak {
   return p;
 }
 
-/** Persetujuan hanya berlaku untuk versi yang sedang tampil dan objek yang sama. */
-export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: string | null = null): boolean {
+/** Satu objek, atau semua pesan di satu kelompok vendor yang ditanyai bersama. */
+export type Dituju = string | null | { kelompokId: string };
+
+/** Pesan di satu kelompok yang masih ikut, urut nama supaya tidak berpindah saat dimuat ulang. */
+export const pesanKelompok = (r: Rencana, kelompokId: string): PesanVendor[] =>
+  r.pesan_vendor
+    .filter((p) => p.kelompok_id === kelompokId && p.arah !== "masuk" && p.status !== "ditolak")
+    .sort((a, b) => (a.vendor_nama_bebas ?? "").localeCompare(b.vendor_nama_bebas ?? "", "id"));
+
+/** Persetujuan hanya berlaku untuk versi yang sedang tampil dan objek yang sama. Kelompok dianggap disetujui bila semua pesannya disetujui. */
+export function sudahSetuju(r: Rencana, peran: Calon, objek: Objek, dituju: Dituju = null): boolean {
   const { id } = pihakDenganPeran(r, peran);
-  return r.persetujuan.some((s) => s.pihak_id === id && s.versi === r.versi && s.objek === objek && s.objek_id === objekId && s.keputusan === "setuju");
+  const objekId = dituju !== null && typeof dituju === "object" ? pesanKelompok(r, dituju.kelompokId).map((p) => p.id) : [dituju];
+  return (
+    objekId.length > 0 &&
+    objekId.every((o) => r.persetujuan.some((s) => s.pihak_id === id && s.versi === r.versi && s.objek === objek && s.objek_id === o && s.keputusan === "setuju"))
+  );
 }
 
-export const setujuBerdua = (r: Rencana, objek: Objek, objekId: string | null = null) =>
+export const setujuBerdua = (r: Rencana, objek: Objek, objekId: Dituju = null) =>
   sudahSetuju(r, "calon_a", objek, objekId) && sudahSetuju(r, "calon_b", objek, objekId);
 
 /** Kalimat untuk pembaca layar setelah satu persetujuan tersimpan. */
-export function kabarSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: string | null = null): string {
+export function kabarSetuju(r: Rencana, peran: Calon, objek: Objek, objekId: Dituju = null): string {
   if (setujuBerdua(r, objek, objekId)) return "Persetujuan tersimpan. Kalian berdua sudah setuju.";
   return `Persetujuan ${pihakDenganPeran(r, peran).nama} tersimpan. Menunggu ${pihakDenganPeran(r, peran === "calon_a" ? "calon_b" : "calon_a").nama}.`;
 }
@@ -42,6 +55,22 @@ export function pesanAktif(r: Rencana): PesanVendor | undefined {
   const keluar = r.pesan_vendor.filter((p) => p.arah !== "masuk");
   const cocok = keluar.filter((p) => p.versi_rencana === r.versi && p.status !== "ditolak");
   return cocok.at(-1) ?? keluar.filter((p) => p.status === "terkirim").at(-1);
+}
+
+/** Yang disetujui untuk sebuah draf: kelompoknya bila ditanyakan bersama, atau pesan itu sendiri. */
+export const ditujuPesan = (p: PesanVendor): Dituju => (p.kelompok_id ? { kelompokId: p.kelompok_id } : p.id);
+
+/** Isi yang sama untuk semua vendor di kelompok, dengan nama vendor sebagai tempat kosong. null bila isinya memang berbeda. */
+export function isiBersama(pesan: PesanVendor[]): string | null {
+  if (pesan.length < 2) return pesan[0]?.isi ?? null;
+  const isi = pesan.map((p) => (p.vendor_nama_bebas ? p.isi.replaceAll(p.vendor_nama_bebas, "[nama katering]") : p.isi));
+  return isi.every((x) => x === isi[0]) ? isi[0] : null;
+}
+
+/** Katering simulasi yang bisa ditanyai bersama di kota pasangan. Backend hanya mengizinkannya untuk rencana contoh. */
+export function kateringBersama(r: Rencana, vendor: Vendor[]): Vendor[] {
+  const katering = r.mode_demo === false ? [] : vendor.filter((v) => v.kategori === "katering").slice(0, 3);
+  return katering.length > 1 ? katering : [];
 }
 
 /** Beri waktu server mencatat nomor emailnya sebelum menganggap pengirimannya gagal. */
@@ -62,7 +91,7 @@ export const vendorDituju = (r: RuangPortalVendor): string | null => r.vendor_na
 export const isianLengkap = (r: Rencana): boolean => r.profil_dana !== null && r.rencana_kpr !== null;
 
 export type BarisThread =
-  | { jenis: "keluar"; id: string; putaran: number; pesan: PesanVendor }
+  | { jenis: "keluar"; id: string; putaran: number; pesan: PesanVendor; /** Nama vendor bila satu pertanyaan dikirim ke beberapa vendor. */ untuk?: string[] }
   | { jenis: "masuk"; id: string; putaran: number; vendor: string; isi: string; waktu?: string; penawaran?: Penawaran };
 
 /**
@@ -71,16 +100,28 @@ export type BarisThread =
  */
 export function susunThread(r: Rencana, penawaran: Penawaran[]): BarisThread[] {
   const untuk = (id: string) => penawaran.find((p) => p.pesan_id === id && p.sumber !== "manual");
+  const balasan = (p: PesanVendor): BarisThread[] => {
+    const j = untuk(p.id);
+    return j ? [{ jenis: "masuk", id: j.id, putaran: p.putaran ?? 1, vendor: j.vendor_nama, isi: j.isi_asli, waktu: j.diterima_pada, penawaran: j }] : [];
+  };
+  const kelompokTampil = new Set<string>();
   return r.pesan_vendor.flatMap((p): BarisThread[] => {
     if (p.status !== "terkirim") return [];
     const putaran = p.putaran ?? 1;
+    if (p.kelompok_id && p.arah !== "masuk") {
+      if (kelompokTampil.has(p.kelompok_id)) return [];
+      const anggota = pesanKelompok(r, p.kelompok_id).filter((x) => x.status === "terkirim");
+      const isi = isiBersama(anggota);
+      if (isi !== null && anggota.length > 1) {
+        kelompokTampil.add(p.kelompok_id);
+        return [{ jenis: "keluar", id: p.kelompok_id, putaran, pesan: { ...p, isi }, untuk: anggota.map((x) => x.vendor_nama_bebas ?? "Vendor") }, ...anggota.flatMap(balasan)];
+      }
+    }
     const jawaban = untuk(p.id);
     if (p.arah === "masuk") {
       return [{ jenis: "masuk", id: p.id, putaran, vendor: p.vendor_nama_bebas ?? jawaban?.vendor_nama ?? "Vendor", isi: p.isi, waktu: p.dikirim_pada ?? p.dibuat, penawaran: jawaban }];
     }
-    const baris: BarisThread[] = [{ jenis: "keluar", id: p.id, putaran, pesan: p }];
-    if (jawaban) baris.push({ jenis: "masuk", id: jawaban.id, putaran, vendor: jawaban.vendor_nama, isi: jawaban.isi_asli, waktu: jawaban.diterima_pada, penawaran: jawaban });
-    return baris;
+    return [{ jenis: "keluar", id: p.id, putaran, pesan: p }, ...balasan(p)];
   });
 }
 

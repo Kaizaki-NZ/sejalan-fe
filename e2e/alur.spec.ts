@@ -180,6 +180,7 @@ test("pesan dikirim setelah disetujui, lalu vendor membalas lewat portal", async
   await page.goto("/skenario");
   await tombol(page, "Setujui untuk berdua").click();
   await expect(page).toHaveURL(/\/pesan$/);
+  await tombol(page, "Satu vendor saja").click();
   await expect(tombol(page, "Kirim sekarang")).toHaveCount(0);
   await tombol(page, "Setujui untuk berdua").click();
   await tombol(page, "Kirim sekarang").click();

@@ -21,6 +21,7 @@ import { TautanTombol, Tombol } from "@/komponen/ui/Tombol";
 import { TombolSalin } from "@/komponen/ui/TombolSalin";
 import { rupiahSingkat } from "@/lib/format";
 import { BandingkanVendor, KalimatBalasan } from "./BandingkanVendor";
+import { TotalKatering } from "./TotalKatering";
 
 const TAB = [
   { nilai: "vendor", label: "Balasan vendor" },
@@ -61,12 +62,19 @@ function Muatan() {
   let judul = "Belum ada penawaran";
   if (tab === "banding") judul = "Bandingkan vendor";
   else if (giliranAgen) judul = galatAgen ? "Balasan belum terbaca" : "Memeriksa biaya vendor";
+  else if (siap && data.banding) judul = "Total sebenarnya tiap katering";
   else if (siap) judul = tambahan > 0 ? `Ada ${rupiahSingkat(tambahan)} di luar brosur` : "Tidak ada biaya di luar brosur";
 
   let isi;
   if (tab === "banding") isi = <BandingkanVendor />;
   else if (giliranAgen) isi = galatAgen ? <AgenGagal /> : <AgenBekerja kerja="periksa" tema="penawaran" />;
-  else if (siap) isi = <Balasan balasan={balasan} penawaran={penawaran} onBandingkan={() => setTab("banding")} />;
+  else if (siap)
+    isi = (
+      <>
+        {data.banding ? <TotalKatering banding={data.banding} /> : null}
+        <Balasan balasan={balasan} penawaran={penawaran} onBandingkan={() => setTab("banding")} />
+      </>
+    );
   else isi = <Kosong onBandingkan={() => setTab("banding")} />;
 
   return (
@@ -109,7 +117,7 @@ function Balasan({ balasan, penawaran, onBandingkan }: { balasan: Penawaran[]; p
 
   async function negoLanjutan() {
     const saluran = penawaran.sumber === "manual" ? "portal_vendor" : penawaran.sumber;
-    const ok = await buatDrafNego({ penawaran_id: penawaran.id, nada: "sopan_tegas", saluran });
+    const ok = await buatDrafNego({ penawaran_id: penawaran.id, nada: "sopan_tegas", saluran, catatan_tambahan: data.banding?.draf_tawaran ?? undefined });
     if (ok) router.push("/pesan");
   }
 

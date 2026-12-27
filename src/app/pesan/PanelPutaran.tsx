@@ -52,11 +52,13 @@ const NADA: { nilai: NadaNegosiasi; label: string }[] = [
 export function KartuLanjut({ pesan, penawaranId }: { pesan?: PesanVendor; penawaranId?: string }) {
   const { data, contoh, sibuk, buatDrafNego } = useDataRencana();
   const [nada, setNada] = useState<NadaNegosiasi>("sopan_tegas");
-  const bisaTawar = !contoh && data.rencana.status !== "TERKUNCI" && penawaranId !== undefined;
+  // setelah beberapa katering ditanyai, yang ditawar adalah katering yang dipilih di Penawaran
+  const banyak = data.banding !== null;
+  const bisaTawar = !banyak && !contoh && data.rencana.status !== "TERKUNCI" && penawaranId !== undefined;
   return (
     <Kartu judul="Langkah berikutnya">
       <TautanTombol href="/penawaran" penuh>
-        Lihat rincian biaya
+        {banyak ? "Bandingkan totalnya" : "Lihat rincian biaya"}
       </TautanTombol>
       {bisaTawar ? (
         <div className="flex flex-col gap-3 border-t border-garis pt-5">

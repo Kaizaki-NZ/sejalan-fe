@@ -19,6 +19,7 @@ import type {
   Objek,
   Penawaran,
   PengaturanPesta,
+  PerbandinganKatering,
   ProfilDana,
   Pihak,
   Rencana,
@@ -45,7 +46,7 @@ export class GalatApi extends Error {
 }
 
 export type Masukan = { pihak_id: string; wajib: string[]; bisa_ditawar: string[]; batas_rahasia?: number | null };
-export type Setuju = { pihak_id: string; versi: number; objek: Objek; objek_id?: string | null; keputusan: Keputusan };
+export type Setuju = { pihak_id: string; versi: number; objek: Objek; objek_id?: string | null; kelompok_id?: string; keputusan: Keputusan };
 export type BuatRencanaBaru = {
   contoh?: boolean;
   kota_kab?: string;
@@ -97,6 +98,12 @@ export interface Klien {
   ): Promise<{ putaran: number }>;
   /** Penerima dan salurannya diambil backend dari draf yang disetujui. */
   kirimPesan(pesanId: string): Promise<HasilKirim | undefined>;
+  /** Mengirim semua pesan di satu kelompok sekaligus. Vendor simulasi langsung membalas. */
+  kirimKelompok(id: string, kelompokId: string): Promise<unknown>;
+  /** null bila pasangan hanya bertanya ke satu vendor. */
+  perbandinganKatering(id: string): Promise<PerbandinganKatering | null>;
+  /** Mengganti katering yang dipakai di hitungan. Persetujuan akhir untuk katering lama ikut batal. */
+  pilihKatering(id: string, pesanId: string, versi: number): Promise<{ persetujuan_dibatalkan: number }>;
   /** false bila server belum bisa mengirim email sungguhan. */
   emailAktif(): Promise<boolean>;
   buatKodePortalVendor(id: string): Promise<InfoPortalVendor>;
@@ -110,8 +117,9 @@ export interface Klien {
   aturUlang(id: string): Promise<unknown>;
   /** Hapus permanen beserta isinya. Hanya pembuat rencana. */
   hapusRencana(id: string): Promise<unknown>;
-  jalankanAgen(id: string): Promise<HasilAgen>;
-  jalankanAgenStream(id: string, onAcara?: (a: AcaraStreamAgen) => void): Promise<HasilAgen>;
+  /** `jumlahVendor` lebih dari satu meminta agen menyiapkan pesan untuk beberapa katering simulasi sekaligus. */
+  jalankanAgen(id: string, jumlahVendor?: number): Promise<HasilAgen>;
+  jalankanAgenStream(id: string, onAcara?: (a: AcaraStreamAgen) => void, jumlahVendor?: number): Promise<HasilAgen>;
   tanyaKopilot(id: string, pertanyaan: string, opsi?: { sebagai_pihak_id?: string | null; nada_negosiasi?: NadaNegosiasi }): Promise<HasilKopilot>;
   tanyaKopilotStream(
     id: string,
@@ -284,6 +292,7 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
   }
 
   const r = (id: string, akhir = "") => `/rencana/${id}${akhir}`;
+  const isiAgen = (jumlahVendor = 1) => (jumlahVendor > 1 ? { jumlah_vendor: jumlahVendor } : {});
   return {
     async bukaRencana(sudahAda) {
       const daftar = sudahAda ?? (await panggil<{ daftar: { id: string }[] }>("GET", "/rencana")).daftar;
@@ -332,6 +341,13 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     // satu kunci per pesan: menekan dua kali atau memuat ulang halaman tidak mengirim dua kali
     kirimPesan: (pesanId) =>
       panggil("POST", `/pesan/${pesanId}/kirim`, undefined, { "Idempotency-Key": `kirim-${pesanId}` }),
+    kirimKelompok: (id, kelompokId) =>
+      panggil("POST", r(id, `/kelompok-pesan/${kelompokId}/kirim`), undefined, { "Idempotency-Key": `kirim-${kelompokId}` }),
+    perbandinganKatering: async (id) => {
+      const h = await panggil<PerbandinganKatering | { ada_perbandingan: false }>("GET", r(id, "/perbandingan-vendor"));
+      return h.ada_perbandingan ? h : null;
+    },
+    pilihKatering: (id, pesanId, versi) => panggil("POST", r(id, "/vendor-terpilih"), { pesan_id: pesanId, versi }),
     emailAktif: async () =>
       Boolean((await panggil<{ email_resend?: { aktif?: boolean } }>("GET", "/kesehatan", undefined, {}, true, true)).email_resend?.aktif),
     buatKodePortalVendor: (id) => panggil("POST", r(id, "/portal-vendor/kode"), {}),
@@ -345,8 +361,8 @@ export function buatKlienLangsung(sesi: Sesi, ambil: typeof fetch = (...a) => fe
     bukaVersiBaru: (id) => panggil("POST", r(id, "/buka-versi-baru"), {}),
     aturUlang: (id) => panggil("POST", r(id, "/atur-ulang"), {}),
     hapusRencana: (id) => panggil("DELETE", r(id)),
-    jalankanAgen: (id) => panggil("POST", r(id, "/agen/jalankan"), {}),
-    jalankanAgenStream: (id, onAcara) => panggilStream(r(id, "/agen/stream"), {}, r(id, "/agen/jalankan"), onAcara),
+    jalankanAgen: (id, jumlahVendor) => panggil("POST", r(id, "/agen/jalankan"), isiAgen(jumlahVendor)),
+    jalankanAgenStream: (id, onAcara, jumlahVendor) => panggilStream(r(id, "/agen/stream"), isiAgen(jumlahVendor), r(id, "/agen/jalankan"), onAcara),
     tanyaKopilot: (id, pertanyaan, opsi) => panggil("POST", r(id, "/agen/tanya"), { pertanyaan, ...opsi }),
     tanyaKopilotStream: (id, pertanyaan, opsi, onAcara, hentikan) =>
       panggilStream(r(id, "/agen/tanya/stream"), { pertanyaan, ...opsi }, r(id, "/agen/tanya"), onAcara, hentikan),
